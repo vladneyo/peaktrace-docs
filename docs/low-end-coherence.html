@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Low-End Coherence — an interactive guide to PeakTrace audio engineering."><title>Low-End Coherence · PeakTrace Visual Guides</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f5ef'/%3E%3Cpath d='M2 16h5l3-10 5 20 5-17 3 7h7' fill='none' stroke='%23a53e20' stroke-width='2'/%3E%3C/svg%3E"><style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+/* prose by element, at zero specificity so a page's own rules win: the measure on a section's own text (a card or a table sets
+   its own), code blocks, bare lists, and the gaps between a section's blocks (text to text closer than a block, the line after
+   an h3 closest). The opener keeps its own gaps, so h2 gets none. */
+:where(main, section:not(.sources)) > :where(p, ul, ol) { max-width: 65ch; }
+:where(pre) { font: 500 var(--t-small)/1.55 var(--font-mono); font-variant-ligatures: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); overflow-x: auto; }
+:where(pre) code { font: inherit; }
+:where(main :is(ul, ol):not([class])) { padding-left: 1.25rem; display: grid; gap: var(--s-2); }
+:where(section:not(.sources) > * + :not(h2)) { margin-top: var(--s-5); }
+:where(section:not(.sources) > :is(p, ul, ol) + :is(p, ul, ol)) { margin-top: var(--s-3); }
+:where(section:not(.sources) > h3 + *) { margin-top: var(--s-2); }
+
+/* section nav for 4+ sections: a sticky bar before <main>, aligned to its column; the links alone scroll sideways on a phone, and
+   kit.js marks the section in view */
+.ve-toc { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s-4); padding: 0 max(var(--s-5), (100% - 64rem) / 2 + var(--s-5)); background: var(--bg); border-bottom: 1px solid var(--border); }
+.ve-toc > div { display: flex; flex: 1; gap: var(--s-1); min-width: 0; padding: var(--s-2) 0; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.ve-toc > div::-webkit-scrollbar { display: none; }
+.ve-toc a { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); text-decoration: none; padding: var(--s-2); border-radius: var(--r-1); white-space: nowrap; }
+.ve-toc a:hover { color: var(--text); }
+.ve-toc a[aria-current] { color: var(--text); background: var(--accent-dim); }
+.ve-toc .pos { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:where(body:has(> .ve-toc) main > *) { scroll-margin-top: 4rem; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a plain mono label on a drawing (a note, a count); .key and .risk color it */
+.ve-tag { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-tag.key { fill: var(--accent); } .ve-tag.risk { fill: var(--risk); }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+/* a walked machine (references/machines.md): a state that can still reach a broken rule, the shortest way there, and the state
+   that breaks it; later rules win, so the breaking state stays red on the path */
+.ve-n.is-may-break .sh { stroke: var(--warn); } .ve-n.is-may-break:not(.is-key) .sh { fill: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+/* in a stepper the path lights only on its last step, the full picture; elsewhere it is always lit. :where() keeps the
+   condition from adding specificity, so .is-breaks below still wins and the breaking state stays red */
+.ve-n.is-bug-path:not(:where(.ve-steps:not(.is-full) *)) .sh, .ve-e.is-bug-path:not(:where(.ve-steps:not(.is-full) *)) { stroke: var(--accent); }
+.ve-n.is-breaks .sh, .ve-steps .ve-n.is-breaks.now > .sh { stroke: var(--risk); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+/* zero-specificity parent, so a value inside a node, a dimension, or a stack keeps that part's own fill and font */
+:where(.ve-vals) text { fill: var(--text-dim); } :where(.ve-vals) .sub { font: 500 14px var(--font-mono); }
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .ve-toc { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><link rel="stylesheet" href="assets/atlas.css"><script src="assets/models.js" defer></script><script src="assets/atlas.js" defer></script></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><a class="skip-link" href="#main">Skip to content</a><aside class="sidebar" aria-label="Guide navigation"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16h5l3-10 5 20 5-17 3 7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>PeakTrace</span></a><p class="edition">Visual field guide</p><div class="sidebar-nav" id="guide-navigation"><label><span class="nav-group">Find a guide</span><input class="nav-search" type="search" placeholder="Filter guides…" aria-label="Filter guide navigation" data-nav-search></label><nav aria-label="All guides"><p class="nav-group">Start here</p><div class="nav-list"><a href="index.html"><span class="nav-dot"></span>The signal path</a></div><p class="nav-group">Signal processing</p><div class="nav-list"><a href="spectrum.html"><span class="nav-dot"></span>Spectrum</a><a href="spectrogram.html"><span class="nav-dot"></span>Spectrogram</a><a href="pitch-sync.html"><span class="nav-dot"></span>Oscilloscope &amp; pitch sync</a><a href="low-end-coherence.html" aria-current="page"><span class="nav-dot"></span>Low-End Coherence</a><a href="true-peak.html"><span class="nav-dot"></span>True-peak metering</a></div><p class="nav-group">Rendering & evidence</p><div class="nav-list"><a href="audio-render-cadence.html"><span class="nav-dot"></span>Audio &amp; render cadence</a><a href="gpu-rendering.html"><span class="nav-dot"></span>GPU rendering with wgpu</a><a href="optimizations.html"><span class="nav-dot"></span>Optimization patterns</a><a href="performance.html"><span class="nav-dot"></span>Performance evidence</a></div><p class="nav-empty" role="status" hidden>No matching guides.</p></nav></div><div class="sidebar-footer"><p>Sound → evidence → pixels</p><p>9 interactive engineering guides.</p><p>Built for reading. Works offline.</p></div></aside><div class="shell"><header class="topbar"><div class="breadcrumb"><a href="index.html">Field guide</a><span>/</span>Low-End Coherence</div><div class="top-actions"><button type="button" data-menu-toggle class="mobile-menu" aria-expanded="false" aria-controls="guide-navigation">Guides</button><button type="button" data-motion-toggle aria-pressed="true">Motion on</button></div></header><main id="main" class="atlas-main"><header><p class="eyebrow">Signal processing / Low-End Coherence</p><h1>What survives when stereo becomes mono?</h1><p class="lead">An L/R frequency bank supports stereo-aware pitch and harmonic measurement. A 200 Hz comparison path measures mono compatibility and cancellation.</p><div class="page-meta"><span>Source updated 2026-11-29</span><a href="assets/low-end-coherence.source.md">Source Markdown ↗</a><a href="#reference">Full reference ↓</a></div></header><nav class="section-nav" aria-label="On this page"><a href="#explore">Explore</a><a href="#pipeline">Pipeline</a><a href="#mechanism">Mechanism</a><a href="#cases">Cases</a><a href="#reference">Full reference</a></nav><figure id="explore" class="live-figure" data-demo="low-end-coherence"><div class="figure-head"><span class="figure-tag">Interactive study · Low-End Coherence</span><span class="live-indicator">Change a setting to explore</span></div><div class="demo-frame"><div class="controls"><label class="control" for="control-phase"><span>Right-channel lag<output aria-hidden="true" for="control-phase" data-value="phase">90 °</output></span><input id="control-phase" aria-label="Right-channel lag" type="range" min="0" max="180" step="1" value="90" data-setting="phase" data-unit="°"></label><label class="control" for="control-gain"><span>Right-channel level<output aria-hidden="true" for="control-gain" data-value="gain">1 × L</output></span><input id="control-gain" aria-label="Right-channel level" type="range" min="0" max="1" step="0.01" value="1" data-setting="gain" data-unit="× L"></label></div><div class="plot-scroll" data-plot><svg class="demo-svg" viewBox="0 0 800 320" role="img" aria-label="Left and right tones combine into Mid and Side"><text fill="var(--text)" class="plot-note" x="26" y="74" >L</text><line class="axis" x1="62" y1="69" x2="495" y2="69"/><path class="signal" d="M62.00 69.00 L63.44 67.74 L64.89 66.49 L66.33 65.24 L67.77 64.00 L69.22 62.76 L70.66 61.54 L72.10 60.33 L73.55 59.13 L74.99 57.96 L76.43 56.80 L77.88 55.66 L79.32 54.55 L80.76 53.46 L82.21 52.40 L83.65 51.37 L85.09 50.37 L86.54 49.40 L87.98 48.46 L89.42 47.57 L90.87 46.71 L92.31 45.88 L93.75 45.10 L95.20 44.37 L96.64 43.67 L98.08 43.02 L99.53 42.41 L100.97 41.86 L102.41 41.34 L103.86 40.88 L105.30 40.47 L106.74 40.11 L108.19 39.79 L109.63 39.53 L111.07 39.32 L112.52 39.16 L113.96 39.06 L115.40 39.01 L116.85 39.01 L118.29 39.06 L119.73 39.16 L121.18 39.32 L122.62 39.53 L124.06 39.79 L125.51 40.11 L126.95 40.47 L128.39 40.88 L129.84 41.34 L131.28 41.86 L132.72 42.41 L134.17 43.02 L135.61 43.67 L137.05 44.37 L138.50 45.10 L139.94 45.88 L141.38 46.71 L142.83 47.57 L144.27 48.46 L145.71 49.40 L147.16 50.37 L148.60 51.37 L150.04 52.40 L151.49 53.46 L152.93 54.55 L154.37 55.66 L155.82 56.80 L157.26 57.96 L158.70 59.13 L160.15 60.33 L161.59 61.54 L163.03 62.76 L164.48 64.00 L165.92 65.24 L167.36 66.49 L168.81 67.74 L170.25 69.00 L171.69 70.26 L173.14 71.51 L174.58 72.76 L176.02 74.00 L177.47 75.24 L178.91 76.46 L180.35 77.67 L181.80 78.87 L183.24 80.04 L184.68 81.20 L186.13 82.34 L187.57 83.45 L189.01 84.54 L190.46 85.60 L191.90 86.63 L193.34 87.63 L194.79 88.60 L196.23 89.54 L197.67 90.43 L199.12 91.29 L200.56 92.12 L202.00 92.90 L203.45 93.63 L204.89 94.33 L206.33 94.98 L207.78 95.59 L209.22 96.14 L210.66 96.66 L212.11 97.12 L213.55 97.53 L214.99 97.89 L216.44 98.21 L217.88 98.47 L219.32 98.68 L220.77 98.84 L222.21 98.94 L223.65 98.99 L225.10 98.99 L226.54 98.94 L227.98 98.84 L229.43 98.68 L230.87 98.47 L232.31 98.21 L233.76 97.89 L235.20 97.53 L236.64 97.12 L238.09 96.66 L239.53 96.14 L240.97 95.59 L242.42 94.98 L243.86 94.33 L245.30 93.63 L246.75 92.90 L248.19 92.12 L249.63 91.29 L251.08 90.43 L252.52 89.54 L253.96 88.60 L255.41 87.63 L256.85 86.63 L258.29 85.60 L259.74 84.54 L261.18 83.45 L262.62 82.34 L264.07 81.20 L265.51 80.04 L266.95 78.87 L268.40 77.67 L269.84 76.46 L271.28 75.24 L272.73 74.00 L274.17 72.76 L275.61 71.51 L277.06 70.26 L278.50 69.00 L279.94 67.74 L281.39 66.49 L282.83 65.24 L284.27 64.00 L285.72 62.76 L287.16 61.54 L288.60 60.33 L290.05 59.13 L291.49 57.96 L292.93 56.80 L294.38 55.66 L295.82 54.55 L297.26 53.46 L298.71 52.40 L300.15 51.37 L301.59 50.37 L303.04 49.40 L304.48 48.46 L305.92 47.57 L307.37 46.71 L308.81 45.88 L310.25 45.10 L311.70 44.37 L313.14 43.67 L314.58 43.02 L316.03 42.41 L317.47 41.86 L318.91 41.34 L320.36 40.88 L321.80 40.47 L323.24 40.11 L324.69 39.79 L326.13 39.53 L327.57 39.32 L329.02 39.16 L330.46 39.06 L331.90 39.01 L333.35 39.01 L334.79 39.06 L336.23 39.16 L337.68 39.32 L339.12 39.53 L340.56 39.79 L342.01 40.11 L343.45 40.47 L344.89 40.88 L346.34 41.34 L347.78 41.86 L349.22 42.41 L350.67 43.02 L352.11 43.67 L353.55 44.37 L355.00 45.10 L356.44 45.88 L357.88 46.71 L359.33 47.57 L360.77 48.46 L362.21 49.40 L363.66 50.37 L365.10 51.37 L366.54 52.40 L367.99 53.46 L369.43 54.55 L370.87 55.66 L372.32 56.80 L373.76 57.96 L375.20 59.13 L376.65 60.33 L378.09 61.54 L379.53 62.76 L380.98 64.00 L382.42 65.24 L383.86 66.49 L385.31 67.74 L386.75 69.00 L388.19 70.26 L389.64 71.51 L391.08 72.76 L392.52 74.00 L393.97 75.24 L395.41 76.46 L396.85 77.67 L398.30 78.87 L399.74 80.04 L401.18 81.20 L402.63 82.34 L404.07 83.45 L405.51 84.54 L406.96 85.60 L408.40 86.63 L409.84 87.63 L411.29 88.60 L412.73 89.54 L414.17 90.43 L415.62 91.29 L417.06 92.12 L418.50 92.90 L419.95 93.63 L421.39 94.33 L422.83 94.98 L424.28 95.59 L425.72 96.14 L427.16 96.66 L428.61 97.12 L430.05 97.53 L431.49 97.89 L432.94 98.21 L434.38 98.47 L435.82 98.68 L437.27 98.84 L438.71 98.94 L440.15 98.99 L441.60 98.99 L443.04 98.94 L444.48 98.84 L445.93 98.68 L447.37 98.47 L448.81 98.21 L450.26 97.89 L451.70 97.53 L453.14 97.12 L454.59 96.66 L456.03 96.14 L457.47 95.59 L458.92 94.98 L460.36 94.33 L461.80 93.63 L463.25 92.90 L464.69 92.12 L466.13 91.29 L467.58 90.43 L469.02 89.54 L470.46 88.60 L471.91 87.63 L473.35 86.63 L474.79 85.60 L476.24 84.54 L477.68 83.45 L479.12 82.34 L480.57 81.20 L482.01 80.04 L483.45 78.87 L484.90 77.67 L486.34 76.46 L487.78 75.24 L489.23 74.00 L490.67 72.76 L492.11 71.51 L493.56 70.26 L495.00 69.00"/><text fill="var(--text)" class="plot-note" x="26" y="164" >R</text><line class="axis" x1="62" y1="159" x2="495" y2="159"/><path class="signal-alt" d="M62.00 189.00 L63.44 188.97 L64.89 188.89 L66.33 188.76 L67.77 188.58 L69.22 188.34 L70.66 188.06 L72.10 187.72 L73.55 187.33 L74.99 186.89 L76.43 186.41 L77.88 185.87 L79.32 185.29 L80.76 184.66 L82.21 183.99 L83.65 183.27 L85.09 182.51 L86.54 181.71 L87.98 180.87 L89.42 179.99 L90.87 179.07 L92.31 178.12 L93.75 177.14 L95.20 176.12 L96.64 175.07 L98.08 174.00 L99.53 172.90 L100.97 171.77 L102.41 170.63 L103.86 169.46 L105.30 168.27 L106.74 167.07 L108.19 165.85 L109.63 164.62 L111.07 163.38 L112.52 162.14 L113.96 160.88 L115.40 159.63 L116.85 158.37 L118.29 157.12 L119.73 155.86 L121.18 154.62 L122.62 153.38 L124.06 152.15 L125.51 150.93 L126.95 149.73 L128.39 148.54 L129.84 147.37 L131.28 146.23 L132.72 145.10 L134.17 144.00 L135.61 142.93 L137.05 141.88 L138.50 140.86 L139.94 139.88 L141.38 138.93 L142.83 138.01 L144.27 137.13 L145.71 136.29 L147.16 135.49 L148.60 134.73 L150.04 134.01 L151.49 133.34 L152.93 132.71 L154.37 132.13 L155.82 131.59 L157.26 131.11 L158.70 130.67 L160.15 130.28 L161.59 129.94 L163.03 129.66 L164.48 129.42 L165.92 129.24 L167.36 129.11 L168.81 129.03 L170.25 129.00 L171.69 129.03 L173.14 129.11 L174.58 129.24 L176.02 129.42 L177.47 129.66 L178.91 129.94 L180.35 130.28 L181.80 130.67 L183.24 131.11 L184.68 131.59 L186.13 132.13 L187.57 132.71 L189.01 133.34 L190.46 134.01 L191.90 134.73 L193.34 135.49 L194.79 136.29 L196.23 137.13 L197.67 138.01 L199.12 138.93 L200.56 139.88 L202.00 140.86 L203.45 141.88 L204.89 142.93 L206.33 144.00 L207.78 145.10 L209.22 146.23 L210.66 147.37 L212.11 148.54 L213.55 149.73 L214.99 150.93 L216.44 152.15 L217.88 153.38 L219.32 154.62 L220.77 155.86 L222.21 157.12 L223.65 158.37 L225.10 159.63 L226.54 160.88 L227.98 162.14 L229.43 163.38 L230.87 164.62 L232.31 165.85 L233.76 167.07 L235.20 168.27 L236.64 169.46 L238.09 170.63 L239.53 171.77 L240.97 172.90 L242.42 174.00 L243.86 175.07 L245.30 176.12 L246.75 177.14 L248.19 178.12 L249.63 179.07 L251.08 179.99 L252.52 180.87 L253.96 181.71 L255.41 182.51 L256.85 183.27 L258.29 183.99 L259.74 184.66 L261.18 185.29 L262.62 185.87 L264.07 186.41 L265.51 186.89 L266.95 187.33 L268.40 187.72 L269.84 188.06 L271.28 188.34 L272.73 188.58 L274.17 188.76 L275.61 188.89 L277.06 188.97 L278.50 189.00 L279.94 188.97 L281.39 188.89 L282.83 188.76 L284.27 188.58 L285.72 188.34 L287.16 188.06 L288.60 187.72 L290.05 187.33 L291.49 186.89 L292.93 186.41 L294.38 185.87 L295.82 185.29 L297.26 184.66 L298.71 183.99 L300.15 183.27 L301.59 182.51 L303.04 181.71 L304.48 180.87 L305.92 179.99 L307.37 179.07 L308.81 178.12 L310.25 177.14 L311.70 176.12 L313.14 175.07 L314.58 174.00 L316.03 172.90 L317.47 171.77 L318.91 170.63 L320.36 169.46 L321.80 168.27 L323.24 167.07 L324.69 165.85 L326.13 164.62 L327.57 163.38 L329.02 162.14 L330.46 160.88 L331.90 159.63 L333.35 158.37 L334.79 157.12 L336.23 155.86 L337.68 154.62 L339.12 153.38 L340.56 152.15 L342.01 150.93 L343.45 149.73 L344.89 148.54 L346.34 147.37 L347.78 146.23 L349.22 145.10 L350.67 144.00 L352.11 142.93 L353.55 141.88 L355.00 140.86 L356.44 139.88 L357.88 138.93 L359.33 138.01 L360.77 137.13 L362.21 136.29 L363.66 135.49 L365.10 134.73 L366.54 134.01 L367.99 133.34 L369.43 132.71 L370.87 132.13 L372.32 131.59 L373.76 131.11 L375.20 130.67 L376.65 130.28 L378.09 129.94 L379.53 129.66 L380.98 129.42 L382.42 129.24 L383.86 129.11 L385.31 129.03 L386.75 129.00 L388.19 129.03 L389.64 129.11 L391.08 129.24 L392.52 129.42 L393.97 129.66 L395.41 129.94 L396.85 130.28 L398.30 130.67 L399.74 131.11 L401.18 131.59 L402.63 132.13 L404.07 132.71 L405.51 133.34 L406.96 134.01 L408.40 134.73 L409.84 135.49 L411.29 136.29 L412.73 137.13 L414.17 138.01 L415.62 138.93 L417.06 139.88 L418.50 140.86 L419.95 141.88 L421.39 142.93 L422.83 144.00 L424.28 145.10 L425.72 146.23 L427.16 147.37 L428.61 148.54 L430.05 149.73 L431.49 150.93 L432.94 152.15 L434.38 153.38 L435.82 154.62 L437.27 155.86 L438.71 157.12 L440.15 158.37 L441.60 159.63 L443.04 160.88 L444.48 162.14 L445.93 163.38 L447.37 164.62 L448.81 165.85 L450.26 167.07 L451.70 168.27 L453.14 169.46 L454.59 170.63 L456.03 171.77 L457.47 172.90 L458.92 174.00 L460.36 175.07 L461.80 176.12 L463.25 177.14 L464.69 178.12 L466.13 179.07 L467.58 179.99 L469.02 180.87 L470.46 181.71 L471.91 182.51 L473.35 183.27 L474.79 183.99 L476.24 184.66 L477.68 185.29 L479.12 185.87 L480.57 186.41 L482.01 186.89 L483.45 187.33 L484.90 187.72 L486.34 188.06 L487.78 188.34 L489.23 188.58 L490.67 188.76 L492.11 188.89 L493.56 188.97 L495.00 189.00"/><text fill="var(--text)" class="plot-note" x="62" y="222" >M = (L + R)/2 · mono result</text><path class="signal" d="M62.00 285.00 L63.44 284.36 L64.89 283.69 L66.33 283.00 L67.77 282.29 L69.22 281.55 L70.66 280.80 L72.10 280.02 L73.55 279.23 L74.99 278.42 L76.43 277.60 L77.88 276.77 L79.32 275.92 L80.76 275.06 L82.21 274.19 L83.65 273.32 L85.09 272.44 L86.54 271.55 L87.98 270.67 L89.42 269.78 L90.87 268.89 L92.31 268.00 L93.75 267.12 L95.20 266.24 L96.64 265.37 L98.08 264.51 L99.53 263.66 L100.97 262.81 L102.41 261.98 L103.86 261.17 L105.30 260.37 L106.74 259.59 L108.19 258.82 L109.63 258.08 L111.07 257.35 L112.52 256.65 L113.96 255.97 L115.40 255.32 L116.85 254.69 L118.29 254.09 L119.73 253.51 L121.18 252.97 L122.62 252.45 L124.06 251.97 L125.51 251.52 L126.95 251.10 L128.39 250.71 L129.84 250.36 L131.28 250.04 L132.72 249.76 L134.17 249.51 L135.61 249.30 L137.05 249.12 L138.50 248.98 L139.94 248.88 L141.38 248.82 L142.83 248.79 L144.27 248.80 L145.71 248.84 L147.16 248.93 L148.60 249.05 L150.04 249.21 L151.49 249.40 L152.93 249.63 L154.37 249.89 L155.82 250.20 L157.26 250.53 L158.70 250.90 L160.15 251.30 L161.59 251.74 L163.03 252.21 L164.48 252.71 L165.92 253.24 L167.36 253.80 L168.81 254.39 L170.25 255.00 L171.69 255.64 L173.14 256.31 L174.58 257.00 L176.02 257.71 L177.47 258.45 L178.91 259.20 L180.35 259.98 L181.80 260.77 L183.24 261.58 L184.68 262.40 L186.13 263.23 L187.57 264.08 L189.01 264.94 L190.46 265.81 L191.90 266.68 L193.34 267.56 L194.79 268.45 L196.23 269.33 L197.67 270.22 L199.12 271.11 L200.56 272.00 L202.00 272.88 L203.45 273.76 L204.89 274.63 L206.33 275.49 L207.78 276.34 L209.22 277.19 L210.66 278.02 L212.11 278.83 L213.55 279.63 L214.99 280.41 L216.44 281.18 L217.88 281.92 L219.32 282.65 L220.77 283.35 L222.21 284.03 L223.65 284.68 L225.10 285.31 L226.54 285.91 L227.98 286.49 L229.43 287.03 L230.87 287.55 L232.31 288.03 L233.76 288.48 L235.20 288.90 L236.64 289.29 L238.09 289.64 L239.53 289.96 L240.97 290.24 L242.42 290.49 L243.86 290.70 L245.30 290.88 L246.75 291.02 L248.19 291.12 L249.63 291.18 L251.08 291.21 L252.52 291.20 L253.96 291.16 L255.41 291.07 L256.85 290.95 L258.29 290.79 L259.74 290.60 L261.18 290.37 L262.62 290.11 L264.07 289.80 L265.51 289.47 L266.95 289.10 L268.40 288.70 L269.84 288.26 L271.28 287.79 L272.73 287.29 L274.17 286.76 L275.61 286.20 L277.06 285.61 L278.50 285.00 L279.94 284.36 L281.39 283.69 L282.83 283.00 L284.27 282.29 L285.72 281.55 L287.16 280.80 L288.60 280.02 L290.05 279.23 L291.49 278.42 L292.93 277.60 L294.38 276.77 L295.82 275.92 L297.26 275.06 L298.71 274.19 L300.15 273.32 L301.59 272.44 L303.04 271.55 L304.48 270.67 L305.92 269.78 L307.37 268.89 L308.81 268.00 L310.25 267.12 L311.70 266.24 L313.14 265.37 L314.58 264.51 L316.03 263.66 L317.47 262.81 L318.91 261.98 L320.36 261.17 L321.80 260.37 L323.24 259.59 L324.69 258.82 L326.13 258.08 L327.57 257.35 L329.02 256.65 L330.46 255.97 L331.90 255.32 L333.35 254.69 L334.79 254.09 L336.23 253.51 L337.68 252.97 L339.12 252.45 L340.56 251.97 L342.01 251.52 L343.45 251.10 L344.89 250.71 L346.34 250.36 L347.78 250.04 L349.22 249.76 L350.67 249.51 L352.11 249.30 L353.55 249.12 L355.00 248.98 L356.44 248.88 L357.88 248.82 L359.33 248.79 L360.77 248.80 L362.21 248.84 L363.66 248.93 L365.10 249.05 L366.54 249.21 L367.99 249.40 L369.43 249.63 L370.87 249.89 L372.32 250.20 L373.76 250.53 L375.20 250.90 L376.65 251.30 L378.09 251.74 L379.53 252.21 L380.98 252.71 L382.42 253.24 L383.86 253.80 L385.31 254.39 L386.75 255.00 L388.19 255.64 L389.64 256.31 L391.08 257.00 L392.52 257.71 L393.97 258.45 L395.41 259.20 L396.85 259.98 L398.30 260.77 L399.74 261.58 L401.18 262.40 L402.63 263.23 L404.07 264.08 L405.51 264.94 L406.96 265.81 L408.40 266.68 L409.84 267.56 L411.29 268.45 L412.73 269.33 L414.17 270.22 L415.62 271.11 L417.06 272.00 L418.50 272.88 L419.95 273.76 L421.39 274.63 L422.83 275.49 L424.28 276.34 L425.72 277.19 L427.16 278.02 L428.61 278.83 L430.05 279.63 L431.49 280.41 L432.94 281.18 L434.38 281.92 L435.82 282.65 L437.27 283.35 L438.71 284.03 L440.15 284.68 L441.60 285.31 L443.04 285.91 L444.48 286.49 L445.93 287.03 L447.37 287.55 L448.81 288.03 L450.26 288.48 L451.70 288.90 L453.14 289.29 L454.59 289.64 L456.03 289.96 L457.47 290.24 L458.92 290.49 L460.36 290.70 L461.80 290.88 L463.25 291.02 L464.69 291.12 L466.13 291.18 L467.58 291.21 L469.02 291.20 L470.46 291.16 L471.91 291.07 L473.35 290.95 L474.79 290.79 L476.24 290.60 L477.68 290.37 L479.12 290.11 L480.57 289.80 L482.01 289.47 L483.45 289.10 L484.90 288.70 L486.34 288.26 L487.78 287.79 L489.23 287.29 L490.67 286.76 L492.11 286.20 L493.56 285.61 L495.00 285.00"/><text fill="var(--text)" class="plot-label" x="550" y="34" >relative amplitude</text><line class="axis" x1="570" y1="272" x2="752" y2="272"/><rect x="580" y="141.1852454804887" width="56" height="130.8147545195113" class="bar-primary" /><rect x="680" y="141.18524548048873" width="56" height="130.81475451951127" class="bar-secondary" /><text fill="var(--text)" class="plot-label" x="608" y="300" text-anchor="middle">Mid 0.71</text><text fill="var(--text)" class="plot-label" x="708" y="300" text-anchor="middle">Side 0.71</text></svg></div><dl class="readouts" data-readouts><div class="readout"><dt>Correlation r</dt><dd>0.00</dd></div><div class="readout"><dt>Mono compatibility</dt><dd>50 %</dd></div><div class="readout"><dt>Cancellation risk</dt><dd>50.0 %</dd></div></dl></div><figcaption><span class="fig-n">Fig. 1</span><span data-caption>The Mid bar shows the amplitude after summing to mono. Unequal channel levels can change cancellation risk at the same correlation.</span></figcaption><p class="model-boundary"><strong>Model boundary.</strong> The figure uses a settled single-frequency sine model. It omits filter transients, the 300 ms EMA, noise, and multi-harmonic weighting. The panel’s Harmonic Share uses a separate 450 Hz harmonic band.</p></figure><noscript><p class="no-js">The default figure is shown. Enable JavaScript to change settings and replay sequences. The complete source reference works without JavaScript.</p></noscript><section class="atlas-section" id="pipeline"><div class="section-heading"><p class="eyebrow">Follow the data</p><h2>Each boundary has one owner.</h2></div><figure class="pipeline ve-steps"><div class="frame"><svg class="ve-svg" viewBox="0 0 800 300" style="--min:640px;--max:1100px" role="img" aria-label="New stereo → L/R evidence → Independent F0 → Measure bass → Publish metrics"><path class="ve-e" data-s="2" pathLength="1" d="M215 70H305"/><text fill="var(--text)" class="ve-el" data-s="2" x="260" y="60">feeds</text><circle class="ve-tok" data-s="2" r="4" style="offset-path:path('M215 70H305')"/><path class="ve-e" data-s="3" pathLength="1" d="M495 70H585"/><text fill="var(--text)" class="ve-el" data-s="3" x="540" y="60">selects</text><circle class="ve-tok" data-s="3" r="4" style="offset-path:path('M495 70H585')"/><path class="ve-e" data-s="4" pathLength="1" d="M680 110V190"/><text fill="var(--text)" class="ve-el r" data-s="4" x="692" y="154">guides</text><circle class="ve-tok" data-s="4" r="4" style="offset-path:path('M680 110V190')"/><path class="ve-e" data-s="5" pathLength="1" d="M585 230H495"/><text fill="var(--text)" class="ve-el" data-s="5" x="540" y="220">publishes</text><circle class="ve-tok" data-s="5" r="4" style="offset-path:path('M585 230H495')"/><g class="ve-n" data-s="1" id="p0"><rect class="sh" x="25" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="120" y="59">New stereo</text><text fill="var(--text-dim)" class="sub" x="120" y="85">delta only</text></g><g class="ve-n" data-s="2" id="p1"><rect class="sh" x="305" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="59">L/R evidence</text><text fill="var(--text-dim)" class="sub" x="400" y="85">10–500 Hz filters</text></g><g class="ve-n" data-s="3" id="p2"><rect class="sh" x="585" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="59">Independent F0</text><text fill="var(--text-dim)" class="sub" x="680" y="85">Mid + 0.5 Side power</text></g><g class="ve-n" data-s="4" id="p3"><rect class="sh" x="585" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="219">Measure bass</text><text fill="var(--text-dim)" class="sub" x="680" y="245">200 / 450 Hz bands</text></g><g class="ve-n is-key" data-s="5" id="p4"><rect class="sh" x="305" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="219">Publish metrics</text><text fill="var(--text-dim)" class="sub" x="400" y="245">one snapshot</text></g></svg></div><div class="ve-player"><ol class="ve-cap"><li data-n="1/5">Each enabled cycle ingests newly arrived L/R frames into two independent branches.</li><li data-n="2/5">Two L/R paths each run Hann and derivative transforms. Genuine M/S spectra are derived by linearity.</li><li data-n="3/5">Fused magnitude ranks candidates; reassignment uses a genuine complex Mid or Side pair.</li><li data-n="4/5">The 200 Hz comparison samples supply mono compatibility and cancellation. Harmonic Share uses a whole-cycle Hann, a root support check, and filter gain compensation.</li><li data-n="5/5">Each metric carries a validity state. Numeric readouts update up to 12 times per second. The mono rail eases toward the latest valid value on every render frame.</li></ol><div class="player-controls"><button type="button" data-go="-1" aria-label="Previous pipeline step">←</button><button type="button" data-play aria-label="Play pipeline">Play</button><input type="range" min="1" max="5" value="5" aria-label="pipeline step"><button type="button" data-go="1" aria-label="Next pipeline step">→</button></div></div><figcaption><span class="fig-n">Fig. 2</span>Move the channels apart in phase and watch Mid become Side.</figcaption></figure></section><section class="atlas-section" id="mechanism"><div class="section-heading"><p class="eyebrow">Look closer</p><h2>The contracts behind the picture.</h2></div><div class="mechanism-grid"><article class="mechanism"><div><h3>Two stereo paths supply genuine Mid and Side spectra</h3><p>Matched filters and FFT operators are linear. Derive M/S from complex L/R results instead of running four independent signal owners. Four FFT executions remain: Hann and derivative for each L/R channel.</p><a class="source-jump" href="#ref-8-stereo-aware-f0-evidence">Read the source section ↗</a></div><div class="formula">M = (L + R)/2; S = (L − R)/2; A = √(Pᴍ + 0.5Pꜱ)</div></article><article class="mechanism"><div><h3>Compatibility is a correlation scale</h3><p>The percentage is a linear remapping of normalized, low-band correlation. Unequal channel level does not directly change this normalized value. It is not a prediction of mono dB loss.</p><a class="source-jump" href="#ref-9-phase-correlation-and-mono-compatibility">Read the source section ↗</a></div><div class="formula">r = E[LR]/√(E[L²]E[R²]); compatibility = 50(r + 1)</div></article><article class="mechanism"><div><h3>Cancellation depends on both channel levels</h3><p>Equal anti-phase tones cancel when summed. If one is louder, some of that channel remains. Harmonics with usable levels in both channels contribute to the estimate.</p><a class="source-jump" href="#ref-12-harmonic-cancellation-risk">Read the source section ↗</a></div><div class="formula">loss = 2 Aʟ Aʀ (1 − cos Δφ) / (Aʟ + Aʀ)²</div></article><article class="mechanism"><div><h3>Harmonic Share requires a measurable root</h3><p>The selected root needs at least 5% of the filtered window’s power. Higher harmonics are measured through 450 Hz. Five bars show the individual H2 through H6 contributions that add up to the total.</p><a class="source-jump" href="#ref-13-harmonic-share-and-root-support">Read the source section ↗</a></div><div class="formula">Share = 100 × Pₕ / (P₁ + Pₕ)</div></article></div></section><section class="atlas-section" id="cases"><div class="section-heading"><p class="eyebrow">Compare cases</p><h2>Keep these distinctions visible.</h2></div><div class="case-grid"><article class="atlas-case"><h3>Dual mono</h3><p class="case-value">R = L → S = 0</p><p>Mono compatibility is 100%. Cancellation risk is 0%.</p></article><article class="atlas-case"><h3>Anti-phase</h3><p class="case-value">R = −L → M = 0</p><p>Side supplies pitch evidence. The summed mono signal cancels.</p></article><article class="atlas-case"><h3>One channel</h3><p class="case-value">R = 0 → M = S = L/2</p><p>F0 can remain current. Compatibility and cancellation require energy in both channels.</p></article></div></section><section class="atlas-section sources" id="reference" data-reference aria-label="Sources"><div class="section-heading"><p class="eyebrow">Complete source</p><h2>Open the full engineering reference.</h2></div><p class="reference-intro">Bundled from <a href="assets/low-end-coherence.source.md">low_end_coherence_development_learning_guide.md</a>. Snapshot 2026-11-29; source date 2026-11-29. Search matches whole sections, including code and tables. Original Mermaid diagrams are preserved as source notation.</p><div class="reference-tools"><input type="search" placeholder="Search this guide’s full text…" aria-label="Search source sections" data-source-search><button type="button" data-expand>Expand matches</button><button type="button" data-collapse>Collapse all</button><span class="source-count" role="status" data-source-count>24 of 24 sections</span></div><details class="source-section" id="ref-introduction--source-metadata"><summary>Introduction &amp; source metadata</summary><div class="source-body"><p><strong>Created</strong>: 2026-08-12 <strong>Updated</strong>: 2026-11-29</p>
+<p>This is the living, current-state guide to PeakTrace&#39;s Low-End Coherence processing path. It explains what the module computes, why the stereo-aware F0 path is separate from the Oscilloscope Pitch service, how every displayed metric is formed, and which state resets at each lifecycle boundary.</p>
+<p><strong>Current state matches the codebase as of 2026-11-29.</strong></p>
+<p>This document is not a changelog or a future design. Historical decisions live in <a href="https://github.com/vladneyo/peaktrace/blob/master/plans/done/2026-08-12-low_end_coherence_concilium.md">`plans/done/2026-08-12-low_end_coherence_concilium.md`</a> and the invoked implementation plan in <a href="https://github.com/vladneyo/peaktrace/blob/master/plans/done/2026-08-11-low_end_coherence.md">`plans/done/2026-08-11-low_end_coherence.md`</a>.</p></div></details>
+<details class="source-section" id="ref-1-the-shortest-useful-mental-model"><summary>1. The shortest useful mental model</summary><div class="source-body"><p>Low-End Coherence receives the newly arrived interleaved stereo <strong>delta</strong>, then runs two parallel analysis branches:</p>
+<ol><li>A stereo frequency-evidence branch finds a Mid-primary, Side-aware F0. When the root has enough power, it measures the share carried by higher harmonics through 450 Hz.</li><li>A low-passed comparison branch maps broad low-band correlation to mono compatibility. It projects F0 and its harmonics through 200 Hz for cancellation risk.</li></ol>
+<p>The complete output is one <code>LowEndCoherenceSnapshot</code> containing:</p>
+<ul><li>Independent Low-End F0, confidence, and Mid/Side provenance</li><li>Mono compatibility on a 0–100% scale</li><li>Harmonic cancellation risk</li><li>Harmonic Share and the H2-through-H6 contributions</li></ul>
+<p class="diagram-source">Source diagram · Mermaid notation</p>
+<pre><code>flowchart LR
+    DELTA[&quot;chronological delta&lt;br/&gt;interleaved L / R&quot;]
+
+    subgraph f0[&quot;frequency-evidence branch&quot;]
+        LR_FILTER[&quot;independent L and R&lt;br/&gt;10 Hz HP → 500 Hz LP&quot;]
+        LR_FFT[&quot;L: Hann + derivative FFT&lt;br/&gt;R: Hann + derivative FFT&quot;]
+        MS_SPEC[&quot;derive genuine complex&lt;br/&gt;M and S spectra by linearity&quot;]
+        FUSED[&quot;A_fused = sqrt(P_M + 0.5 P_S)&lt;br/&gt;local maxima + harmonic scorer&quot;]
+        LE_F0[&quot;LowEndFundamentalSnapshot&lt;br/&gt;Hz + confidence + Mid/Side source&quot;]
+    end
+
+    subgraph compare[&quot;comparison branch&quot;]
+        LR_LP[&quot;independent L and R&lt;br/&gt;200 Hz low-pass&quot;]
+        EMA[&quot;300 ms EMA&lt;br/&gt;L² / R² / LR&quot;]
+        PROJ[&quot;two-cycle exact-frequency&lt;br/&gt;complex projections&quot;]
+        MONO[&quot;mono compatibility&lt;br/&gt;50(r + 1)&quot;]
+        RISK[&quot;harmonic cancellation&lt;br/&gt;L/R amplitude and phase&quot;]
+    end
+
+    SHARE[&quot;Hann on the evidence tail&lt;br/&gt;root support + harmonic share&quot;]
+    SNAP[&quot;LowEndCoherenceSnapshot&quot;]
+
+    DELTA --&gt; LR_FILTER --&gt; LR_FFT --&gt; MS_SPEC --&gt; FUSED --&gt; LE_F0
+    DELTA --&gt; LR_LP --&gt; EMA --&gt; MONO
+    LR_LP --&gt; PROJ --&gt; RISK
+    LE_F0 --&gt; PROJ
+    LR_FILTER --&gt; SHARE
+    LE_F0 --&gt; SHARE
+    LE_F0 --&gt; SNAP
+    MONO --&gt; SNAP
+    RISK --&gt; SNAP
+    SHARE --&gt; SNAP</code></pre>
+<p>The most important boundary is:</p>
+<blockquote><p>Low-End F0 is frequency evidence only. It never owns or drives a PLL, crossing, polarity decision, oscilloscope phase, or oscilloscope crop.</p></blockquote></div></details>
+<details class="source-section" id="ref-2-what-reusing-pitch-meansand-what-it-does-not-mean"><summary>2. What “reusing Pitch” means—and what it does not mean</summary><div class="source-body"><p>There are two different F0 owners in the application.</p>
+<div class="source-table"><table><thead><tr><th scope="col">Owner</th><th scope="col">Input domain</th><th scope="col">Purpose</th><th scope="col">State it may own</th></tr></thead><tbody><tr><td>Always-on <code>PitchDetector</code></td><td>filtered Mid</td><td>Oscilloscope synchronization</td><td>F0 evidence, PLL, crossing, polarity, phase, crop handoff</td></tr><tr><td>Optional <code>LowEndCoherenceAnalyzer</code></td><td>separately filtered L/R, with derived M/S spectra</td><td>Stereo-aware Low-End readouts</td><td>Low-End F0 continuity and scalar metrics only</td></tr></tbody></table></div>
+<p>Low-End Coherence does <strong>not</strong> feed L, R, M, and S through one mutable <code>PitchDetector</code>, and it does not run four detectors. It reuses the stable DSP building blocks:</p>
+<ul><li><code>PitchConfig::default()</code> for the 20–500 Hz analysis geometry;</li><li><code>PitchBandFilter</code> as the single owner of the 10 Hz high-pass followed by 500 Hz low-pass topology;</li><li><code>SpectralReassignment</code> for the genuine window/derivative complex spectra;</li><li><code>FundamentalScorer</code> for candidate selection; and</li><li><code>StereoMatrix</code> for the canonical L/R/M/S definitions.</li></ul>
+<p>Each signal path still needs independent mutable filter/history state. The always-on Pitch service owns one Mid path. Low-End owns one L path and one R path only while the module is enabled. Low-End then derives M and S in the frequency domain without adding M and S transforms.</p>
+<p>This is code/topology reuse, not output-state reuse. In particular:</p>
+<ul><li>Low-End does not consume the Mid Pitch service&#39;s selected F0.</li><li>Low-End owns a separate <code>previous_frequency_hz</code> continuity anchor.</li><li>Side evidence cannot enter the Oscilloscope Pitch PLL.</li><li>A valid Low-End Side F0 and a different or missing Oscilloscope Mid F0 may coexist correctly.</li></ul>
+<p>For the complementary Mid/PLL path, read the <a href="pitch-sync.html">`Oscilloscope Pitch-Sync Development Learning Guide`</a>.</p></div></details>
+<details class="source-section" id="ref-3-code-and-ownership-map"><summary>3. Code and ownership map</summary><div class="source-body"><p>Line numbers refer to the current source as of 2026-11-29.</p>
+<div class="source-table"><table><thead><tr><th scope="col">Responsibility</th><th scope="col">Current owner</th></tr></thead><tbody><tr><td>Public snapshot, validity, and provenance contracts</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L28-L148">`low_end_coherence.rs:28–148`</a></td></tr><tr><td>L/R spectral histories, reassignment, fused power, candidate scoring</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L180">`StereoFrequencyEvidenceBank`</a></td></tr><tr><td>Comparison histories, EMA state, source cursor, last snapshot</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L418">`LowEndCoherenceAnalyzer`</a></td></tr><tr><td>Per-delta orchestration</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L475">`process_publish`</a></td></tr><tr><td>Sample ingest and both filter branches</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L523">`ingest`</a></td></tr><tr><td>Low-band correlation remapped to mono compatibility</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L565">`mono_compatibility`</a></td></tr><tr><td>Rectangular L/R projections and cancellation</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L602">`cancellation_risk`</a></td></tr><tr><td>Root support and gain-compensated harmonic power share</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs#L649">`harmonic_share`</a></td></tr><tr><td>Canonical sample-domain L/R/M/S matrix</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/stereo_matrix.rs">`stereo_matrix.rs`</a></td></tr><tr><td>Shared Pitch-band filter and power response</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/pitch/frequency_estimator.rs#L18">`PitchBandFilter`</a>, <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/filters.rs#L51">`Biquad::power_gain`</a></td></tr><tr><td>Genuine complex FFT frames and reassignment equation</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/spectral_reassignment.rs#L308-L415">`spectral_reassignment.rs:308–415`</a></td></tr><tr><td>Harmonic candidate scoring</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/fundamental_scorer.rs#L364-L678">`fundamental_scorer.rs:364–678`</a></td></tr><tr><td>Exact-frequency complex projection and Goertzel power recurrence</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/goertzel.rs">`goertzel.rs`</a></td></tr><tr><td>Optional owner lifecycle and bus dispatch</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/analyzer.rs#L117-L250">`analyzer.rs:117–250`</a>, <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/analyzer.rs#L410-L699">`analyzer.rs:410–699`</a></td></tr><tr><td>Feature lane and snapshot access</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/features.rs">`features.rs`</a>, <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/data_bus.rs">`data_bus.rs`</a></td></tr><tr><td>Hold-last policy</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/app/src/data_policy.rs#L56-L95">`app/src/data_policy.rs:56–95`</a></td></tr><tr><td>UI-only target sampling, smoothing, and rendering</td><td><a href="https://github.com/vladneyo/peaktrace/blob/master/app/src/components/low_end_coherence_component.rs">`low_end_coherence_component.rs`</a></td></tr></tbody></table></div>
+<p><code>Analyzer</code> is an orchestrator. It decides whether the optional owner exists and passes the chronological delta into it, but it does not implement any Low-End sample loop.</p></div></details>
+<details class="source-section" id="ref-4-signal-and-coordinate-ledger"><summary>4. Signal and coordinate ledger</summary><div class="source-body"><h3 id="ref-41-lrms-definitions">4.1 L/R/M/S definitions</h3>
+<p>For every complete stereo frame:</p>
+<pre><code>L = left input sample
+R = right input sample
+M = (L + R) / 2
+S = (L - R) / 2</code></pre>
+<p><code>StereoMatrix::frame</code> is allocation-free and owns these definitions. The division by two matters: Mid and Side are not unscaled sum/difference signals.</p>
+<p>Useful ideal cases are:</p>
+<pre><code>dual mono:       R =  L  → M = L, S = 0
+equal anti-phase:R = -L  → M = 0, S = L
+left only:       R =  0  → M = L/2, S = L/2
+right only:      L =  0  → M = R/2, S = -R/2</code></pre>
+<h3 id="ref-42-window-versus-delta">4.2 <code>window</code> versus <code>delta</code></h3>
+<p>The app obtains two buffers from <code>StreamProvider</code>:</p>
+<ul><li><code>window</code>: the latest rolling analysis window;</li><li><code>delta</code>: only the newly drained chronological stereo frames.</li></ul>
+<p>The Analyzer parameter still named <code>spectrogram_input</code> is the chronological <code>delta</code>. Low-End Coherence consumes that delta, not the rolling window. This prevents repeatedly feeding old samples into its IIR filters, EMA, histories, and local source cursor.</p>
+<h3 id="ref-43-three-different-source-coordinates">4.3 Three different source coordinates</h3>
+<p>Do not collapse these identities:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Coordinate</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>StreamPosition.head_frame</code></td><td>Provider-global end-exclusive delivered frame count</td></tr><tr><td><code>StreamPosition.epoch</code></td><td>Provider discontinuity identity</td></tr><tr><td><code>fundamental.source_end_frame</code></td><td>Low-End-owner-local end-exclusive count since construction/reset</td></tr></tbody></table></div>
+<p><code>source_end_frame</code> returns to zero when the optional analyzer is reconstructed. The snapshot carries <code>source_epoch</code> alongside it, so the pair is sufficient for the UI&#39;s monotonicity/reset checks. The data bus separately stamps provider head/epoch metadata on the feature lane.</p></div></details>
+<details class="source-section" id="ref-5-construction-and-default-geometry"><summary>5. Construction and default geometry</summary><div class="source-body"><p><code>Analyzer</code> stores Low-End as:</p>
+<pre><code>Option&lt;LowEndCoherenceAnalyzer&gt;</code></pre>
+<p>The value is <code>None</code> while disabled. Enabling constructs the entire optional bank; disabling drops it. There is no dormant L/R FFT owner consuming memory or processing samples behind a hidden panel.</p>
+<p>Production construction uses <code>PitchConfig::default()</code> plus the current audio sample rate and <code>pitch_window_size</code>.</p>
+<div class="source-table"><table><thead><tr><th scope="col">Setting</th><th scope="col">Current value</th><th scope="col">Role</th></tr></thead><tbody><tr><td>F0 minimum</td><td>20 Hz</td><td>Candidate range and cancellation-history length</td></tr><tr><td>F0 maximum</td><td>500 Hz</td><td>Candidate range</td></tr><tr><td>Pitch-band high-pass</td><td>10 Hz</td><td>Removes subsonic/DC energy before F0 analysis</td></tr><tr><td>Pitch-band low-pass</td><td>500 Hz</td><td>Restricts pitch and harmonic evidence to the bass/low-mid region</td></tr><tr><td>Pitch-band Q</td><td>0.707</td><td>Both high-pass and low-pass biquads</td></tr><tr><td>FFT length</td><td>4096</td><td>Hann/derivative transform length</td></tr><tr><td>Reassignment pad factor</td><td>1</td><td>No zero-padding; 4096-point FFT</td></tr><tr><td>Stored hop length</td><td>512</td><td>Part of shared geometry, but not a Low-End scheduling gate</td></tr><tr><td>Decimation</td><td>disabled</td><td>Low-End asserts source-rate processing</td></tr><tr><td>Side power weight <code>beta</code></td><td>0.5</td><td>Makes candidate evidence Mid-primary</td></tr><tr><td>Comparison low-pass</td><td>200 Hz, Q 0.707</td><td>Mono compatibility and cancellation input</td></tr><tr><td>Correlation EMA time constant</td><td>300 ms</td><td>Broad low-band temporal smoothing</td></tr><tr><td>Correlation minimum</td><td>64 frames</td><td>Earliest validity gate, not full EMA settling</td></tr><tr><td>Cancellation span</td><td>2 F0 cycles</td><td>Rectangular observation in the comparison branch</td></tr><tr><td>Harmonic Share span</td><td>2–4 whole F0 cycles</td><td>Periodic Hann over the newest evidence samples</td></tr><tr><td>Harmonic Share upper frequency</td><td>450 Hz</td><td>Includes harmonics at or below the ceiling and below Nyquist</td></tr><tr><td>Harmonic Share root support</td><td>5%</td><td>Minimum share of the filtered window&#39;s power</td></tr><tr><td>Maximum harmonic</td><td>H6</td><td>Count limit for cancellation and Harmonic Share</td></tr></tbody></table></div>
+<p>At the default 48 kHz sample rate:</p>
+<ul><li>the raw FFT-bin spacing is <code>48000 / 4096 = 11.71875 Hz</code>;</li><li>F0 warm-up requires 4096 frames, approximately 85.3 ms;</li><li>two cycles at the 20 Hz minimum require 4800 frames, or 100 ms; and</li><li>the comparison histories therefore reserve 4800 frames per channel.</li></ul>
+<p>Spectral reassignment refines candidate frequency below the raw bin spacing. The comparison branch measures cancellation at the selected frequency and its in-band harmonics. The frequency-evidence branch supplies the samples for Harmonic Share.</p>
+<p>The shared <code>hop_len = 512</code> does <strong>not</strong> make Low-End run only every 512 samples. After warm-up, every Analyzer cycle containing a non-empty delta runs the frequency analysis. The UI updates its numeric readouts at up to 12 Hz and eases the mono rail toward the newest valid value on each render frame.</p></div></details>
+<details class="source-section" id="ref-6-one-process_publish-call-step-by-step"><summary>6. One <code>process_publish</code> call, step by step</summary><div class="source-body"><p>For a non-empty interleaved stereo delta, the current order is:</p>
+<ol><li>Assert in debug builds that the slice contains complete L/R frames.</li><li>Convert sample count to <code>delta_frames = delta.len() / 2</code>.</li><li>Advance the analyzer-local <code>source_end_frame</code> with checked arithmetic.</li><li>Ingest every new frame through both Low-End filter branches.</li><li>Analyze the bounded L/R Pitch-band histories and produce an independent <code>LowEndFundamentalSnapshot</code>.</li><li>Read the continually updated EMA accumulators and map their correlation to mono compatibility.</li><li>If F0 and history permit, project comparison L/R for cancellation. Use the evidence tail to check the root and measure Harmonic Share.</li><li>Save the complete snapshot as <code>last_snapshot</code> and publish it <code>Fresh</code>.</li></ol>
+<p>For an empty delta, the function returns immediately:</p>
+<pre><code>Held(last_snapshot, NoNewAudio)</code></pre>
+<p>It does not advance filters, histories, EMA, F0 continuity, projections, or <code>source_end_frame</code>. If no fresh snapshot has ever existed, the held payload is <code>None</code>.</p></div></details>
+<details class="source-section" id="ref-7-ingest-and-bounded-history-mechanics"><summary>7. Ingest and bounded-history mechanics</summary><div class="source-body"><p>The two branches intentionally use different filters and histories.</p>
+<h3 id="ref-71-frequency-evidence-histories">7.1 Frequency-evidence histories</h3>
+<p>L and R each pass through their own <code>PitchBandFilter</code> instance:</p>
+<pre><code>input → 10 Hz high-pass → 500 Hz low-pass → bounded history</code></pre>
+<p>The instances have equal coefficients/order but independent delay state. This is essential: sharing one mutable biquad between channels would cross-couple their sample histories.</p>
+<h3 id="ref-72-comparison-histories-and-ema">7.2 Comparison histories and EMA</h3>
+<p>Raw L and R also pass through separate 200 Hz low-pass biquads. Their outputs:</p>
+<ul><li>enter bounded histories used by exact-frequency projection; and</li><li>update the three EMA accumulators <code>E_L</code>, <code>E_R</code>, and <code>C_LR</code>.</li></ul>
+<p>There is no 10 Hz high-pass in this comparison branch. Consequently very slow offset/drift inside the low-pass response can affect correlation even though it is suppressed in F0 detection.</p>
+<h3 id="ref-73-oversized-deltas">7.3 Oversized deltas</h3>
+<p>History preparation retains only the newest samples that fit the fixed capacity. Even when a delta is larger than a history:</p>
+<ul><li>every frame is still processed through each IIR filter and the correlation EMA, preserving causal state; but</li><li>only the newest capacity-sized tail is written into each bounded history.</li></ul>
+<p>The histories use <code>copy_within</code>, <code>truncate</code>, and already-reserved <code>resize</code>. Steady-state capacity and pointers are tested not to change.</p></div></details>
+<details class="source-section" id="ref-8-stereo-aware-f0-evidence"><summary>8. Stereo-aware F0 evidence</summary><div class="source-body"><h3 id="ref-81-why-two-lr-analyses-are-enough">8.1 Why two L/R analyses are enough</h3>
+<p>Filtering, window multiplication, differentiation-window multiplication, and the FFT are linear operations. For a matched operator <code>T</code>:</p>
+<pre><code>T(M) = T((L + R)/2) = (T(L) + T(R))/2
+T(S) = T((L - R)/2) = (T(L) - T(R))/2</code></pre>
+<p>Therefore two scalar L/R analysis paths provide all four complex spectra:</p>
+<pre><code>Xh_M = (Xh_L + Xh_R) / 2      Xd_M = (Xd_L + Xd_R) / 2
+Xh_S = (Xh_L - Xh_R) / 2      Xd_S = (Xd_L - Xd_R) / 2</code></pre>
+<p><code>Xh</code> is the Hann-window spectrum and <code>Xd</code> is the derivative-window spectrum. This saves separate Mid and Side transforms. It also avoids treating L, R, M, and S as four independent energy sources even though they are linearly related.</p>
+<p>Each L/R <code>analyze_frequency_frame</code> call executes two FFTs, one for <code>Xh</code> and one for <code>Xd</code>. The enabled Low-End bank therefore adds four FFT executions per post-warm-up non-empty analysis cycle—not four Pitch detectors.</p>
+<h3 id="ref-82-mid-primary-fused-magnitude">8.2 Mid-primary fused magnitude</h3>
+<p>For each bin <code>k</code>:</p>
+<pre><code>P_M[k] = |Xh_M[k]|²
+P_S[k] = |Xh_S[k]|²
+
+A_fused[k] = sqrt(P_M[k] + beta P_S[k])
+beta = 0.5</code></pre>
+<p>This array is a <strong>detection view</strong>, not literal stereo energy. With the current beta:</p>
+<pre><code>P_fused = 3/8 (|Xh_L|² + |Xh_R|²) + 1/4 Re(Xh_L · conj(Xh_R))</code></pre>
+<p>It deliberately favors coherent Mid evidence while retaining a Side-only fundamental. For equal-amplitude material:</p>
+<ul><li>in-phase content receives full Mid weight;</li><li>anti-phase content remains detectable at half the power weight; and</li><li>L-only/R-only content has equal raw Mid and Side powers but stronger weighted Mid contribution.</li></ul>
+<h3 id="ref-83-local-maxima-and-view-selection">8.3 Local maxima and view selection</h3>
+<p>The module searches strict local maxima of <code>A_fused</code> within the configured 20–500 Hz bins. A maximum must exceed both immediate neighbors and the <code>1e-10</code> magnitude floor.</p>
+<p>For each maximum, the source view is selected as:</p>
+<pre><code>Mid  if P_M &gt;= beta P_S
+Side if P_M &lt;  beta P_S</code></pre>
+<p>With <code>beta = 0.5</code>, Side must have more than twice Mid&#39;s power before it supplies the candidate&#39;s reassignment pair. Equivalently, its magnitude must exceed Mid by more than <code>sqrt(2)</code>.</p>
+<h3 id="ref-84-why-fused-magnitude-cannot-be-reassigned-directly">8.4 Why fused magnitude cannot be reassigned directly</h3>
+<p>Frequency reassignment needs a genuine complex window/derivative pair from one linear signal path:</p>
+<pre><code>omega_bin = 2πk / FFT_len
+correction = Im(Xd · conj(Xh)) / |Xh|²
+omega_reassigned = omega_bin - correction
+f_reassigned = omega_reassigned · sample_rate / 2π</code></pre>
+<p><code>A_fused</code> has magnitude only. It has no meaningful complex phase or derivative spectrum. Fabricating a real-only complex spectrum would erase the correction.</p>
+<p>The implementation instead chooses the genuine Mid or Side <code>(Xh, Xd)</code> pair at the local maximum, reassigns that pair, and attaches the fused magnitude only for ranking/scoring. Reassigned candidates outside 20–500 Hz are discarded.</p>
+<h3 id="ref-85-candidate-ranking-and-fundamentalscorer">8.5 Candidate ranking and <code>FundamentalScorer</code></h3>
+<p>Reassigned peaks are sorted by fused magnitude, with lower bin as the stable tie-break, and truncated to the scorer&#39;s current <code>max_peaks = 12</code>.</p>
+<p>The shared scorer defaults are:</p>
+<pre><code>max_subharmonic       = 1
+num_harmonics         = 8
+continuity_weight     = 0.4
+min_score_threshold   = 0.5</code></pre>
+<p>The current <code>max_subharmonic = 1</code> means candidate F0 values come directly from the reassigned local peaks; the scorer does not currently invent <code>peak/2</code> or <code>peak/3</code> candidates. It still decides which candidate best explains a harmonic series.</p>
+<p>For every candidate <code>f0</code>:</p>
+<ol><li>Sample <code>h=1</code> magnitude from the fused spectrum, averaging the target bin with its immediate neighbors.</li><li>Sample <code>h=2</code> the same way when it is in range.</li><li>Reject the candidate if <code>A(f0) &lt; 0.3 A(2f0)</code>, unless the second harmonic is below the floor or out of range under the scorer&#39;s explicit rules.</li><li>Compute the harmonic score:</li></ol>
+<pre><code>   raw_score(f0) = sum from h=1 to 8 of A(h f0) / h</code></pre>
+<ol><li>Apply the Low-End-owned continuity penalty:</li></ol>
+<pre><code>   score = raw_score - 0.4 · |f0 - previous_f0|</code></pre>
+<ol><li>Require the best score to clear <code>0.5 × peak_magnitude</code>, where <code>peak_magnitude</code> is the largest neighbor-averaged <code>h=1</code> magnitude among accepted candidates.</li><li>Derive confidence from best-versus-second-best score. If there is no positive second candidate, confidence is <code>0.9</code>.</li></ol>
+<p><code>previous_frequency_hz</code> starts at zero, updates only after a successful selection, and is not cleared by an ordinary missing result. It is one Low-End continuity anchor shared across Mid- and Side-sourced candidates, but it is completely independent of the Oscilloscope Pitch continuity/PLL.</p>
+<h3 id="ref-86-final-provenance">8.6 Final provenance</h3>
+<p>After F0 selection, <code>dominant_view_for</code> matches the chosen frequency back to the retained reassigned peaks within 1 Hz, including the scorer&#39;s configured subharmonic divisors. A matching Mid peak wins over a matching Side peak; otherwise a Side match is reported. The public field is optional, so a current F0 can defensively render <code>UNKNOWN</code> if no match is found.</p>
+<p>The final fundamental contract contains:</p>
+<pre><code>frequency_hz
+confidence
+validity: Current | Warmup | Missing
+dominant_view: Mid | Side | None
+source_end_frame
+source_epoch</code></pre>
+<p>It contains no phase accumulator or crop authority.</p></div></details>
+<details class="source-section" id="ref-9-phase-correlation-and-mono-compatibility"><summary>9. Phase correlation and mono compatibility</summary><div class="source-body"><p>For every low-passed L/R sample, the module updates three exponential moving averages:</p>
+<pre><code>d = exp(-1 / (tau · sample_rate))
+u = 1 - d
+tau = 0.300 seconds
+
+E_L[t]  = d E_L[t-1]  + u L[t]²
+E_R[t]  = d E_R[t-1]  + u R[t]²
+C_LR[t] = d C_LR[t-1] + u L[t]R[t]</code></pre>
+<p>After at least 64 ingested frames and sufficient energy:</p>
+<pre><code>r = clamp(C_LR / sqrt(E_L E_R), -1, 1)
+mono_compatibility_percent = 100 · (r + 1) / 2</code></pre>
+<p>Interpretation:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Correlation <code>r</code></th><th scope="col">Mono compatibility</th><th scope="col">Idealized meaning</th></tr></thead><tbody><tr><td><code>+1</code></td><td>100%</td><td>same polarity/shape</td></tr><tr><td><code>0</code></td><td>50%</td><td>uncorrelated or quadrature-dominant</td></tr><tr><td><code>-1</code></td><td>0%</td><td>opposite polarity/shape</td></tr></tbody></table></div>
+<p>The 64-frame gate only prevents an immediate startup value. It does not mean the 300 ms EMA has fully settled after 64 samples.</p>
+<p>Correlation is broad-band within the 200 Hz comparison low-pass and does not require F0. It can remain current while F0-dependent metrics are warming up or missing.</p>
+<p>The snapshot publishes the percentage. The mono rail uses that percentage for its fill and inverts the mapping to show <code>r</code> on hover. Normalization makes the percentage insensitive to unequal L/R level. Use cancellation risk for an amplitude-aware estimate at the detected note and its harmonics.</p></div></details>
+<details class="source-section" id="ref-10-exact-frequency-complex-projection-for-cancellation"><summary>10. Exact-frequency complex projection for cancellation</summary><div class="source-body"><p>Once the module has a current F0, it projects the latest sample count below.</p>
+<pre><code>required_frames = ceil(2 · sample_rate / F0)</code></pre>
+<p>from each 200 Hz low-passed comparison history.</p>
+<p><code>exact_frequency_projection</code> evaluates a negative-angle, DFT-like coefficient at the requested frequency:</p>
+<pre><code>angle = -2π f / sample_rate
+rotation = exp(j · angle)
+C(f) = (2/N) · sum from n=0 to N-1 of x[n] · rotation^n</code></pre>
+<p>The direct complex-oscillator projection is <code>O(N)</code> and preserves relative channel phase. It uses no scratch allocation.</p>
+<p>The projection uses a rectangular observation; it does not apply the Hann window used by F0 reassignment. Two nominal F0 cycles reduce instability, but other nearby tones can still leak into the coefficient.</p></div></details>
+<details class="source-section" id="ref-11-relative-phase-from-complex-coefficients"><summary>11. Relative phase from complex coefficients</summary><div class="source-body"><p>For cancellation, each usable harmonic supplies complex coefficients <code>C_L</code> and <code>C_R</code>. Their magnitudes and relative phase describe the potential loss on summing:</p>
+<pre><code>delta_LR = arg(C_L · conj(C_R))</code></pre>
+<p>Under the negative-angle projection convention, a positive <code>delta_LR</code> means L leads R. Cancellation uses its cosine, so the phase direction produces the same loss for equal absolute angles.</p></div></details>
+<details class="source-section" id="ref-12-harmonic-cancellation-risk"><summary>12. Harmonic cancellation risk</summary><div class="source-body"><p>Cancellation is evaluated at F0 and then at harmonics up to <code>h = 6</code>, stopping before the first harmonic above the 200 Hz comparison cutoff.</p>
+<p>For one usable harmonic:</p>
+<pre><code>A_L = |C_L|
+A_R = |C_R|
+delta = arg(C_L · conj(C_R))
+
+loss = 2 A_L A_R (1 - cos(delta)) / (A_L + A_R)²</code></pre>
+<p>This is the fraction of the maximum aligned summed power lost to destructive interference. It is clamped to <code>[0, 1]</code>.</p>
+<p>The closed form matters for unequal levels:</p>
+<pre><code>equal, in phase:           loss = 0
+equal, 90 degrees apart:   loss = 0.5
+equal, anti-phase:         loss = 1
+1.0 vs 0.5, anti-phase:    loss = 8/9 ≈ 0.8889</code></pre>
+<p>The unequal anti-phase pair cannot cancel completely because one channel has a residual amplitude after summation.</p>
+<p>Each harmonic contributes with weight:</p>
+<pre><code>w_h = A_L,h · A_R,h</code></pre>
+<p>Products below <code>1e-10</code> are skipped. The final readout is:</p>
+<pre><code>cancellation_risk_percent = 100 · sum(w_h loss_h) / sum(w_h)</code></pre>
+<p>This weighting makes harmonics strong in both channels matter most. A one-sided harmonic has no cancellation partner and does not produce a numeric risk contribution.</p></div></details>
+<details class="source-section" id="ref-13-harmonic-share-and-root-support"><summary>13. Harmonic Share and root support</summary><div class="source-body"><p><code>harmonic_share</code> reads the newest L/R samples already stored after the 10 Hz high-pass and 500 Hz low-pass. The selected F0 sets the observation span:</p>
+<pre><code>cycles = min(4, floor(evidence_frames · F0 / sample_rate))
+span = cycles · sample_rate / F0
+w[n] = 0.5 · (1 − cos(2πn / span)),  0 ≤ n &lt; ceil(span)</code></pre>
+<p>At least two whole cycles must fit. With a 4096-frame history at 48 kHz, two cycles first fit at 23.4375 Hz and four at 46.875 Hz. The Hann uses the fractional span, and the analyzer rounds only the number of samples read. This keeps its frequency spacing tied to F0.</p>
+<p>The analyzer applies the same Hann to Mid and Side. A real Goertzel recurrence accumulates power at each exact frequency <code>h · F0</code>. The largest admitted harmonic <code>k</code> is at most six, at or below 450 Hz, and below Nyquist. A reading requires H2 in that range. At the 450 Hz limit, H2 fits for F0 of exactly 225 Hz.</p>
+<p>For each harmonic, <code>M_h</code> and <code>S_h</code> are the projected peak amplitudes in the filtered signal after normalizing for the Hann&#39;s coherent gain. The root must account for at least 5% of the Hann-weighted mean-square power of that same window. This check uses all of the window&#39;s filtered signal, including tones that fall between harmonics.</p>
+<pre><code>E_window = (2 / span) · sum(w[n] · (Mid[n]² + 0.5 · Side[n]²))
+E_root = 0.5 · (|M_1|² + 0.5 · |S_1|²)
+E_root ≥ 0.05 · E_window</code></pre>
+<p>The analyzer uses the actual coefficients of both biquads to correct each admitted harmonic&#39;s power. The compensated root must also clear its absolute power floor. The final percent is the share carried by H2 through Hk.</p>
+<pre><code>G_h = |H_HP(h · F0)|² · |H_LP(h · F0)|²
+P_h = (|M_h|² + 0.5 · |S_h|²) / G_h
+P1 = P_1
+PH = sum from h=2 to k of P_h
+harmonic_share_percent = 100 · PH / (P1 + PH)
+contribution_percent[h] = 100 · P_h / (P1 + PH)</code></pre>
+<div class="source-table"><table><thead><tr><th scope="col">Computation</th><th scope="col">Harmonics</th><th scope="col">Weighting</th></tr></thead><tbody><tr><td>F0 scorer</td><td>1–8</td><td>magnitude divided by harmonic number</td></tr><tr><td>Cancellation risk</td><td>1–6, at or below 200 Hz</td><td><code>A_L · A_R</code></td></tr><tr><td>Harmonic Share</td><td>1–6, at or below 450 Hz and below Nyquist</td><td>Compensated Mid + 0.5·Side power</td></tr></tbody></table></div>
+<p>The result is bounded by 0% and 100%. At 50%, the measured harmonic power equals the fundamental power. Natural instrument overtones and other notes near <code>h · F0</code> contribute to the share. The payload includes the highest admitted harmonic and five contribution slots ordered H2 through H6. The contributions use the same denominator as the total and add up to it within floating-point rounding. Slots above the admitted range carry zero.</p></div></details>
+<details class="source-section" id="ref-14-validity-is-part-of-every-result"><summary>14. Validity is part of every result</summary><div class="source-body"><p>No unavailable quantity is encoded as a valid numeric zero.</p>
+<h3 id="ref-141-fundamental-validity">14.1 Fundamental validity</h3>
+<div class="source-table"><table><thead><tr><th scope="col">State</th><th scope="col">Condition</th></tr></thead><tbody><tr><td><code>Warmup</code></td><td>L/R Pitch-band history has fewer than 4096 frames</td></tr><tr><td><code>Missing</code></td><td>History is ready, but analysis failed or no candidate passed</td></tr><tr><td><code>Current</code></td><td>This non-empty delta produced a selected F0</td></tr></tbody></table></div>
+<h3 id="ref-142-scalar-metric-validity">14.2 Scalar metric validity</h3>
+<div class="source-table"><table><thead><tr><th scope="col">State</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>Current</code></td><td>A finite value is valid for the current snapshot</td></tr><tr><td><code>Warmup</code></td><td>Required history or startup count is not ready</td></tr><tr><td><code>MissingFundamental</code></td><td>The metric requires current Low-End F0, but none exists</td></tr><tr><td><code>InsufficientSignal</code></td><td>Required channel or fundamental energy is below its gate</td></tr><tr><td><code>NoHarmonicsInBand</code></td><td>H2 is above 450 Hz or reaches Nyquist</td></tr><tr><td><code>InsufficientHistory</code></td><td>Two F0 cycles cannot fit in the configured evidence history</td></tr><tr><td><code>WeakFundamental</code></td><td>F0 contributes less than 5% of the filtered power in the harmonic window</td></tr></tbody></table></div>
+<p>The metric-specific routing is:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Metric</th><th scope="col">Warmup</th><th scope="col">Missing F0</th><th scope="col">Low energy</th></tr></thead><tbody><tr><td>Mono compatibility</td><td>fewer than 64 frames</td><td>independent of F0</td><td><code>InsufficientSignal</code> when <code>E_L E_R &lt;= 1e-12</code></td></tr><tr><td>Cancellation</td><td>F0 warmup or fewer than two F0 cycles</td><td><code>MissingFundamental</code></td><td>no usable two-channel harmonic weight</td></tr><tr><td>Harmonic Share</td><td>F0 warmup or two cycles can fit but have not arrived</td><td><code>MissingFundamental</code></td><td>compensated root power at/below <code>1e-12</code> or insufficient share of the filtered window</td></tr></tbody></table></div>
+<p>An unavailable Harmonic Share carries an empty value and range and five zero contributions. Each metric settles independently, so mono compatibility can be current during warmup or while a projection is unavailable.</p></div></details>
+<details class="source-section" id="ref-15-worked-ideal-signal-expectations"><summary>15. Worked ideal-signal expectations</summary><div class="source-body"><p>The following table assumes the filters and EMA have settled and the tone lies inside the analysis range.</p>
+<div class="source-table"><table><thead><tr><th scope="col">Input</th><th scope="col">F0 source</th><th scope="col">Mono compatibility</th><th scope="col">Cancellation risk</th></tr></thead><tbody><tr><td>Equal dual mono</td><td>Mid</td><td>100%</td><td>0%</td></tr><tr><td>Equal anti-phase</td><td>Side</td><td>0%</td><td>100%</td></tr><tr><td>Equal quadrature</td><td>Mid</td><td>about 50%</td><td>50%</td></tr><tr><td>Left only</td><td>Mid</td><td>unavailable</td><td>unavailable</td></tr><tr><td>Unequal 1.0/0.5 anti-phase</td><td>Side</td><td>0%</td><td>88.9%</td></tr></tbody></table></div>
+<p>Normalized correlation gives both anti-phase pairs 0% mono compatibility. Cancellation risk reflects the residual from the louder channel in the unequal pair. A left-only tone can still supply F0 through Mid.</p></div></details>
+<details class="source-section" id="ref-16-analyzer-dispatch-and-pitch-isolation"><summary>16. Analyzer dispatch and Pitch isolation</summary><div class="source-body"><p>Each Analyzer cycle currently runs in this relevant order:</p>
+<pre><code>1. synchronize config, optional feature owner, and stream epoch
+2. always-on Mid Pitch service
+3. Oscilloscope, receiving only the Mid PitchSyncSnapshot
+4. other feature lanes
+5. optional Low-End Coherence, receiving the same chronological stereo delta</code></pre>
+<p>The Low-End branch never receives <code>pitch_opt</code> and the Oscilloscope never receives <code>LowEndFundamentalSnapshot</code>. The separation is structural in <code>Analyzer::process_into_impl</code>, not merely a UI convention.</p>
+<p>The ordinary Low-End feature lane is <code>FeatureKind::LowEndCoherence</code>. The always-on Pitch service is out-of-band metadata rather than a <code>FeatureKind</code>. This keeps Pitch available even when both related panels are hidden while allowing the optional L/R bank to disappear when Low-End is disabled.</p></div></details>
+<details class="source-section" id="ref-17-data-bus-and-ui-presentation-boundary"><summary>17. Data-bus and UI presentation boundary</summary><div class="source-body"><p>DSP publishes a fresh snapshot for every non-empty delta and a held snapshot for an empty delta. Low-End&#39;s default missing-data policy is <code>HoldLast</code> because analysis arrivals can be slower than the visible 120 Hz render clock.</p>
+<p>Hold-last is bounded by stream identity:</p>
+<ul><li>the data bus clears lane history when <code>StreamPosition.epoch</code> changes;</li><li>before the first fresh payload in a new epoch there is nothing safe to hold;</li><li>provider starvation does not locally blank the Low-End component; and</li><li>the DSP snapshot itself does not change while held.</li></ul>
+<p>The component then applies UI-only continuity:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Presentation behavior</th><th scope="col">Current value</th></tr></thead><tbody><tr><td>Target sampling for pitch and comparison metrics, and numeric readout updates</td><td>Up to 12 Hz</td></tr><tr><td>F0 and confidence smoothing</td><td>110 ms time constant within a stable note, source, and range. F0 uses the positive log domain</td></tr><tr><td>Cancellation and Harmonic Share smoothing</td><td>160 ms time constant. The share and contributions interpolate together within a stable note, source, and range</td></tr><tr><td>Mono rail smoothing</td><td>160 ms time constant at the render cadence. The percentage samples the fill at each readout update</td></tr><tr><td>Dimmed cancellation hold</td><td>1 second after the target becomes <code>MissingFundamental</code></td></tr></tbody></table></div>
+<p>The component can retain a finite cancellation value when the pitch drops out. Subsequent missing targets leave the deadline fixed, and recovery snaps to the new value. Warmup, low signal, an epoch change, a regressing local source frame, or a presentation resync clears the hold. AccessKit appends <code>held</code> to the retained cancellation value. A fresh unavailable result clears the affected reading immediately. Once unavailable, its reason updates on the next readout tick.</p>
+<p>A tuning fork marks the <code>LOW-END PITCH</code> header. The pitch card shows hertz, the nearest note, and a <code>SRC MID</code> or <code>SRC SIDE</code> badge for the winning spectral view. The renderer borrows the note label from the static MIDI table. Lock dots encode scorer confidence with thresholds at 0.55, 0.70, and 0.85. With no current pitch it shows <code>SRC UNKNOWN</code> and zero lit dots.</p>
+<p>The mono rail fills left to right with a 50% tick. A fresh unavailable mono result clears the fill and percentage immediately. When mono becomes available again, both return at the next readout tick. Mono danger starts below 50% and warning starts below 70%. Cancellation warns above 35% and uses the danger color above 60%. <code>HARMONIC SHARE</code> uses the cancellation caption&#39;s font style. Both percentages start at the left edge of their columns. Five fixed slots follow the space reserved for Harmonic Share and share its baseline. From left to right the bars show H2 through H6 on a common percentage-point scale. A contribution at or below 1% uses a floor-level dot. A note, source, or measured range change adopts the pitch, total, and contributions together. Unavailable values show a dimmed <code>0%</code> and five floor dots. The tooltip gives the measured contributions, or the validity reason when unavailable. <code>WEAK F0</code> identifies a root below the support threshold.</p>
+<p>Within an 18 px inset, five rows share a content scale capped at <code>3.0</code>. Their title, pitch card, mono label, rail, and bottom comparison row total 89 design units. The height budget reserves all four gaps plus a bottom margin at the default 156 px Strip height. Narrow cells use <code>MONO</code>, <code>CANCELLATION</code>, and <code>HARMONICS</code>. Below a 4 pt caption size, comparison glyphs carry the captions and the full names remain available to AccessKit. The note sits under the frequency in narrow cells. Fullscreen tiles use the same geometry.</p></div></details>
+<details class="source-section" id="ref-18-state-and-reset-matrix"><summary>18. State and reset matrix</summary><div class="source-body"><div class="source-table"><table><thead><tr><th scope="col">Event</th><th scope="col">Low-End owner</th><th scope="col">Histories/filters/EMA</th><th scope="col">F0 continuity</th><th scope="col">Last snapshot / UI hold</th></tr></thead><tbody><tr><td>Module disabled at startup</td><td>absent</td><td>absent</td><td>absent</td><td>no lane payload</td></tr><tr><td>Enable</td><td>newly constructed</td><td>empty</td><td>zero</td><td>warmup begins</td></tr><tr><td>Disable</td><td>dropped</td><td>dropped</td><td>dropped</td><td>lane becomes <code>Skipped(Disabled)</code></td></tr><tr><td>Re-enable</td><td>newly constructed</td><td>empty</td><td>zero</td><td>no old DSP state is reused</td></tr><tr><td>Non-empty delta</td><td>retained</td><td>advance</td><td>update only on selected F0</td><td>publish fresh</td></tr><tr><td>Empty delta</td><td>retained</td><td>unchanged</td><td>unchanged</td><td>publish held last snapshot</td></tr><tr><td>Sample-rate change</td><td>reconstructed</td><td>reset</td><td>zero</td><td>fresh warmup required</td></tr><tr><td>Pitch-window-size change</td><td>reconstructed</td><td>reset</td><td>zero</td><td>fresh warmup required</td></tr><tr><td>Provider epoch change</td><td>reconstructed</td><td>reset</td><td>zero</td><td>bus invalidates prior epoch</td></tr><tr><td>UI presentation resync</td><td>DSP unchanged</td><td>DSP unchanged</td><td>DSP unchanged</td><td>component smoothing state clears</td></tr></tbody></table></div>
+<p>Construction/reconstruction may allocate. These are transition paths, not the steady-state processing path.</p></div></details>
+<details class="source-section" id="ref-19-complexity-allocation-pressure-and-timing"><summary>19. Complexity, allocation pressure, and timing</summary><div class="source-body"><p>Let:</p>
+<pre><code>D = new stereo frames in this delta
+F = FFT length, currently 4096
+Nc = two-cycle cancellation window, at most 4800 with current defaults
+Nh = two- to four-cycle harmonic window, at most 4096 with current defaults
+H = usable harmonic count, at most 6</code></pre>
+<p>Per non-empty post-warm-up call:</p>
+<ul><li>filter/history ingest and correlation are <code>O(D)</code>;</li><li>L and R each run window and derivative FFTs: four total <code>O(F log F)</code> executions;</li><li>fused spectrum construction and local-maximum scanning are <code>O(F)</code>;</li><li>scorer work is bounded by at most 12 peaks and 8 harmonics;</li><li>cancellation reads each channel at up to six frequencies for <code>O(H·Nc)</code> work; and</li><li>Harmonic Share reads the evidence tail once. It advances one Hann cosine recurrence, accumulates energy for the root gate, and updates two Goertzel states per admitted harmonic for <code>O(H·Nh)</code> work.</li></ul>
+<p>Before F0 history warm-up, the FFT and projection stages are skipped.</p>
+<p>The owner constructs and reserves:</p>
+<ul><li>independent L/R Pitch-band histories;</li><li>independent L/R comparison histories;</li><li>two <code>SpectralReassignment</code> objects with FFT plans, windows, input buffers, complex output/scratch buffers, and local-maxima storage;</li><li>fused magnitude plus Mid/Side power arrays; and</li><li>ranked-peak/provenance arrays.</li></ul>
+<p>Harmonic Share uses fixed stack storage for at most six projections and reuses the evidence buffers. It derives the five contribution values from the same accumulated powers. Steady-state tests verify that history and peak-list capacities and pointers remain stable. Disabling the feature drops the optional owner and its work. The always-on Mid Pitch service remains.</p>
+<p>Timing is measured separately:</p>
+<pre><code>dsp.pitch.service_total
+dsp.low_end_coherence.process_total</code></pre>
+<p>Use the <code>low_end_coherence_only</code> native performance profile when evaluating this bank rather than attributing the permanent Pitch-service cost to it.</p></div></details>
+<details class="source-section" id="ref-20-current-tunables-and-non-tunables"><summary>20. Current tunables and non-tunables</summary><div class="source-body"><div class="source-table"><table><thead><tr><th scope="col">Quantity</th><th scope="col">Current ownership</th><th scope="col">Runtime control?</th></tr></thead><tbody><tr><td>Sample rate</td><td><code>AudioConfig</code></td><td>yes, through stream/config rebuild</td></tr><tr><td>Pitch window/history capacity</td><td><code>AudioConfig.pitch_window_size</code></td><td>configuration-driven rebuild</td></tr><tr><td>20–500 Hz range, HP/LP, FFT 4096</td><td><code>PitchConfig::default()</code></td><td>no Low-End-specific UI control</td></tr><tr><td>Side beta 0.5</td><td>private Low-End constant</td><td>no</td></tr><tr><td>Comparison cutoff 200 Hz</td><td>private Low-End constant</td><td>no</td></tr><tr><td>EMA tau 300 ms</td><td>private Low-End constant</td><td>no</td></tr><tr><td>Two cancellation cycles</td><td>private Low-End constant</td><td>no</td></tr><tr><td>Harmonic Share through 450 Hz over 2–4 whole cycles</td><td>Low-End constants</td><td>no</td></tr><tr><td>Minimum root support of 5%</td><td>private Low-End constant</td><td>no</td></tr><tr><td>Six metric harmonics</td><td>private Low-End constant</td><td>no</td></tr><tr><td>Scorer defaults</td><td><code>FundamentalScorerConfig::default()</code></td><td>no Low-End-specific UI control</td></tr><tr><td>UI target/smoothing time constants</td><td>component constants</td><td>no</td></tr></tbody></table></div>
+<p>Low-End currently rejects <code>PitchConfig.enable_decimation = true</code> at construction. Its frequency geometry and source-frame coordinates assume source-rate analysis.</p></div></details>
+<details class="source-section" id="ref-21-current-limitations-and-easy-misreadings"><summary>21. Current limitations and easy misreadings</summary><div class="source-body"><ol><li><strong>Low-End and Oscilloscope may display different F0 values.</strong> This is an intended consequence of stereo-aware versus Mid-only evidence.</li><li><strong>Pitch source and lock strength convey different evidence.</strong> <code>SRC</code> names the complex view used to reassign the winning candidate. The lock dots reflect the scorer&#39;s confidence in F0.</li><li><strong>The fused spectrum is not literal stereo energy.</strong> It is intentionally biased toward Mid by beta 0.5.</li><li><strong>Correlation is not cancellation loss.</strong> Correlation is normalized, broadband below 200 Hz, and level-insensitive; risk is amplitude-aware and harmonic-specific.</li><li><strong>Harmonic Share describes the current spectrum.</strong> Any sound near an admitted harmonic contributes. A high value can describe a naturally bright instrument or a layered mix. A two-cycle Hann can also admit nearby interharmonic energy because its frequency resolution is limited.</li><li><strong>The measured range depends on F0 and history.</strong> At the default sample rate, H2 through H6 fit through 75 Hz. Higher F0 values progressively lose upper harmonics, and F0 above 225 Hz leaves H2 outside the band. At high sample rates, fewer F0 cycles fit in the same history capacity.</li><li><strong><code>hop_len</code> does not schedule Low-End work.</strong> Analysis runs on each non-empty Analyzer dispatch after warm-up.</li><li><strong>The local source frame is not provider-global.</strong> Pair it with epoch, or use bus metadata for provider-global source position.</li><li><strong>Non-default history sizes can add observation latency.</strong> The evidence history capacity is at least 4096, while <code>analyze_frequency_frame</code> consumes the first 4096 retained samples. Production defaults make capacity and FFT length equal; a larger configured pitch window makes the analyzed block trail the newest history tail by the excess length.</li></ol></div></details>
+<details class="source-section" id="ref-22-test-map-and-investigation-order"><summary>22. Test map and investigation order</summary><div class="source-body"><p>The deterministic module tests in <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs">`low_end_coherence.rs`</a> cover:</p>
+<ul><li>dual mono versus equal anti-phase for source, mono compatibility, and cancellation;</li><li>quadrature and the 50% midpoint for mono compatibility and cancellation;</li><li>unequal-amplitude closed-form cancellation;</li><li>empty-delta hold without source advancement;</li><li>L-only and R-only F0 behavior and two-channel validity gates;</li><li>cancellation from a known channel delay;</li><li>Side-dominant movement after a prior Mid continuity anchor;</li><li>Harmonic Share with a known second harmonic on either side of the 200 Hz cancellation cutoff;</li><li>silence validity states;</li><li>rejection of unimplemented decimated geometry; and</li><li>stable steady-state buffer capacities/pointers.</li></ul>
+<p>The <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence/harmonic_tests.rs">harmonic fixtures</a> cover steady sinusoids, soft-clipped tones, saw partials, and known gain ratios at 35–150 Hz. They also check 30–300 ms releases, F0 error of ±1%, other sample rates, the two-cycle and H2 boundaries, and Side weighting. A fading bass root paired with sustained higher tones checks the <code>WeakFundamental</code> transition. A fixture with energy between harmonics checks the support gate.</p>
+<p>Component tests cover Strip row gaps, smoothing cadence, hold expiry, and source resets. The UI tests exercise pitch source and lock labels, continuous mono rail movement between numeric readouts, harmonic slot heights and baseline alignment, pitch and harmonic adoption in the same frame, weak-root and other unavailable states, the cancellation hold, and presentation resync through the mounted lane.</p>
+<p>Analyzer-level tests in <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/analyzer.rs">`analyzer.rs`</a> additionally prove that:</p>
+<ul><li>the optional owner follows feature enable/disable lifecycle;</li><li>a Side F0 cannot change Mid Pitch or Oscilloscope output;</li><li>Pitch remains always-on across user feature-map changes;</li><li>empty deltas hold without advancing; and</li><li>stream-epoch and configuration changes reset chronology-sensitive state.</li></ul>
+<p>Shared utility contracts are additionally checked by <code>dsp/src/utils/contract_tests.rs</code> and <code>dsp/tests/utils_contracts.rs</code>: absolute complex projection amplitude/phase, invalid projection geometry, genuine window/derivative reassignment, magnitude-only scorer input, stereo energy weighting (including its exact energy floor), harmonic evidence masks and competing-peak selection, exact H2/scorer floors, three-bin maxima, oversized-frame prefix handling, and filter impulse/frequency response. Equal final scorer scores keep the lower frequency; harmonic peak matches with equal magnitude and cents error keep the first input peak. Scratch-capacity tests enforce the complete hypothesis and strict spectral-peak bounds. These isolate shared math failures from Low-End ownership and validity routing.</p>
+<p>For a wrong Low-End reading, inspect in this order:</p>
+<ol><li>Confirm the module is enabled and the Analyzer owns <code>Some(...)</code>.</li><li>Confirm the input is the chronological stereo delta, with a stable epoch.</li><li>Check fundamental validity: warmup, missing, or current.</li><li>Check <code>P_M</code>, <code>P_S</code>, fused local maxima, and the candidate&#39;s selected view.</li><li>Check scorer rejection, continuity penalty, and selected confidence.</li><li>For correlation problems, inspect comparison-filter output and EMA energy products.</li><li>For cancellation, inspect the two-cycle comparison tail and both channel projections through 200 Hz. For Harmonic Share, check the fitted cycles, H2–Hk range, filtered root support, and compensated harmonic powers.</li><li>Only after DSP is correct, inspect bus freshness, epoch, HoldLast, and UI target interpolation.</li></ol></div></details>
+<details class="source-section" id="ref-23-suggested-reading-order"><summary>23. Suggested reading order</summary><div class="source-body"><p>To understand the code without loading the whole workspace:</p>
+<ol><li>Read the contracts and constants at the top of <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs">`low_end_coherence.rs`</a>.</li><li>Read <code>LowEndCoherenceAnalyzer::process_publish</code> and <code>ingest</code>.</li><li>Read <code>StereoFrequencyEvidenceBank::analyze</code> from fused spectrum through scorer selection.</li><li>Read <code>mono_compatibility</code> for the EMA mapping and <code>projection_metrics</code> for the availability routing.</li><li>Read <code>cancellation_risk</code> for comparison-band phase and <code>harmonic_share</code> for the windowed evidence-band check and power ratio.</li><li>Read the Low-End branch in <code>Analyzer::process_into_impl</code> to verify Pitch isolation and optional lifecycle.</li><li>Read <code>LowEndDisplayState</code> only after the DSP contract is clear; it is presentation smoothing, not analysis.</li></ol></div></details></section><section class="atlas-section"><div class="section-heading"><p class="eyebrow">Continue exploring</p><h2>Connect this mechanism to the system.</h2></div><p class="reference-intro"><a href="pitch-sync.html">Oscilloscope &amp; pitch sync ↗</a> &nbsp; · &nbsp; <a href="true-peak.html">True-peak metering ↗</a></p></section><nav class="page-turn" aria-label="Previous and next guide"><a href="pitch-sync.html"><small>← Previous guide</small>Oscilloscope &amp; pitch sync</a><a href="index.html"><small>All 9 guides</small>Back to the signal path</a><a href="true-peak.html"><small>Next guide →</small>True-peak metering</a></nav><footer class="page-footer"><span>PeakTrace · Audio engineering, made visible.</span><span>Source snapshot 2026-11-29 · <a href="README.md">About & maintenance</a></span></footer></main></div><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><marker id="atlas-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#286452"/></marker></defs></svg><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+// Section nav: the link of the section in view gets aria-current, and .pos counts it.
+for (const nav of document.querySelectorAll('.ve-toc')) {
+  const links = [...nav.querySelectorAll('a[href^="#"]')], pos = nav.querySelector('.pos');
+  const targets = links.map((a) => {
+    const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!t) throw new Error(`the section nav links to ${a.hash}, but no element has that id`);
+    return t;
+  });
+  // every section in the band, so scrolling back re-marks the one still there; the lowest one in the band wins
+  const seen = new Set();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+    const i = targets.findLastIndex((t) => seen.has(t));
+    if (i >= 0) {
+      links.forEach((a, j) => (j === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      if (pos) pos.textContent = `${i + 1} / ${links.length}`;
+      try { history.replaceState(null, '', links[i].hash); } catch {} // some browsers throw on file:// pages
+    }
+  }, { rootMargin: '-10% 0px -80% 0px' });
+  for (const t of targets) io.observe(t);
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>

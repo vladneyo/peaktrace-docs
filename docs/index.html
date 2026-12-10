@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="The signal path — an interactive guide to PeakTrace audio engineering."><title>The signal path · PeakTrace Visual Guides</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f5ef'/%3E%3Cpath d='M2 16h5l3-10 5 20 5-17 3 7h7' fill='none' stroke='%23a53e20' stroke-width='2'/%3E%3C/svg%3E"><style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+/* prose by element, at zero specificity so a page's own rules win: the measure on a section's own text (a card or a table sets
+   its own), code blocks, bare lists, and the gaps between a section's blocks (text to text closer than a block, the line after
+   an h3 closest). The opener keeps its own gaps, so h2 gets none. */
+:where(main, section:not(.sources)) > :where(p, ul, ol) { max-width: 65ch; }
+:where(pre) { font: 500 var(--t-small)/1.55 var(--font-mono); font-variant-ligatures: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); overflow-x: auto; }
+:where(pre) code { font: inherit; }
+:where(main :is(ul, ol):not([class])) { padding-left: 1.25rem; display: grid; gap: var(--s-2); }
+:where(section:not(.sources) > * + :not(h2)) { margin-top: var(--s-5); }
+:where(section:not(.sources) > :is(p, ul, ol) + :is(p, ul, ol)) { margin-top: var(--s-3); }
+:where(section:not(.sources) > h3 + *) { margin-top: var(--s-2); }
+
+/* section nav for 4+ sections: a sticky bar before <main>, aligned to its column; the links alone scroll sideways on a phone, and
+   kit.js marks the section in view */
+.ve-toc { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s-4); padding: 0 max(var(--s-5), (100% - 64rem) / 2 + var(--s-5)); background: var(--bg); border-bottom: 1px solid var(--border); }
+.ve-toc > div { display: flex; flex: 1; gap: var(--s-1); min-width: 0; padding: var(--s-2) 0; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.ve-toc > div::-webkit-scrollbar { display: none; }
+.ve-toc a { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); text-decoration: none; padding: var(--s-2); border-radius: var(--r-1); white-space: nowrap; }
+.ve-toc a:hover { color: var(--text); }
+.ve-toc a[aria-current] { color: var(--text); background: var(--accent-dim); }
+.ve-toc .pos { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:where(body:has(> .ve-toc) main > *) { scroll-margin-top: 4rem; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a plain mono label on a drawing (a note, a count); .key and .risk color it */
+.ve-tag { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-tag.key { fill: var(--accent); } .ve-tag.risk { fill: var(--risk); }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+/* a walked machine (references/machines.md): a state that can still reach a broken rule, the shortest way there, and the state
+   that breaks it; later rules win, so the breaking state stays red on the path */
+.ve-n.is-may-break .sh { stroke: var(--warn); } .ve-n.is-may-break:not(.is-key) .sh { fill: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+/* in a stepper the path lights only on its last step, the full picture; elsewhere it is always lit. :where() keeps the
+   condition from adding specificity, so .is-breaks below still wins and the breaking state stays red */
+.ve-n.is-bug-path:not(:where(.ve-steps:not(.is-full) *)) .sh, .ve-e.is-bug-path:not(:where(.ve-steps:not(.is-full) *)) { stroke: var(--accent); }
+.ve-n.is-breaks .sh, .ve-steps .ve-n.is-breaks.now > .sh { stroke: var(--risk); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+/* zero-specificity parent, so a value inside a node, a dimension, or a stack keeps that part's own fill and font */
+:where(.ve-vals) text { fill: var(--text-dim); } :where(.ve-vals) .sub { font: 500 14px var(--font-mono); }
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .ve-toc { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><link rel="stylesheet" href="assets/atlas.css"><script src="assets/models.js" defer></script><script src="assets/atlas.js" defer></script></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><a class="skip-link" href="#main">Skip to content</a><aside class="sidebar" aria-label="Guide navigation"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16h5l3-10 5 20 5-17 3 7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>PeakTrace</span></a><p class="edition">Visual field guide</p><div class="sidebar-nav" id="guide-navigation"><label><span class="nav-group">Find a guide</span><input class="nav-search" type="search" placeholder="Filter guides…" aria-label="Filter guide navigation" data-nav-search></label><nav aria-label="All guides"><p class="nav-group">Start here</p><div class="nav-list"><a href="index.html" aria-current="page"><span class="nav-dot"></span>The signal path</a></div><p class="nav-group">Signal processing</p><div class="nav-list"><a href="spectrum.html"><span class="nav-dot"></span>Spectrum</a><a href="spectrogram.html"><span class="nav-dot"></span>Spectrogram</a><a href="pitch-sync.html"><span class="nav-dot"></span>Oscilloscope &amp; pitch sync</a><a href="low-end-coherence.html"><span class="nav-dot"></span>Low-End Coherence</a><a href="true-peak.html"><span class="nav-dot"></span>True-peak metering</a></div><p class="nav-group">Rendering & evidence</p><div class="nav-list"><a href="audio-render-cadence.html"><span class="nav-dot"></span>Audio &amp; render cadence</a><a href="gpu-rendering.html"><span class="nav-dot"></span>GPU rendering with wgpu</a><a href="optimizations.html"><span class="nav-dot"></span>Optimization patterns</a><a href="performance.html"><span class="nav-dot"></span>Performance evidence</a></div><p class="nav-empty" role="status" hidden>No matching guides.</p></nav></div><div class="sidebar-footer"><p>Sound → evidence → pixels</p><p>9 interactive engineering guides.</p><p>Built for reading. Works offline.</p></div></aside><div class="shell"><header class="topbar"><div class="breadcrumb"><a href="index.html">Field guide</a><span>/</span>The signal path</div><div class="top-actions"><button type="button" data-menu-toggle class="mobile-menu" aria-expanded="false" aria-controls="guide-navigation">Guides</button><button type="button" data-motion-toggle aria-pressed="true">Motion on</button></div></header><main id="main" class="atlas-main"><header><p class="eyebrow">A visual atlas of audio engineering</p><div class="home-intro"><h1>From sound<br>to something<br>you can see.</h1><p class="lead">9 guides trace PeakTrace’s signal processing, rendering, and performance evidence. Change a parameter. Replay a handoff. Follow the mechanism.</p></div></header><nav class="section-nav" aria-label="On this page"><a href="#signal-path">Overview</a><a href="#audio-inputs">Window / delta</a><a href="#analyzer-lanes">Analyzer lanes</a><a href="#bus-cycle">Bus cycle</a><a href="#reference">DSP reference</a></nav><figure class="home-map ve-steps" id="signal-path"><div class="figure-head"><span class="figure-tag">The system at a glance</span><span class="live-indicator">Step through the signal</span></div><div class="frame"><svg class="ve-svg" viewBox="0 0 800 300" style="--min:640px;--max:1100px" role="img" aria-label="Callbacks + ring → Window + delta → Analyzer dispatch → Borrowed bus lanes → Mounted renderer → Report + repaint"><path class="ve-e" data-s="2" pathLength="1" d="M215 70H305"/><text fill="var(--text)" class="ve-el" data-s="2" x="260" y="60">drains</text><circle class="ve-tok" data-s="2" r="4" style="offset-path:path('M215 70H305')"/><path class="ve-e" data-s="3" pathLength="1" d="M495 70H585"/><text fill="var(--text)" class="ve-el" data-s="3" x="540" y="60">analyzes</text><circle class="ve-tok" data-s="3" r="4" style="offset-path:path('M495 70H585')"/><path class="ve-e" data-s="4" pathLength="1" d="M680 110V190"/><text fill="var(--text)" class="ve-el r" data-s="4" x="692" y="154">publishes</text><circle class="ve-tok" data-s="4" r="4" style="offset-path:path('M680 110V190')"/><path class="ve-e" data-s="5" pathLength="1" d="M585 230H495"/><text fill="var(--text)" class="ve-el" data-s="5" x="540" y="220">pops</text><circle class="ve-tok" data-s="5" r="4" style="offset-path:path('M585 230H495')"/><path class="ve-e" data-s="6" pathLength="1" d="M305 230H215"/><text fill="var(--text)" class="ve-el" data-s="6" x="260" y="220">reports</text><circle class="ve-tok" data-s="6" r="4" style="offset-path:path('M305 230H215')"/><g class="ve-n" data-s="1" id="home0"><rect class="sh" x="25" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="120" y="59">Callbacks + ring</text><text fill="var(--text-dim)" class="sub" x="120" y="85">independent audio</text></g><g class="ve-n" data-s="2" id="home1"><rect class="sh" x="305" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="59">Window + delta</text><text fill="var(--text-dim)" class="sub" x="400" y="85">one bounded drain</text></g><g class="ve-n" data-s="3" id="home2"><rect class="sh" x="585" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="59">Analyzer dispatch</text><text fill="var(--text-dim)" class="sub" x="680" y="85">pitch → scope only</text></g><g class="ve-n" data-s="4" id="home3"><rect class="sh" x="585" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="219">Borrowed bus lanes</text><text fill="var(--text-dim)" class="sub" x="680" y="245">nine settlements</text></g><g class="ve-n" data-s="5" id="home4"><rect class="sh" x="305" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="219">Mounted renderer</text><text fill="var(--text-dim)" class="sub" x="400" y="245">pop → policy → draw</text></g><g class="ve-n is-key" data-s="6" id="home5"><rect class="sh" x="25" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="120" y="219">Report + repaint</text><text fill="var(--text-dim)" class="sub" x="120" y="245">finish → close → pace</text></g></svg></div><div class="ve-player"><ol class="ve-cap"><li data-n="1/6">HAL, SCK, or replay writes chronological stereo frames into a bounded ring independently of visual timing.</li><li data-n="2/6">The app acquires rolling context, new frames, and the delivered head/epoch after FrameClock opens.</li><li data-n="3/6">Every stateful module advances from delta. Pitch supplies same-cycle synchronization to Oscilloscope; other lanes produce independent results.</li><li data-n="4/6">Each FeatureKind settles once with Fresh/Held/Skipped, generation, source position, and timing. Pitch remains out-of-band metadata.</li><li data-n="5/6">Each mounted lane is popped once. DropFrame, HoldLast, or Blank decides what the component draws.</li><li data-n="6/6">The bus reports settlement and source age. FrameClock closes app work and requests the next cycle. On drawable frames, eframe tessellates and egui-wgpu submits and presents.</li></ol><div class="player-controls"><button type="button" data-go="-1" aria-label="Previous signal path step">←</button><button type="button" data-play aria-label="Play signal path">Play</button><input type="range" min="1" max="6" value="6" aria-label="signal path step"><button type="button" data-go="1" aria-label="Next signal path step">→</button></div></div><figcaption><span class="fig-n">Fig. 1</span>Audio chronology, analysis freshness, and render cadence stay separate from capture to screen.</figcaption></figure><noscript><p class="no-js">JavaScript enables interactive figures. All guide summaries and source references remain readable without it.</p></noscript><section class="atlas-section" id="audio-inputs"><div class="section-heading"><p class="eyebrow">Separate inputs</p><h2>Context overlaps. Chronology advances once.</h2></div><figure class="pipeline"><div class="frame"><svg class="ve-svg" viewBox="0 0 800 360" style="--min:720px;--max:1100px" role="img" aria-label="A rolling 1024-frame window contains a 256-frame new tail; delta contains only that tail"><text fill="var(--text)" class="ve-tag" x="25" y="28" >Illustrative acquisition · stereo-frame coordinates</text><text fill="var(--text)" class="ve-tag" x="470" y="28" >Each cell: 128 stereo frames</text><text fill="var(--text)" class="ve-tag" x="25" y="108" >window</text><text fill="var(--text)" class="ve-tag" x="25" y="243" >delta</text><text fill="var(--text)" class="ve-tag" x="325" y="64" text-anchor="middle">older context</text><text fill="var(--text)" class="ve-tag" x="675" y="64" text-anchor="middle">new tail</text><rect class="ve-slot" x="190" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="223" y="108" text-anchor="middle">128f</text><rect class="ve-slot" x="260" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="293" y="108" text-anchor="middle">128f</text><rect class="ve-slot" x="330" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="363" y="108" text-anchor="middle">128f</text><rect class="ve-slot" x="400" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="433" y="108" text-anchor="middle">128f</text><rect class="ve-slot" x="470" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="503" y="108" text-anchor="middle">128f</text><rect class="ve-slot" x="540" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="573" y="108" text-anchor="middle">128f</text><rect class="ve-slot is-on" x="610" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="643" y="108" text-anchor="middle">128f</text><rect class="ve-slot is-on" x="680" y="80" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="713" y="108" text-anchor="middle">128f</text><g class="ve-dim"><path class="ext" d="M190 128V165M746 128V165"/><path class="ln" d="M190 158H746M186 162l8-8M742 162l8-8"/><text fill="var(--text)" class="" x="468" y="151" text-anchor="middle">window: 1024 stereo frames</text></g><path class="ve-e" d="M675 172V212"/><text fill="var(--text)" class="ve-el" x="490" y="198" >ingest new frames once</text><rect class="ve-slot is-on" x="610" y="212" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="643" y="240" text-anchor="middle">128f</text><rect class="ve-slot is-on" x="680" y="212" width="66" height="48"/><text fill="var(--text)" class="ve-tag" x="713" y="240" text-anchor="middle">128f</text><g class="ve-dim"><path class="ext" d="M610 260V295M746 260V295"/><path class="ln" d="M610 288H746M606 292l8-8M742 292l8-8"/><text fill="var(--text)" class="" x="678" y="281" text-anchor="middle">256 frames</text></g><text fill="var(--text)" class="ve-tag" x="190" y="335" >StreamPosition: head 1024 · delta 256 · epoch 7</text></svg></div><figcaption><span class="fig-n">Fig. 2</span>The rolling window supplies overlapping context; delta contains only the newly drained tail.</figcaption></figure><p class="reference-intro">The coordinates illustrate one warm acquisition. Real windows can be shorter and deltas can exceed the retained window. Stateful filters ingest delta once; Spectrum and Oscilloscope also inspect rolling context. <a class="source-jump" href="#ref-dependency-chain">README: input dependencies ↗</a></p></section><section class="atlas-section" id="analyzer-lanes"><div class="section-heading"><p class="eyebrow">Follow dependencies</p><h2>One direct DSP handoff. Nine feature lanes.</h2></div><figure class="pipeline"><div class="frame"><svg class="ve-svg" viewBox="0 0 800 625" style="--min:720px;--max:1100px" role="img" aria-label="Pitch feeds Oscilloscope directly; nine independent feature lanes share chronological delta"><rect class="ve-bnd" x="15" y="180" width="770" height="355"/><text fill="var(--text)" class="ve-bnd-t" x="565" y="195" >9 feature lanes</text><path class="ve-e" d="M505 57H565"/><text fill="var(--text)" class="ve-el" x="535" y="45" >feeds</text><path class="ve-e" d="M130 89V210"/><text fill="var(--text)" class="ve-el" x="165" y="152" >context</text><path class="ve-e" d="M130 89V127H350V210"/><text fill="var(--text)" class="ve-el" x="270" y="117" >context</text><path class="ve-e" d="M400 89V180"/><text fill="var(--text)" class="ve-el" x="515" y="157" >dispatches</text><path class="ve-e" d="M670 89V127H450V210"/><text fill="var(--text)" class="ve-el" x="595" y="117" >syncs scope</text><g class="ve-n"><rect class="sh" x="25" y="25" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="130" y="49" text-anchor="middle">window</text><text fill="var(--text)" class="sub" x="130" y="72" text-anchor="middle">rolling stereo context</text></g><g class="ve-n"><rect class="sh" x="295" y="25" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="400" y="49" text-anchor="middle">delta</text><text fill="var(--text)" class="sub" x="400" y="72" text-anchor="middle">new chronological stereo</text></g><g class="ve-n is-key"><rect class="sh" x="565" y="25" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="670" y="49" text-anchor="middle">Mid Pitch service</text><text fill="var(--text)" class="sub" x="670" y="72" text-anchor="middle">always on · no bus lane</text></g><g class="ve-n"><rect class="sh" x="25" y="210" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="130" y="234" text-anchor="middle">Spectrum</text><text fill="var(--text)" class="sub" x="130" y="257" text-anchor="middle">window + delta hop gate</text></g><g class="ve-n"><rect class="sh" x="295" y="210" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="400" y="234" text-anchor="middle">Oscilloscope</text><text fill="var(--text)" class="sub" x="400" y="257" text-anchor="middle">window + delta + pitch</text></g><g class="ve-n"><rect class="sh" x="565" y="210" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="670" y="234" text-anchor="middle">Low-End Coherence</text><text fill="var(--text)" class="sub" x="670" y="257" text-anchor="middle">delta → L/R evidence</text></g><g class="ve-n"><rect class="sh" x="25" y="320" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="130" y="344" text-anchor="middle">Loudness</text><text fill="var(--text)" class="sub" x="130" y="367" text-anchor="middle">delta → LUFS / true peak</text></g><g class="ve-n"><rect class="sh" x="295" y="320" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="400" y="344" text-anchor="middle">Volume</text><text fill="var(--text)" class="sub" x="400" y="367" text-anchor="middle">delta → stereo peaks</text></g><g class="ve-n"><rect class="sh" x="565" y="320" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="670" y="344" text-anchor="middle">Waveform</text><text fill="var(--text)" class="sub" x="670" y="367" text-anchor="middle">delta → extrema / energy</text></g><g class="ve-n"><rect class="sh" x="25" y="430" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="130" y="454" text-anchor="middle">Stereo Field</text><text fill="var(--text)" class="sub" x="130" y="477" text-anchor="middle">delta → point history</text></g><g class="ve-n"><rect class="sh" x="295" y="430" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="400" y="454" text-anchor="middle">Multiband Stereo</text><text fill="var(--text)" class="sub" x="400" y="477" text-anchor="middle">delta → band histories</text></g><g class="ve-n"><rect class="sh" x="565" y="430" width="210" height="64" rx="3"/><text fill="var(--text)" class="" x="670" y="454" text-anchor="middle">Spectrogram</text><text fill="var(--text)" class="sub" x="670" y="477" text-anchor="middle">delta → worker → grid</text></g><text fill="var(--text)" class="ve-tag" x="25" y="572" >Each lane publishes independently; cell order groups inputs, not dispatch order.</text><text fill="var(--text)" class="ve-tag" x="25" y="602" >Spectrogram enqueues Mid + source, then drains already-ready worker columns.</text></svg></div><figcaption><span class="fig-n">Fig. 3</span>Only Pitch feeds another module; the feature lanes publish their own results, including an asynchronous Spectrogram snapshot.</figcaption></figure><p class="reference-intro">Pitch has no user toggle or feature lane. Low-End Coherence allocates its own optional L/R evidence bank. The worker may finish earlier audio while the current cycle acquires newer input. <a class="source-jump" href="#ref-2-data-flow--performance">README: ownership and publication ↗</a></p></section><section class="atlas-section" id="bus-cycle"><div class="section-heading"><p class="eyebrow">One app cycle</p><h2>Choose the budget first. Schedule after the work.</h2></div><figure class="pipeline ve-steps"><div class="frame"><svg class="ve-svg" viewBox="0 0 800 300" style="--min:640px;--max:1100px" role="img" aria-label="Open cycle → Acquire audio → Publish results → Consume lane → Apply draw policy → Close + schedule"><path class="ve-e" data-s="2" pathLength="1" d="M215 70H305"/><text fill="var(--text)" class="ve-el" data-s="2" x="260" y="60">acquires</text><circle class="ve-tok" data-s="2" r="4" style="offset-path:path('M215 70H305')"/><path class="ve-e" data-s="3" pathLength="1" d="M495 70H585"/><text fill="var(--text)" class="ve-el" data-s="3" x="540" y="60">publishes</text><circle class="ve-tok" data-s="3" r="4" style="offset-path:path('M495 70H585')"/><path class="ve-e" data-s="4" pathLength="1" d="M680 110V190"/><text fill="var(--text)" class="ve-el r" data-s="4" x="692" y="154">reads</text><circle class="ve-tok" data-s="4" r="4" style="offset-path:path('M680 110V190')"/><path class="ve-e" data-s="5" pathLength="1" d="M585 230H495"/><text fill="var(--text)" class="ve-el" data-s="5" x="540" y="220">decides</text><circle class="ve-tok" data-s="5" r="4" style="offset-path:path('M585 230H495')"/><path class="ve-e" data-s="6" pathLength="1" d="M305 230H215"/><text fill="var(--text)" class="ve-el" data-s="6" x="260" y="220">reports</text><circle class="ve-tok" data-s="6" r="4" style="offset-path:path('M305 230H215')"/><g class="ve-n" data-s="1" id="settlement0"><rect class="sh" x="25" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="120" y="59">Open cycle</text><text fill="var(--text-dim)" class="sub" x="120" y="85">120 / 60 Hz budget</text></g><g class="ve-n" data-s="2" id="settlement1"><rect class="sh" x="305" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="59">Acquire audio</text><text fill="var(--text-dim)" class="sub" x="400" y="85">window + delta</text></g><g class="ve-n" data-s="3" id="settlement2"><rect class="sh" x="585" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="59">Publish results</text><text fill="var(--text-dim)" class="sub" x="680" y="85">Fresh, Held, Skipped</text></g><g class="ve-n" data-s="4" id="settlement3"><rect class="sh" x="585" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="219">Consume lane</text><text fill="var(--text-dim)" class="sub" x="680" y="245">one mounted pop</text></g><g class="ve-n" data-s="5" id="settlement4"><rect class="sh" x="305" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="219">Apply draw policy</text><text fill="var(--text-dim)" class="sub" x="400" y="245">draw / omit / blank</text></g><g class="ve-n is-key" data-s="6" id="settlement5"><rect class="sh" x="25" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="120" y="219">Close + schedule</text><text fill="var(--text-dim)" class="sub" x="120" y="245">remaining → repaint</text></g></svg></div><div class="ve-player"><ol class="ve-cap"><li data-n="1/6">Choose the target from focus and visibility, set this cycle’s time budget, and start measuring work.</li><li data-n="2/6">Drain new audio once. Attach its delivered head and epoch to the open cycle.</li><li data-n="3/6">Begin the bus with the cycle’s routing masks. Analyzer publishes one result or explicit hold/skip state per lane.</li><li data-n="4/6">The renderer reads each mounted lane once. That lane counts as consumed regardless of whether it will be drawn.</li><li data-n="5/6">The component’s policy decides whether to submit fresh or held content, omit the draw, or show No data.</li><li data-n="6/6">Finish the bus report and measure elapsed work. Request the next repaint using what remains of the budget set at open.</li></ol><div class="player-controls"><button type="button" data-go="-1" aria-label="Previous bus cycle step">←</button><button type="button" data-play aria-label="Play bus cycle">Play</button><input type="range" min="1" max="6" value="6" aria-label="bus cycle step"><button type="button" data-go="1" aria-label="Next bus cycle step">→</button></div></div><figcaption><span class="fig-n">Fig. 4</span>Opening sets the target; closing requests the next repaint from the remaining budget.</figcaption></figure><p class="reference-intro">Remaining budget = max(0, cycle budget − elapsed work). Publication, consumption, and drawing are separate steps. On drawable frames, eframe tessellates the shapes and egui-wgpu submits and presents. Hidden cycles omit the renderer steps. <a href="audio-render-cadence.html">Explore callback and visual cadence ↗</a></p></section><section aria-labelledby="collection"><div class="collection-head"><div><p class="eyebrow">Choose a guide</p><h2 id="collection">One system. 9 ways in.</h2><p>Start with a signal, a rendering question, or a performance finding.</p></div><span class="figure-tag">Offline · no build · no dependencies</span></div><div class="topic-grid"><a class="topic-link" href="audio-render-cadence.html"><div><p class="eyebrow">Rendering & evidence</p><h3>Audio &amp; render cadence ↗</h3><p>Trace independent callback arrivals through bounded acquisition, bus settlement, and visual presentation.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 8H94V20H2ZM20 29H65V41H20ZM65 49H88V61H65Z"/></svg></a><a class="topic-link" href="spectrum.html"><div><p class="eyebrow">Signal processing</p><h3>Spectrum ↗</h3><p>Follow one analysis window from stereo samples to a curve that fits the screen.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 55H13L19 19L25 55H33L38 35L44 55H55L60 43L65 55H94"/></svg></a><a class="topic-link" href="spectrogram.html"><div><p class="eyebrow">Signal processing</p><h3>Spectrogram ↗</h3><p>Three aligned analysis bands become one scrolling history of sound.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M0 55V15"/><path d="M8 55V20.753106463250436"/><path d="M16 55V25.097651817694757"/><path d="M24 55V26.969939839248653"/><path d="M32 55V25.91156912190818"/><path d="M40 55V22.181665729247477"/><path d="M48 55V16.693440096718405"/><path d="M56 55V10.790601267724561"/><path d="M64 55V5.9183700563048625"/><path d="M72 55V3.269638588018836"/><path d="M80 55V3.492908704042339"/><path d="M88 55V6.533516093155297"/></svg></a><a class="topic-link" href="pitch-sync.html"><div><p class="eyebrow">Signal processing</p><h3>Oscilloscope &amp; pitch sync ↗</h3><p>A correct frequency label and a valid raw waveform crop are separate questions.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M0 32C8 0 16 0 24 32S40 64 48 32S64 0 72 32S88 64 96 32"/></svg></a><a class="topic-link" href="low-end-coherence.html"><div><p class="eyebrow">Signal processing</p><h3>Low-End Coherence ↗</h3><p>Move the channels apart in phase and watch Mid become Side.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 22C12 0 22 0 32 22S52 44 62 22S82 0 94 22M1 43C12 65 22 65 32 43S52 21 62 43S82 65 94 43"/></svg></a><a class="topic-link" href="true-peak.html"><div><p class="eyebrow">Signal processing</p><h3>True-peak metering ↗</h3><p>A sample peak can miss a maximum that falls between PCM positions.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 40C18 0 40 0 55 40S80 70 94 20"/><circle cx="7" cy="29" r="3"/><circle cx="30" cy="11" r="3"/><circle cx="53" cy="35" r="3"/><circle cx="76" cy="57" r="3"/></svg></a><a class="topic-link" href="gpu-rendering.html"><div><p class="eyebrow">Rendering & evidence</p><h3>GPU rendering with wgpu ↗</h3><p>Rust prepares spans. The waveform callback uploads the packed lane and draws it with WGSL.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="10" width="24" height="45"/><rect x="36" y="22" width="24" height="33"/><rect x="69" y="6" width="24" height="49"/><path d="M1 60H95"/></svg></a><a class="topic-link" href="optimizations.html"><div><p class="eyebrow">Rendering & evidence</p><h3>Optimization patterns ↗</h3><p>One ownership rule connects buffer pools, partial uploads, and steady-state work.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="20" width="22" height="28"/><rect x="37" y="20" width="22" height="28"/><rect x="72" y="20" width="22" height="28"/><path d="M14 13V7H83V13M83 55V61H14V55"/></svg></a><a class="topic-link" href="performance.html"><div><p class="eyebrow">Rendering & evidence</p><h3>Performance evidence ↗</h3><p>A stage total and the elapsed scenario time answer different questions.</p></div><svg class="topic-glyph" viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 8H94V20H2ZM20 29H65V41H20ZM65 49H88V61H65Z"/></svg></a></div></section><section class="atlas-section"><div class="section-heading"><p class="eyebrow">Reading routes</p><h2>Follow the question you have.</h2></div><div class="reading-routes"><div class="reading-route"><h3>Understand the signal</h3><p><a href="spectrum.html">Spectrum</a> → <a href="spectrogram.html">Spectrogram</a> → <a href="true-peak.html">True peak</a></p><p>Windows, frequency, chronology, and the values between captured samples.</p></div><div class="reading-route"><h3>Investigate a waveform</h3><p><a href="pitch-sync.html">Pitch sync</a> → <a href="low-end-coherence.html">Low-End Coherence</a></p><p>Keep filtered phase, raw crop geometry, and independent stereo evidence distinct.</p></div><div class="reading-route"><h3>Explain a performance change</h3><p><a href="performance.html">Evidence</a> → <a href="optimizations.html">Patterns</a> → <a href="gpu-rendering.html">GPU rendering</a></p><p>Match the workload, find the expensive work, and preserve ownership boundaries.</p></div></div></section><section class="atlas-section sources" id="reference" data-reference aria-label="Sources"><div class="section-heading"><p class="eyebrow">Complete DSP source</p><h2>Read the models behind the signal path.</h2></div><p class="reference-intro">Bundled from <a href="assets/signal-path.source.md">dsp/README.md</a>. Snapshot 2026-11-29; source updated 2026-11-28. Relative code links resolve from the DSP crate; related atlas guides remain local. Original Mermaid diagrams are retained as source notation.</p><div class="reference-tools"><input type="search" placeholder="Search the DSP README…" aria-label="Search source sections" data-source-search><button type="button" data-expand>Expand matches</button><button type="button" data-collapse>Collapse all</button><span class="source-count" role="status" data-source-count>15 of 15 sections</span></div><details class="source-section" id="ref-introduction--source-metadata"><summary>Introduction &amp; source metadata</summary><div class="source-body"><p><strong>Created</strong>: 2025-12-22 <strong>Updated</strong>: 2026-11-28</p>
+<p>This document outlines the signal processing models used in the <code>dsp</code> crate, focusing on accuracy and standards compliance.</p>
+<p><strong>Module guides</strong> (deep dives aligned to one analyzer/renderer path): <a href="pitch-sync.html">oscilloscope guide</a> (audio delta → pitch/phase → raw oscilloscope crop → UI), <a href="low-end-coherence.html">Low-End Coherence guide</a> (stereo-aware F0, mono compatibility, cancellation, and Harmonic Share), <a href="spectrogram.html">spectrogram guide</a> (spectrogram.rs / spectrogram UI), <a href="spectrum.html">spectrum guide</a> (spectrum.rs / spectrum UI), <a href="true-peak.html">true-peak guide</a> (cardinal reconstruction grid → dBTP).</p>
+<p><strong>Shared docs</strong> (apply across multiple features — spectrum, spectrogram, and others as instrumentation grows): <a href="audio-render-cadence.html">audio/render cadence</a> (callback ring → app cycle → bus → renderer), <a href="performance.html">`docs/performance.md`</a> (<code>perf</code> harness, stage maps, artifacts), <a href="optimizations.html">`docs/optimizations.md`</a> (measured patterns — SIMD, pooling, scroll pacing, stage layout, etc.). The <a href="index.html">visual signal path</a> illustrates the architecture and bundles this README as its source reference.</p></div></details>
+<details class="source-section" id="ref-table-of-contents"><summary>Table of Contents</summary><div class="source-body"><ul><li><a href="#ref-1-analyzer-api">1. Analyzer API</a></li><li><a href="#ref-2-data-flow--performance">2. Data Flow &amp; Performance</a></li><li><a href="#ref-3-pitch-detection--phase-sync">3. Pitch Detection &amp; Phase Sync</a></li><li><a href="#ref-31-low-end-coherence">3.1 Low-End Coherence</a></li><li><a href="#ref-4-oscilloscope-visualization">4. Oscilloscope Visualization</a></li><li><a href="#ref-5-fft-spectrum-analysis">5. FFT Spectrum Analysis</a></li><li><span title="Unresolved anchor in the original source: #6-loudness-ebu-r128--itu-r-bs17704">6. Loudness (EBU R128 / ITU-R BS.1770-4)</span></li><li><a href="#ref-7-volume-metering">7. Volume Metering</a></li><li><a href="#ref-8-stereo-field-analysis">8. Stereo Field Analysis</a></li><li><a href="#ref-9-multi-band-stereo-analysis">9. Multi-Band Stereo Analysis</a></li><li><a href="#ref-10-spectrogram-analysis">10. Spectrogram Analysis</a></li><li><a href="#ref-11-waveform-frequency-energy">11. Waveform Frequency Energy</a></li><li><a href="#ref-references">References</a></li></ul>
+<hr></div></details>
+<details class="source-section" id="ref-1-analyzer-api"><summary>1. Analyzer API</summary><div class="source-body"><p>The <code>Analyzer</code> uses a <strong>Feature Extraction</strong> pattern to separate expensive DSP logic from UI rendering.</p>
+<h3 id="ref-contract">Contract</h3>
+<ul><li>  <strong>Input</strong>: Raw audio samples (<code>&amp;[f32]</code>).</li><li>  <strong>Length</strong>: Should be large enough to support the requested features (typically <strong>2048 - 8192</strong> samples).</li><li>  <strong>Continuous</strong>: The implementation assumes a sliding window or continuous stream for stateful filters (Loudness, Smoothing).</li><li>  <strong>Format</strong>: Normalized float samples (<code>-1.0</code> to <code>1.0</code>).</li></ul>
+<h3 id="ref-system-audio--drm">System Audio &amp; DRM</h3>
+<p>The <code>Analyzer</code> accepts normalized PCM from any source. PeakTrace uses CoreAudio HAL device taps for its preferred audio-only capture path. ScreenCaptureKit is the fallback. See the <a href="https://github.com/vladneyo/peaktrace/blob/master/app/src/stream/README.md">capture architecture</a>.</p>
+<h3 id="ref-usage">Usage</h3>
+<pre><code>// 1. Initialization
+let mut analyzer = Analyzer::new(
+    features,      // FeatureMap (enable/disable user-facing modules)
+    audio_config,  // Rc&lt;Cell&lt;AudioConfig&gt;&gt; shared with UI
+);
+
+// 2. Compatibility processing path
+// Analyzer::process() internally syncs module config from the shared AudioConfig.
+let results: AnalysisResults = analyzer.process(samples);
+
+// 3. Extracting Results
+if let Some((mid, side)) = results.get_spectrum() {
+    // Draw spectrum...
+}
+
+if let Some(spec) = results.get_spectrogram() {
+    // Draw spectrogram using spec.grid/spec.head_col...
+}</code></pre>
+<p><code>Analyzer::process()</code> and <code>process_with_window_and_delta()</code> remain thin compatibility wrappers for tests and non-app callers. The desktop app uses <code>Analyzer::process_into()</code> / <code>process_into_observed()</code> and supplies an <code>AnalysisDataBus</code> for the current clock cycle. That path preserves borrowed payloads while adding frame identity, source identity, freshness, timing, and single-consumer settlement checks.</p>
+<h3 id="ref-configuration-audioconfig">Configuration (<code>AudioConfig</code>)</h3>
+<p>The <code>AudioConfig</code> struct defines the global pipeline parameters to ensure consistency across all analyzers:</p>
+<ul><li><strong><code>sample_rate</code></strong>: Input sample rate in Hz (e.g., 44100.0, 48000.0).</li><li><strong><code>true_peak_quality</code></strong>: Cardinal true-peak reconstruction grid: <code>X4</code> (default), <code>X8</code>, or <code>X16</code>. A quality change starts a fresh true-peak detector history and session true-peak maximum so unlike reconstruction models are never combined.</li><li><strong><code>fft_size</code></strong>: Base FFT window size for the Spectrum analyzer (e.g., 2048, 4096).</li><li><strong>Spectrum FFT cadence</strong>: <code>Fft2048</code> keeps the configured FFT window and frequency-bin resolution, but publishes the newest window every fixed 512-frame hop. Its EMA coefficient is normalized to elapsed source frames, so four 512-frame updates have the same retention as one historical full-window update.</li><li><strong><code>pitch_window_size</code></strong>: Buffer size used for fundamental pitch detection (usually 4096+ for bass resolution).</li><li><strong><code>smoothing_factor</code></strong>: Global exponential moving average (EMA) factor applied to visualizations (0.0 to 0.99).</li><li><strong><code>stereo_mode</code></strong>: Visualization mode for the Vectorscope (<code>Polar</code>, <code>Lissajous</code>, <code>Multiband</code>).</li><li><strong><code>low_xover_hz</code> / <code>high_xover_hz</code></strong>: Crossover frequencies for the Multiband Vectorscope (default: 200Hz, 4000Hz).</li><li><strong><code>multiband_q</code></strong>: Q-factor for the Multiband parallel Biquad filters.</li><li><strong><code>point_size</code></strong>: Rendering size (radius) for scatter-plot points in the Vectorscope.</li><li><strong><code>point_density</code></strong>: Density grade (1–10, default 5) controlling the per-block decimation budget for the Vectorscope. Mapped to a concrete budget via <code>density_grade_to_budget()</code>. Higher grades produce denser, more saturated scatter; lower grades are sparser and lighter on CPU.</li><li><strong><code>show_side_channel</code></strong>: Toggles the mid/side secondary rendering in the Oscilloscope.</li><li><strong><code>show_clipped_samples</code></strong>: Toggles clipped-point rendering in the Vectorscope (single-band uses red; multiband uses per-band saturated clip colors).</li><li><strong><code>spectrogram_show_clipped_samples</code></strong>: Toggles compact renderer-only markers for clipped spectrogram hops. Each marker uses a bright hue-opposite transform of its underlying heatmap LUT color (warm peaks become blue/purple); detection and marker calculation remain active while hidden, so changing this setting does not reset the worker or grid.</li><li><strong><code>spectrogram_window_size</code> / <code>_fft_size</code> / <code>_hop_size</code></strong>: Spectrogram timing anchor. The runtime uses fixed triple-band analysis sizes <code>4096 / 1024 / 512</code> (low / mid / high); <code>window_size</code> and <code>_fft_size</code> track the low-band default (<code>4096</code>) while <code>hop_size</code> controls column density and visible history. <code>RealtimeDefault</code> normalizes the hop to <code>256</code> frames, which produces about <code>187.5</code> internal columns/s at 48 kHz.</li><li><strong><code>spectrogram_grid_width</code> / <code>_grid_height</code></strong>: Dimensions of the time-frequency circular buffer.</li><li><strong><code>db_range</code></strong>: Minimum amplitude floor in dBFS for Spectrum. The spectrogram uses fixed DSP-owned display floor/ceiling constants.</li><li><strong><code>stereo_field_buffer_size</code></strong>: Ring buffer capacity for the Vectorscope history tail.</li><li><strong><code>mb_clip_threshold</code></strong>: Amplitude threshold for marking samples as overloads in the Multiband view.</li></ul>
+<h3 id="ref-dependency-chain">Dependency Chain</h3>
+<p>Production passes two buffers to <code>Analyzer::process_into()</code>:</p>
+<ul><li><code>input</code>: the full rolling interleaved-stereo window;</li><li><code>spectrogram_input</code>: the exact chronological delta drained in this cycle.</li></ul>
+<p><code>Analyzer::process_into_impl()</code> first runs one internal service, then settles the fixed user-facing feature lanes in this order:</p>
+<ol><li><strong>Always-on Mid Pitch service</strong> — consumes <code>delta</code> regardless of feature flags. Analyzer stores its optional scalar frequency as out-of-band same-cycle <code>AnalysisResults</code> metadata and keeps the full result locally for the oscilloscope dependency. Pitch is not a <code>FeatureKind</code> or bus lane.</li><li><strong>Oscilloscope lane</strong> — consumes the full <code>window</code>, <code>delta</code>, and same-cycle pitch result.</li><li><strong>Spectrum lane</strong> — consumes the full <code>window</code>; <code>delta</code> advances its 512-frame FFT hop gate or the configured STFT hop gate.</li><li><strong>Loudness lane</strong> — consumes <code>delta</code>.</li><li><strong>Low-End Coherence lane</strong> — when enabled, consumes <code>delta</code> through its own L/R evidence bank; when disabled the analyzer object is absent.</li><li><strong>Volume lane</strong> — consumes <code>delta</code>.</li><li><strong>Waveform lane</strong> — consumes <code>delta</code> to build chronological extrema and band-energy columns.</li><li><strong>Stereo Field lane</strong> — consumes <code>delta</code>.</li><li><strong>Multi-Band Stereo Field lane</strong> — consumes <code>delta</code>.</li><li><strong>Spectrogram lane</strong> — converts <code>delta</code> to Mid, enqueues it on the worker, drains completed columns, and publishes a borrowed grid snapshot.</li></ol>
+<p>Only <strong>Pitch → Oscilloscope</strong> is a cross-module DSP dependency. The other ordering is deterministic dispatch, not a mathematical pipeline. The spectrogram is dispatched last because its worker can publish a completed column whose source position predates the current ingest head.</p>
+<hr></div></details>
+<details class="source-section" id="ref-2-data-flow--performance"><summary>2. Data Flow &amp; Performance</summary><div class="source-body"><p>The app uses a strict per-cycle <strong>pull → push → pop</strong> architecture. Module state is persistent; <code>AnalysisDataBus</code> and its <code>AnalysisResults</code> compatibility view borrow module-owned outputs for one cycle.</p>
+<p>Instrumented timings for spectrum and spectrogram use the shared <code>perf</code> harness described in <a href="performance.html">`docs/performance.md`</a>. It documents stage interpretation and the explicit <code>perf-test-support</code> artifact-only component setting; the pattern catalog in <a href="optimizations.html">`docs/optimizations.md`</a> explains which optimizations were measured and how.</p>
+<h3 id="ref-per-cycle-data-bus-contract">Per-Cycle Data-Bus Contract</h3>
+<p>The identity and bus types live in <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/data_bus.rs">`dsp/src/data_bus.rs`</a>; the egui pacer lives in <code>app/src/frame_clock.rs</code>.</p>
+<ol><li><code>FrameClock::open_frame()</code> creates one monotonic <code>RenderFrameId</code> and records the cycle budget before provider acquisition. Focused or unknown-focus visible cycles target 120 Hz (<code>8.333 ms</code>); explicitly unfocused and hidden keepalive cycles target 60 Hz (<code>16.667 ms</code>).</li><li><code>StreamProvider::get_samples()</code> returns the rolling <code>window</code>, chronological <code>delta</code>, one <code>StreamPosition</code>, and a coherent provider-boundary snapshot. HAL/SCK callbacks update a fixed atomic ledger for callback/output/transport counts; the consumer boundary adds delivered/discarded frames, ring occupancy, and conservation residuals without allocating or logging.</li><li><code>FrameClockOpen::snapshot(position)</code> attaches the acquired stream identity. <code>AnalysisDataBusState::begin()</code> receives this <code>FrameClockSnapshot</code>, the enabled feature mask, and the mounted-consumer mask.</li><li><code>Analyzer::process_into()</code> pulls every module and pushes every one of the nine <code>FeatureKind</code> lanes exactly once. Disabled lanes settle as <code>Skipped(Disabled)</code>.</li><li>The renderer pops each mounted component lane once. The Oscilloscope label reads Pitch&#39;s out-of-band same-cycle scalar metadata, so there is no second lane or settlement obligation to pop.</li><li><code>AnalysisDataBus::finish()</code> reports enabled/expected/visible masks, unsettled and expected-but-unconsumed masks, per-lane timing/freshness, the separate always-on Pitch service time, total DSP time including that service, and maximum same-epoch staleness. <code>FrameClock::end_frame_and_schedule()</code> separately attaches frame-work and presentation-interval overruns and owns repaint scheduling.</li></ol>
+<p>The two identities answer different questions:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Identity</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>RenderFrameId</code></td><td>Which app render/keepalive cycle produced this slot. It increments once per clock open, even when no audio arrived.</td></tr><tr><td><code>StreamPosition { head_frame, delta_frames, epoch }</code></td><td>Which audio chronology fed the cycle. <code>head_frame</code> is the cumulative count of delivered stereo frames, <code>delta_frames</code> is the new count for this cycle, and <code>epoch</code> changes at a committed provider discontinuity.</td></tr></tbody></table></div>
+<p><code>head_frame</code> remains monotonic across epochs. HAL/SCK mark an epoch transition once for a committed active-session teardown/rebuild interval. Both backends take the existing ring-producer mutex while publishing the mark: an old callback already pushing finishes before the boundary, while a late callback fails its generation check afterward. On observing a new epoch, the provider clears the consumer backlog and rolling window without shrinking their capacity, and discards any in-flight old pop. A same-call post-transition delta is valid if replacement-session PCM is already available; otherwise the new-epoch cycle reports <code>delta_frames = 0</code>.</p>
+<p>Each lane also carries a monotonic <code>content_generation</code>. It advances only on <code>Fresh</code>; <code>Held</code> and <code>Skipped</code> retain the previous generation and source position within an epoch. <code>AnalysisDataBusState::begin()</code> clears every lane&#39;s generation/source history when the epoch changes. <code>Analyzer</code> reconstructs all stateful synchronous modules at that boundary. Spectrogram instead clears its display grid/counter/provenance in place, makes the queue observe even an empty first cycle in the new epoch, and filters every ready slot by current epoch/head so already-ready or late old work cannot cross the boundary. Its engine resets ring/band phase state when it ingests the new epoch. Module reconstruction/configuration may allocate; steady-state bus settlement and spectrogram ingest do not.</p>
+<p>Pitch has no feature gate. It consumes every non-empty chronological delta even when Oscilloscope and Low-End Coherence are both disabled; empty deltas return its cached service result without advancing state. Low-End Coherence is the optional allocation boundary: disabling it drops the L/R histories and FFT bank, and re-enabling constructs empty state from the current configuration.</p>
+<p>Modules continue to report an empty delta as <code>Held(NoNewAudio)</code>. The bus owns the cross-module provider-health policy: after <code>250 ms</code> of consecutive empty provider cycles it normalizes that reason to <code>ProviderStarve</code> while preserving the module&#39;s freshness and payload. Any non-empty delta or stream-epoch change resets the timer, so isolated provider gaps remain <code>NoNewAudio</code> and a discontinuity never inherits starvation time from the previous PCM timeline.</p>
+<p>A synchronous fresh result inherits the cycle&#39;s <code>StreamPosition</code>. The asynchronous spectrogram overrides it with the exact source position of the newest current-epoch worker column applied in that cycle. The Spectrogram lane is a bounded asynchronous settlement exception: an invocation enqueues chronological <code>delta</code> and drains already-ready worker columns, so it settles the publication for that cycle without promising that newly enqueued worker work has finished. With non-empty <code>delta</code> and no applied column it publishes <code>Held(GateNotReady)</code>. That publish reason is distinct from the diagnostic <code>SpectrogramGateState::{WorkerPending, AwaitingWindowOrHop}</code> classification; neither diagnostic state is a publish reason or a substitute for the other.</p>
+<p>For a fresh publication, lane timing is exactly:</p>
+<pre><code>analyzer_handoff_ns
+  + sum(ColumnSlot.process_ns for accepted current-epoch columns applied in this call)</code></pre>
+<p>It is CPU attribution, not cross-thread wall-clock latency; rejected slots are not charged. The handoff perf trap and worker-health telemetry remain independently inspectable. On an epoch change, the grid/provenance clear in place, queue/engine observe the new epoch, and the ready-slot fence rejects late old results; <code>ready.rejected_epoch</code> makes that rejection observable. The handoff probe is armed only for explicit perf recording, and the causal telemetry schema is unchanged. Production and tests use the normal process path plus the generic harness finalizer; there is no spectrogram worker wait or receive API. The <a href="spectrogram.html#ref-module-16-circular-grid-snapshot-telemetry">spectrogram learning guide</a> contains the detailed state, fence, probe, and telemetry accounting.</p>
+<p>Staleness is therefore:</p>
+<pre><code>current_stream.head_frame - lane.source_head_frame</code></pre>
+<p>and is meaningful only when <code>lane.source_epoch == current_stream.epoch</code>.</p>
+<p>HAL/SCK session identity currently includes the default device and native channel count. A committed restart caused by either changing bumps the epoch and resets continuity. Same-device nominal-rate detection is deferred: a direct CoreAudio property query would add new unsafe FFI, and no safe wrapper dependency has been approved. A rate-only change therefore does not currently bump the epoch or update <code>AudioConfig</code>; <code>StreamPosition</code> intentionally carries no sample rate. SCK continues requesting the existing configured rate.</p>
+<p>Most components default to <code>DropFrame</code>: <code>Fresh</code> draws, whereas <code>Held</code>/<code>Skipped</code> are counted by reason and not redrawn. Waveform and Low-End Coherence default to <code>HoldLast</code>, which redraws a supplied held payload only after a valid current-epoch generation exists. Configurable <code>Blank</code> draws the explicit empty state. Presentation policy does not alter DSP state or publication identity.</p>
+<h3 id="ref-reading-bus-health">Reading Bus Health</h3>
+<p>The debug overlay renders the latest coherent five-second window as two compact rows. A representative first row is:</p>
+<pre><code>HAL 5s#2/r1173 | 118.2/120Hz | cb93.8/s×512f | gap22% loss0 back95 0f/0.0ms | late26% w0%/s26% | SCHED</code></pre>
+<ul><li><code>actual/target Hz</code> is render cadence. <code>cb...</code> is the independent provider callback rate and output-frame distribution.</li><li><code>gap</code>, <code>loss</code>, and <code>back95</code> distinguish no-new-audio render cycles from transport loss and queued provider work. Provider accepted/delivered/ discarded/ring equations must close before the boundary is considered coherent.</li><li><code>late</code> is the presentation-interval overrun rate. <code>w</code> is critical-path work overrun and <code>s</code> is scheduling/presentation overrun; asynchronous worker time is not charged to <code>w</code>.</li><li>The final roster contains only serialized causal failures. <code>Healthy</code> is explicit, a single failure is named directly, and <code>Mixed</code> is used only when two or more independent failure causes are active. Expected provider gaps, Spectrum gate waits, and Spectrogram worker handoff waits do not by themselves produce <code>Mixed</code>.</li></ul>
+<p>The second row reports each visible module&#39;s Fresh/drop rates, immediate reason counts, named source-age evidence, module conservation identity, and leading suspect. <code>src95</code> is the newest-source-edge age:</p>
+<pre><code>current_stream.head_frame - lane.source_head_frame</code></pre>
+<p>It is not represented/display time. Spectrogram therefore reports worker source age, apply age, and display debt separately. Spectrum reports input/pending/due/executed/coalesced/retired transforms; Spectrogram reports accepted frames, scheduled/processed/dropped hops, ready-slot production and application; Vectorscope reports nonempty input calls, generations, candidate points, rejections, and written points. Every contract exports an explicit residual, and cited runs require all unexplained residuals to be zero.</p>
+<p>Telemetry aggregation uses fixed feature arrays, counters, and histograms over one- and five-second windows. File output is optional and asynchronous through a bounded channel, so the per-cycle path never performs file I/O.</p>
+<h3 id="ref-runtime-allocation-profile">Runtime Allocation Profile</h3>
+<ul><li>  <strong>Module Buffers</strong>: Core analyzers keep reusable internal buffers (FFT/work/ring/history buffers).</li><li>  <strong>Bus / Result Container</strong>: Lanes and reports are fixed arrays keyed by <code>FeatureKind</code>; <code>AnalysisResults</code> remains a fixed optional-field compatibility view, not a <code>HashMap</code>.</li><li>  <strong>Borrowed vs Owned Outputs</strong>: Waveform, spectrum, vectorscope, and spectrogram grid outputs borrow module-owned storage. Scalar/meter snapshots are copied.</li><li>  <strong>Maximum Provider Delta</strong>: <code>MAX_STREAM_DELTA_SAMPLES = 16_384</code> and <code>MAX_STREAM_DELTA_FRAMES = 8192</code> bound one interleaved-stereo Analyzer pass. The multiband vectorscope pre-allocates all three interleaved <code>f32</code> scratch bands to the sample bound and its clipped flags to the frame bound. This removes backlog-path growth at a persistent-memory cost of exactly <code>+102,400</code> bytes (about <code>100 KiB</code>) per analyzer.</li><li>  <strong>Spectrogram Facade Scratch</strong>: <code>spectrogram_ring_capacity(4096, 256)</code> is <code>65,536</code> <code>f32</code> values for <code>RealtimeDefault</code>, so the queue-sized facade Mid scratch adds <code>256 KiB</code>. It reaches <code>2 MiB</code> only for a <code>2048</code>-frame hop, not for the current default.</li><li>  <strong>Clock / Bus Health</strong>: The fixed FrameClock history and both bus-telemetry windows retain roughly <code>45 KiB</code>; their storage does not grow per cycle.</li><li>  <strong>Causal Ledgers</strong>: Provider and module ledgers use fixed atomics, arrays, counters, and histogram buckets. They add bounded resident state but no callback-time allocation, blocking I/O, or per-cycle growth.</li><li>  <strong>Critical Path Focus</strong>: Heavy DSP loops (FFT/filter/reassignment) stay in tight pre-allocated paths.</li></ul>
+<p class="diagram-source">Source diagram · Mermaid notation</p>
+<pre><code>flowchart TB
+    subgraph buffers[&quot;Inputs each app cycle&quot;]
+        direction LR
+        IN[&quot;StreamSamples::window&lt;br/&gt;input: overlapping stereo context&quot;]
+        DEL[&quot;StreamSamples::delta&lt;br/&gt;spectrogram_input: new chronological frames&quot;]
+    end
+
+    B[&quot;Analyzer process_into&quot;]
+
+    IN --&gt; B
+    DEL --&gt; B
+
+    SG[&quot;Spectrogram worker ingest&lt;br/&gt;+ ready-column snapshot&quot;]
+
+    subgraph pitch_osc[&quot;Pitch to oscilloscope&quot;]
+        direction LR
+        PD[&quot;Always-on Mid Pitch service&quot;]
+        OSC[&quot;Oscilloscope&quot;]
+        PD --&gt;|PitchSyncSnapshot direct handoff| OSC
+    end
+
+    subgraph same_input[&quot;Independent feature lanes&quot;]
+        direction LR
+        SP[&quot;Spectrum&quot;]
+        LD[&quot;Loudness&quot;]
+        LE[&quot;Optional Low-End Coherence&lt;br/&gt;separate L/R bank&quot;]
+        VM[&quot;Volume&quot;]
+        WF[&quot;Waveform&quot;]
+        SF[&quot;Stereo field&quot;]
+        MB[&quot;Multiband stereo&quot;]
+    end
+
+    B --&gt; PD
+    B --&gt; OSC
+    B --&gt; SP
+    B --&gt; LD
+    B -. &quot;enabled only&quot; .-&gt; LE
+    B --&gt; VM
+    B --&gt; WF
+    B --&gt; SF
+    B --&gt; MB
+    B --&gt; SG
+
+    BUS[&quot;AnalysisDataBus lanes&lt;br/&gt;payload + freshness + source + timing&quot;]
+    AR[&quot;Borrowed AnalysisResults&lt;br/&gt;compatibility view&quot;]
+    UI[&quot;Renderer pop + missing-data policy&quot;]
+
+    PD -. &quot;scalar service metadata&quot; .-&gt; AR
+    OSC --&gt; BUS
+    SP --&gt; BUS
+    LD --&gt; BUS
+    LE --&gt; BUS
+    VM --&gt; BUS
+    WF --&gt; BUS
+    SF --&gt; BUS
+    MB --&gt; BUS
+    SG --&gt; BUS
+    BUS --&gt; AR
+    BUS --&gt; UI</code></pre>
+<ul><li><strong>Buffers:</strong> the legacy <code>process</code> wrapper forwards the same slice as window and delta. Production passes the full overlapped <strong><code>window</code></strong> plus exact chronological <strong><code>delta</code></strong>. Always-on Pitch, optional Low-End Coherence, loudness, volume, waveform, both stereo analyzers, and spectrogram ingest delta; oscilloscope consumes window + delta; spectrum consumes window while delta advances its hop gate.</li><li><strong>Spectrogram:</strong> <code>process_with_stream_position_publish()</code> consumes the delta, attaches source provenance through the worker, drains ready columns, and publishes the borrowed snapshot once.</li><li><strong>Cross-module data path:</strong> only <strong>Pitch → Oscilloscope</strong> (phase sync). <strong>Spectrum</strong> takes <strong><code>process_with_delta_publish(input, spectrogram_input)</code></strong> — same two buffers, not another module’s output.</li><li><strong>Independence:</strong> <strong>Low-End Coherence, spectrum, loudness, volume, stereo, multiband</strong> are not fed by spectrum/oscilloscope/etc. outputs. Low-End uses the same canonical L/R input, not the Mid Pitch result.</li><li><strong>Call order in <code>analyzer.rs</code>:</strong> ① always-on Pitch service → ② oscilloscope → ③ spectrum → ④ loudness → ⑤ Low-End Coherence → ⑥ volume → ⑦ waveform → ⑧ stereo field → ⑨ multiband → ⑩ spectrogram. Every user-facing lane settles even when disabled or gated; only ①→② is a direct DSP handoff.</li></ul>
+<h3 id="ref-feature-extraction-overview">Feature Extraction Overview</h3>
+<p>Internal signal path <strong>inside</strong> each module (orthogonal to the dispatch order above):</p>
+<ul><li><strong>Pitch service</strong>: Stereo Mid → HP/LP → decimation → spectral reassignment / peaks → harmonic scoring → PLL → polarity-validated rising-crossing snap with minimum post-window length + sticky crossing reuse. <code>FrequencyEstimator</code> owns frequency evidence; <code>OscilloscopePitchController</code> owns PLL/phase/ crossing/polarity state. Same-note (≤200-cent) snaps larger than 0.49 cycles retain PLL prediction for that callback.</li><li><strong>Low-End Coherence</strong> uses two matched L/R reassignment analyses with derived complex M/S spectra to select F0. A Hann over the evidence history measures harmonic content through 450 Hz. The 200 Hz comparison branch supplies EMA correlation and exact-frequency harmonic cancellation risk.</li><li><strong>Oscilloscope</strong>: Stereo → PLL-aligned zero-crossing → resample cycle → Tukey window → smoothing.</li><li><strong>Spectrum</strong>: Windowing [5] → mid/side → real FFT [3] → magnitude → smoothing [8].</li><li><strong>Spectrogram</strong>: Mid → delta ingest → aligned 3-band STFT (<code>4096/1024/512</code>) → phase-delta reassignment → soft peaks → Gaussian deposition → merge → display mapping → grid snapshot.</li><li><strong>Loudness</strong>: K-weighting [1][2] → mean square → sliding windows → LUFS.</li><li><strong>Volume</strong>: Peak hold → attack/release smoothing [8] → dBFS.</li><li><strong>Stereo Field</strong>: Mid/side → decimate to budget → ring buffer snapshot.</li><li><strong>Multi-Band Stereo Field</strong>: Three-band biquads → peak-hold decimation → per-band snapshots.</li></ul>
+<h3 id="ref-modular-dsp-components">Modular DSP Components</h3>
+<p>The DSP crate includes reusable, well-tested primitives for common signal processing operations:</p>
+<h4 id="ref-interpolator-dspsrcutilsinterpolatorrssrcutilsinterpolatorrs">Interpolator (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/interpolator.rs">`dsp/src/utils/interpolator.rs`</a>)</h4>
+<ul><li><strong><code>Interpolator::linear(y0, y1, t)</code></strong>: Linear interpolation for resampling</li><li><strong><code>Interpolator::cubic(y0, y1, y2, y3, t)</code></strong>: Catmull-Rom spline for smooth curve generation</li><li><strong><code>Interpolator::parabolic_peak(prev, curr, next)</code></strong>: Parabolic peak refinement for sub-bin frequency accuracy</li><li><strong><code>Interpolator::resample_linear(input, output_len)</code></strong>: Full array resampling</li><li><strong>Tests</strong>: module tests plus <code>dsp/tests/utils/interpolation.rs</code> verify signed and non-affine inputs, cubic curvature, near-flat parabolic peaks, complete resampled output, and caller-owned storage.</li></ul>
+<h4 id="ref-window-dspsrcutilswindowrssrcutilswindowrs">Window (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/window.rs">`dsp/src/utils/window.rs`</a>)</h4>
+<ul><li><strong><code>Window::create_hann(size)</code></strong>: Hann window generation for FFT spectral leakage reduction [5]</li><li><strong><code>Window::apply_tukey(buffer, alpha)</code></strong>: Tukey window (cosine-tapered rectangle) for edge tapering</li><li><strong><code>Window::apply_tukey_with_strength(buffer, alpha, strength)</code></strong>: same taper width, with <code>gain = (1 - strength) + strength * tukey</code> so ends can approximate toward zero instead of landing on it</li><li><strong><code>Window::create_tukey(size, alpha)</code></strong>: Pre-generated Tukey window</li><li><strong>Tests</strong>: module tests plus <code>dsp/tests/utils/windows.rs</code> verify Blackman-Harris anchors and an independent numerical derivative, Gaussian width/centering, time ramps, finite differences, and Tukey strength/clamping.</li></ul>
+<h4 id="ref-decimator-dspsrcutilsdecimatorrssrcutilsdecimatorrs">Decimator (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/decimator.rs">`dsp/src/utils/decimator.rs`</a>)</h4>
+<ul><li><strong><code>Decimator::process(input, output)</code></strong>: Filter each chronological mono sample and emit every Nth sample; counter/filter history persists across calls. Output storage must be sufficient for the selected samples. Disabled mode and factors normalized to one preserve input values.</li><li><strong><code>Decimator::reset()</code></strong>: Clear sampling phase and existing filter history while preserving the construction-time sample rate, cutoff, and coefficients.</li><li><strong><code>Decimator::output_rate(input_rate)</code></strong>: Report the configured effective sample rate.</li><li><strong><code>dsp_helper::decimation_step(frame_len, point_budget)</code></strong>: Compute a minimum-one display step. <code>peak_hold_decimate</code> independently treats zero step as unit stride, so an invalid budget cannot stall its window loop.</li><li><strong>Tests</strong>: module tests and <code>dsp/tests/utils/preprocessing.rs</code> compare fixed independently evaluated filtered samples, variable partitions, exact output capacity, passthrough values, and reset-versus-fresh responses across sample rates/cutoffs.</li></ul>
+<h4 id="ref-utility-contract-tests">Utility contract tests</h4>
+<p><code>dsp/tests/utils_contracts.rs</code> groups the public contracts under <code>dsp/tests/utils/</code>: amplitude/power units and floors, frequency mappings, ring and peak-hold selection, filter impulse/frequency responses, signal-generator continuity, windowing, interpolation, note names, stereo weighting, harmonic evidence, polarity, PLL phase, and reassigned spectral peaks. Private math/transport contracts are tested in <code>dsp/src/utils/contract_tests.rs</code> and adjacent module test sections, including exact complex projection, scorer magnitude adapters, the 3x3 solver, and true-peak reset/finalization. Boundary fixtures also cover unsaturated polarity scores, strict PLL relock completion, the exact stereo energy floor, harmonic peak competition and full storage, zero-score scorer confidence, three-bin spectral maxima, oversized-frame prefix semantics, and the finite 28-frame true-peak tail. Mutation results and residual numerical cases are recorded in <a href="https://github.com/vladneyo/peaktrace/blob/master/audits/utils-mutation-survivors.md">the survivor follow-up</a>.</p>
+<p>Exact ties are deterministic: note snapping chooses the higher note, equal fundamental scores keep the lower frequency, and harmonic matches with equal magnitude and cents error keep the first input peak. Scratch-capacity tests pin the complete 12-peak direct/pair hypothesis bound and the alternating-bin maximum for strict spectral peaks, protecting their construction-time budgets. Private display-cycle decision tests include exact amplitude floors and f64 rounding cases where sum and mean support disagree; both checks are retained. Mutation policy and reviewed exclusions are documented in <a href="https://github.com/vladneyo/peaktrace/blob/master/audits/utils-mutation-policy.md">the policy audit</a>.</p>
+<p><code>NoteQuantizer</code> includes the lowest MIDI table note when snapping. Nonfinite frequencies return no note (<code>0.0</code> for snapping and <code>&quot;---&quot;</code> for names); finite frequencies above the table clamp to its highest entry when snapping. These guards add no allocation to the snapping path. Note-name formatting retains its existing returned <code>String</code> allocation.</p>
+<hr></div></details>
+<details class="source-section" id="ref-3-pitch-detection--phase-sync"><summary>3. Pitch Detection &amp; Phase Sync</summary><div class="source-body"><p>For the current algorithms, signal/coordinate domains, state ownership, reset matrix, effective versus dormant tunables, failure boundaries, and an investigation workflow, see the <a href="pitch-sync.html">`Oscilloscope Pitch-Sync Development Learning Guide`</a>.</p>
+<h3 id="ref-complete-pitch-to-oscilloscope-flow">Complete pitch-to-oscilloscope flow</h3>
+<p><code>Analyzer::process_into</code> has two app-cycle inputs:</p>
+<ul><li><code>input</code> is the full overlapping interleaved-stereo analysis window;</li><li><code>spectrogram_input</code> is the newly arrived chronological delta.</li></ul>
+<p>Pitch consumes <code>spectrogram_input</code> itself. Each complete delta frame crosses the stateful filters and FFT ingest once, including catch-up deltas larger than the rolling window. <code>input</code> remains the raw source for oscilloscope extraction. An empty delta performs no pitch DSP and returns the last pitch snapshot, when one exists, with the one-shot <code>cycle_start</code> edge cleared. The evidence-to-frequency transition is explicit below; phase advance, crossing/polarity handling, Analyzer handoff, and oscilloscope rendering remain the existing flow.</p>
+<p class="diagram-source">Source diagram · Mermaid notation</p>
+<pre><code>flowchart TB
+    W[&quot;input&lt;br/&gt;full overlapping stereo window&quot;]
+    D[&quot;spectrogram_input&lt;br/&gt;chronological delta&quot;]
+
+    subgraph pitch[&quot;always-on PitchDetector facade&quot;]
+        NEW{&quot;Complete delta&lt;br/&gt;frames present?&quot;}
+        CACHED[&quot;Return cached snapshot&lt;br/&gt;cycle_start = false&lt;br/&gt;no state mutation&quot;]
+        PM[&quot;Each new L/R frame → Mid&lt;br/&gt;(L + R) / 2&quot;]
+        PF[&quot;Stateful 10 Hz HP → 500 Hz LP&lt;br/&gt;each frame exactly once&quot;]
+        HISTORY[&quot;Append bounded filtered-Mid history&lt;br/&gt;advance local end-exclusive frame cursor&quot;]
+        FFT[&quot;Optional decimation&lt;br/&gt;batch-append bounded 4096-sample FFT history&quot;]
+        REASSIGN[&quot;Spectral reassignment&lt;br/&gt;up to 12 source peaks&quot;]
+        CANDIDATES[&quot;Attributed replay only&lt;br/&gt;fixed candidate evidence set&lt;br/&gt;no winner or DSP feedback&quot;]
+        SCORE[&quot;FundamentalScorer&lt;br/&gt;peak / m candidates; default m = 1&lt;br/&gt;inverse-harmonic magnitude sum&lt;br/&gt;h1/h2 gate − linear-Hz continuity penalty&quot;]
+        LOW_TDE[&quot;Selected ≤60 Hz and confidence ≤0.55 only:&lt;br/&gt;two polarity-validated filtered-Mid rises;&lt;br/&gt;replace only when ≥100 cents apart&quot;]
+        EVIDENCE{&quot;Typed F0 evidence&quot;}
+        HISTORY_SIGNAL{&quot;For no-peaks / rejected:&lt;br/&gt;retained filtered history has signal?&quot;}
+        PRESENT[&quot;Present(F0)&lt;br/&gt;authoritative measurement&quot;]
+        HOLD[&quot;Warm-up or active missing evidence&lt;br/&gt;hold frequency; reset absence-frame counter&lt;br/&gt;preserve an already armed re-lock&quot;]
+        ABSENCE[&quot;Qualified signal absence&lt;br/&gt;credit min(delta, retained history)&lt;br/&gt;in source frames&quot;]
+        POLICY[&quot;Pitch transfer policy fixed at construction&lt;br/&gt;threshold = 0 → fixed P2A re-lock alpha&lt;br/&gt;app default α = 1 (direct)&lt;br/&gt;threshold &amp;gt; 0 → configured&quot;]
+        UPDATE[&quot;PLL::commit_pitch_frequency(F0, policy)&quot;]
+        MODE[&quot;Initialize / Normal / causal Re-lock&lt;br/&gt;re-lock requires prior positive absence credit&quot;]
+        ADVANCE[&quot;PLL::advance_phase(actual delta frames)&quot;]
+        SIGNAL{&quot;Retained filtered history&lt;br/&gt;has signal?&quot;}
+        SCAN[&quot;Search last ≈2T of filtered Mid&lt;br/&gt;resolve prior absolute crossing frame first&lt;br/&gt;then scan newest rising crossings&quot;]
+        POLARITY[&quot;Validate ≈T/2 after crossing&lt;br/&gt;positive occupancy + mean + peak&quot;]
+        ACCEPT{&quot;Crossing accepted?&quot;}
+        SNAP[&quot;PLL::set_phase()&lt;br/&gt;crossing → phase at current source end&quot;]
+        PREDICT[&quot;Keep predicted PLL phase&quot;]
+        PRESULT[&quot;PitchResult&lt;br/&gt;PLL frequency&lt;br/&gt;latest measurement confidence&lt;br/&gt;phase at source end&lt;br/&gt;cycle_start&quot;]
+        SNAPSHOT[&quot;PitchSyncSnapshot&lt;br/&gt;measurement + PLL owner&lt;br/&gt;unverified raw/display lock&lt;br/&gt;detector source end&quot;]
+    end
+
+    D --&gt; NEW
+    NEW -- no --&gt; CACHED
+    NEW -- yes --&gt; PM --&gt; PF --&gt; HISTORY --&gt; FFT --&gt; REASSIGN --&gt; SCORE --&gt; LOW_TDE --&gt; EVIDENCE
+    REASSIGN -. offline diagnostics .-&gt; CANDIDATES
+    EVIDENCE -- Present --&gt; PRESENT --&gt; UPDATE --&gt; MODE --&gt; ADVANCE
+    EVIDENCE -- Warm-up --&gt; HOLD --&gt; ADVANCE
+    EVIDENCE -- No peaks / rejected --&gt; HISTORY_SIGNAL
+    HISTORY_SIGNAL -- yes --&gt; HOLD
+    HISTORY_SIGNAL -- no --&gt; ABSENCE --&gt; ADVANCE
+    POLICY -. fixed for detector lifetime .-&gt; UPDATE
+    ABSENCE -. may arm the next Present .-&gt; UPDATE
+    ADVANCE --&gt; SIGNAL
+    HISTORY -. filtered history .-&gt; SIGNAL
+    SIGNAL -- no --&gt; PREDICT
+    SIGNAL -- yes --&gt; SCAN --&gt; POLARITY --&gt; ACCEPT
+    ACCEPT -- yes --&gt; SNAP --&gt; PRESULT --&gt; SNAPSHOT
+    ACCEPT -- no --&gt; PREDICT --&gt; PRESULT
+
+    subgraph handoff[&quot;Analyzer / data-bus handoff&quot;]
+        LABEL[&quot;Out-of-band AnalysisResults metadata&lt;br/&gt;optional frequency label&quot;]
+        DIRECT[&quot;Same Option&amp;lt;PitchSyncSnapshot&amp;gt;&lt;br/&gt;passed to oscilloscope&quot;]
+    end
+
+    PRESULT --&gt; LABEL
+    SNAPSHOT --&gt; DIRECT
+    CACHED --&gt; LABEL
+    CACHED --&gt; DIRECT
+
+    subgraph osc[&quot;OscilloscopeAnalyzer::process&quot;]
+        OMS[&quot;Same full window L/R →&lt;br/&gt;unfiltered weighted Mid/Side&quot;]
+        VALID{&quot;PitchSyncSnapshot present&lt;br/&gt;and period usable?&quot;}
+        ANCHOR[&quot;T = sample rate / PLL frequency&lt;br/&gt;window-end phase → declared&lt;br/&gt;sub-sample crossing position&quot;]
+        CROP[&quot;P5A baseline crop → guarded&lt;br/&gt;raw-Mid Template crop;&lt;br/&gt;then round bounds to integer samples&quot;]
+        FULL[&quot;Use full rolling window&quot;]
+        RESAMPLE[&quot;Linear resample&lt;br/&gt;2048 points per channel&quot;]
+        TUKEY[&quot;Tukey edge taper&quot;]
+        EMA[&quot;Frame-to-frame EMA&quot;]
+        WAVE[&quot;Borrowed interleaved&lt;br/&gt;Mid/Side waveform&quot;]
+    end
+
+    W --&gt; OMS --&gt; VALID
+    DIRECT --&gt; VALID
+    VALID -- yes --&gt; ANCHOR --&gt; CROP --&gt; RESAMPLE
+    VALID -- no --&gt; FULL --&gt; RESAMPLE
+    RESAMPLE --&gt; TUKEY --&gt; EMA --&gt; WAVE
+
+    subgraph diagnostics[&quot;Opt-in observation only&quot;]
+        EVENTS[&quot;Typed branch facts&lt;br/&gt;F0 evidence / PLL hold, absence, mode+wrap&lt;br/&gt;polarity snap / osc route&quot;]
+        TIMES[&quot;Pitch and oscilloscope&lt;br/&gt;dispatch elapsed ns&quot;]
+        SIDECAR[&quot;observations.json&lt;br/&gt;writer v5; reader v1/v3/v4/v5&lt;br/&gt;exact capture binding&quot;]
+        ATTR[&quot;Attributed replay API only&lt;br/&gt;fixed 12-candidate scorer trace&lt;br/&gt;not serialized&quot;]
+        EVENTS --&gt; SIDECAR
+        TIMES --&gt; SIDECAR
+    end
+
+    EVIDENCE -.-&gt; EVENTS
+    SCORE -.-&gt; ATTR
+    HOLD -.-&gt; EVENTS
+    ABSENCE -.-&gt; EVENTS
+    MODE -.-&gt; EVENTS
+    ADVANCE -.-&gt; EVENTS
+    SNAP -.-&gt; EVENTS
+    PREDICT -.-&gt; EVENTS
+    CACHED -.-&gt; EVENTS
+    CROP -.-&gt; EVENTS
+    FULL -.-&gt; EVENTS
+
+    DOMAIN[&quot;Signal-domain boundary&lt;br/&gt;phase is observed on filtered Mid;&lt;br/&gt;display is extracted from unfiltered Mid/Side&quot;]
+    HISTORY -.-&gt; DOMAIN
+    DOMAIN -.-&gt; OMS
+
+    classDef boundary fill:#fff3cd,stroke:#9a6700,color:#222;
+    class DOMAIN boundary;</code></pre>
+<p>P6A wraps the legacy result in a same-cycle <code>PitchSyncSnapshot</code> before the oscilloscope handoff. It identifies the detector-local source end, current or missing F0 measurement, PLL phase owner, and explicitly unverified raw-display anchor/cycle-lock state. The oscilloscope always consumes the legacy displayed frequency/phase for P5A geometry; at cold startup or a detector source-cursor reset, it also requires two compatible <code>Current</code> measurements before enabling the P5B raw-Mid <code>Template</code> correction. That gate leaves the P5A crop, display scale, and <code>Unverified</code> lock claim intact. The P5A anchor-to-render adapter remains geometry-only: it carries the unrounded window-relative crossing and period into a source crop before the existing rounding boundary without modifying the pitch phase. The current P5B route may replace that crop with a guarded raw-Mid <code>Template</code> interval. It only does so when the baseline and replacement are complete/coherent and the replacement is template-aligned within 0.125 cycles and independently positive-first; otherwise it retains the P5A <code>Latest</code> or <code>Previous</code> interval. F0, PLL state, the pitch polarity scorer, Side, and the raw candidate fit remain separate. The replay shadow runs the chosen crop through the production linear resampling, Tukey, and EMA formula and requires an exact final-buffer hash match. This proves runtime/model equivalence, not that the selected phase is musically or temporally correct.</p>
+<p><code>FundamentalScorer</code> remains the F0 selector. A selected spectral value at or below 60 Hz with confidence at or below 0.55 has one bounded corroboration route: two consecutive filtered-Mid rises must each pass the existing following-positive-half gate, and their interpolated period may replace the spectral frequency only when it differs by at least 100 cents. The spectral confidence is retained. This uses the existing history and scalar locals only; it does not run for rejected evidence, change PLL or crossing policy, allocate, or transfer filtered-Mid evidence into the raw-display domain. Attributed replay marks this intentional replacement separately from the scorer winner.</p>
+<p>For the raw-Mid P5B template candidate, a negative nearest-rising phase shift also permits one equivalent next-rising attempt one period forward. The attempt is accepted only if it passes the unchanged in-window, distinct-crop, coherence, residual, and canonical-positive-first gates. This avoids rejecting an otherwise valid canonical cycle solely because the mathematically nearest rising zero lies before the rolling-window boundary.</p>
+<h3 id="ref-analyzer-boundary-diagnostics">Analyzer-boundary diagnostics</h3>
+<p>The app has an optional, diagnostics-only capture at every production Analyzer call, including hidden keepalive cycles. Visibility restore requests an immediate repaint but does not run a separate catch-up burst. Capture is disabled unless <code>PEAKTRACE_PITCH_CAPTURE_DIR</code> is set and does not alter pitch, PLL, phase, or oscilloscope decisions. A separate attributed replay API exposes the kept scorer&#39;s already-computed candidate evidence in a fixed-size value for offline analysis. It does not change the ordinary observed API or observation sidecar and is not used by the live capture writer.</p>
+<p>An enabled capture records:</p>
+<ul><li>the first available contiguous interleaved-stereo Analyzer window once, then each exact delta;</li><li>the first accepted boundary&#39;s provider <code>stream_epoch</code>, which fixes the capture to one PCM timeline;</li><li>callback order, cadence, window hashes, exact delta offsets/lengths/samples, and a local end-exclusive frame count since capture start;</li><li>the effective <code>AudioConfig</code>, enabled features, backend, optional build ID and external expected-F0 annotation;</li><li>delivered pitch bits plus oscilloscope length/hash after each Analyzer call;</li><li>one fixed-size typed observation per completed callback: F0 present/missing reason, ingested delta-frame count, PLL measurement update or missing-evidence hold / signal-absence credit, phase advance/wrap, polarity attempt/snap outcome, and oscilloscope extraction/fallback outcome;</li><li>separate coarse elapsed times around pitch dispatch and oscilloscope dispatch.</li></ul>
+<p>The recorder reserves its bounded PCM and metadata storage before processing (64 MiB and 600 callbacks by default). Its boundary methods copy the delta and hash the full Analyzer window and delivered oscilloscope output; they do not grow capacity or write files. A later boundary from a different epoch stops before copying that boundary with <code>PitchCaptureStopReason::StreamDiscontinuity</code>, so replay never joins unrelated PCM timelines. When capture stops—at a bound, configuration change, stream discontinuity, or invalid boundary—the app creates a writer thread from the UI update, and that worker writes <code>manifest.json</code> and <code>samples.f32le</code>. Thread creation and worker contention are enabled-capture costs, and an incomplete capture is written synchronously during shutdown. The diagnostics knobs are environment only—never app settings or DSP scoring parameters:</p>
+<pre><code>PEAKTRACE_PITCH_CAPTURE_DIR           required activation/output directory
+PEAKTRACE_PITCH_CAPTURE_MAX_CALLBACKS default 600
+PEAKTRACE_PITCH_CAPTURE_MAX_BYTES     default 67108864
+PEAKTRACE_PITCH_CAPTURE_EXPECTED_F0_HZ optional external annotation
+PEAKTRACE_PITCH_CAPTURE_BUILD_ID      optional source/patch identity</code></pre>
+<p>Capture-disabled processing continues through <code>Analyzer::process_into</code> and performs no diagnostics clock reads, event storage, or file work. Only a boundary accepted by the recorder uses <code>Analyzer::process_into_observed</code>; this calls the same DSP implementation and copies decisions already made into a passive observation. The standard and observed paths are required to produce bit-identical pitch and oscilloscope output.</p>
+<p>The PCM plus <code>manifest.json</code> writer uses capture schema v3. A non-empty v2/v3 capture must store <code>session.stream_epoch</code>; the loader rejects a recorded v2/v3 capture without it. The loader retains schema-v1/v2 replay compatibility: v1 has no recorded epoch, and v1/v2 retain their historical zero-padded window reconstruction to preserve window hashes. Legacy captures cannot be re-emitted by the current schema-v3 writer. Typed rows are stored in the separately versioned, optional <code>observations.json</code>, bound to the exact manifest bytes, PCM float bits, and frame count. The current writer emits observation-sidecar schema v5. That sidecar reader accepts legacy v1, prior v3/v4, and current v5, and explicitly rejects the incompatible experimental sidecar v2. Schema v4 adds the oscilloscope <code>Template</code> route; v5 adds the one-cycle <code>AcquiringPhaseLock</code> route. Its row count is capped at 10,000 and its encoded size at 32 MiB. Base <code>PitchCapture::load</code> deliberately ignores this file; callers must explicitly request optional or required observation loading. PCM and manifest are flushed first, so a missing, corrupt, or unwritable sidecar cannot prevent that base capture from loading and replaying.</p>
+<p>Offline replay restores the captured initial contiguous window, then appends each exact delta and drops the oldest values only when the result exceeds that frame&#39;s recorded window length; it verifies every stored window hash before calling a fresh <code>Analyzer</code>. Its presentation oracle uses only the delivered Mid waveform: a Tukey-aware one-cycle fit reports signed phase, explained energy, and a continuous polarity margin. Only coherent one-cycle snapshots enter phase/polarity aggregates; multi-cycle buffers with no one-cycle component are invalid evidence, while mathematically valid noise or transient-like buffers are reported separately as low coherence. Signed half sums integrate the delivered tapered halves, while half means estimate directional bias after undoing the known taper where stable, so they remain separate evidence. Side contributes an energy statistic only and cannot affect the phase/polarity verdict.</p>
+<p>Exact v3 and v4 replay compare every deterministic observation field. Legacy v1 replay compares a projection that normalizes the PLL frequency action because v1 cannot express the later missing-evidence versus signal-absence distinction. In all exact cases, replay requires production pitch bits and oscilloscope length/hash to match the capture; the projection applies only to the legacy diagnostic row.</p>
+<p>Capture manifest schema v2 is a fixed-config, single-stream-epoch session. A configuration or epoch change stops the recorder before the changed callback and marks the capture truncated (<code>ConfigChanged</code> or <code>StreamDiscontinuity</code>); start a new capture rather than silently replaying mixed settings or PCM timelines.</p>
+<p>This output-only oracle classifies one snapshot; coherence does not prove temporal lock. It also cannot prove the real F0, physical source anchor, untapered seam, or current-hop correctness behind EMA. The typed sidecar exposes which existing branch ran, but it is not an independent truth label and cannot establish that the selected F0 or crossing was correct. Its two elapsed fields measure pitch and oscilloscope dispatch separately; replay also reports the whole Analyzer call. Neither includes capture hashing/copying, writer startup, or rendering. Generated signals test codec/replay/oracle and exact-equivalence mechanics only; real captures and live observation remain the product and enabled-overhead gate.</p>
+<h3 id="ref-stage-behavior-and-ownership">Stage behavior and ownership</h3>
+<ol><li><strong>Chronological ingest:</strong> Pitch starts with empty state and converts each complete frame of the authoritative delta to Mid. Stateful 10 Hz high-pass and 500 Hz low-pass filters see each frame exactly once. A local <code>u64</code> end-exclusive source cursor advances by the full delta length without clamping to retained history.</li><li><strong>Bounded histories:</strong> Filtered Mid retains at most <code>AudioConfig::pitch_window_size</code> original-rate frames. Optional decimation feeds a fixed 4096-sample FFT history. Both histories evict in batches; no per-sample full-vector rotation or hot-path capacity growth remains.</li><li><strong>F0 evidence:</strong> Spectral reassignment returns up to 12 peaks in the configured 20–500 Hz range. <code>FundamentalScorer</code> generates <code>peak / m</code> candidates, but the default <code>max_subharmonic</code> is <code>1</code>, so the default path evaluates direct peaks only. It uses the raw inverse-harmonic magnitude sum, rejects a candidate when its first harmonic is below 30% of its second, subtracts a linear-Hz continuity penalty relative to PLL frequency, and returns one measurement. The opt-in attributed replay path also derives a fixed set of at most 24 direct-peak and distinct-H2+H3 hypotheses. Each entry records origin, contributing peak/harmonic masks, normalized support sum and mean, and fit error. It declares no winner and never feeds the production scorer or PLL.</li><li><strong>Typed evidence, PLL frequency, and elapsed phase:</strong> <code>Present(F0)</code> is always authoritative and commits a measurement, even if the retained-history signal gate is false. Warm-up is missing evidence. No reassigned peaks and rejected fundamentals are missing evidence while retained filtered history still has signal; they become signal absence only when that retained history has no signal. Missing evidence holds frequency and resets the current absence-frame counter without consuming an already armed re-lock. Signal absence holds frequency and credits source frames, limited per callback to <code>min(delta_frames, retained_history_frames)</code> because an oversized delta can prove absence only in its retained tail. Phase then advances by the full actual delta frame count in every case.</li><li><strong>Crossing and polarity:</strong> When retained filtered history has signal, pitch searches roughly the last two PLL periods. It first maps the previously accepted absolute source frame into the current history, then scans newest to oldest for a rising crossing. Only the approximately positive half-cycle after the crossing is validated; a complete positive/negative cycle is not proved.</li><li><strong>Phase mutation:</strong> An accepted crossing sets PLL phase directly and sets <code>cycle_start = true</code>. <code>cycle_start</code> can therefore mean either natural PLL wrap or an applied crossing snap.</li><li><strong>Handoff:</strong> Every non-empty delta produces <code>Some(PitchResult)</code>, including FFT warm-up and missing measurements. Empty delta returns the cached result, when available, without running measurement/PLL/polarity and with <code>cycle_start</code> cleared. <code>PitchSyncSnapshot</code> carries that result to the oscilloscope together with detector-local source end, current/missing measurement state, PLL phase ownership, and explicit <code>Unverified</code> raw-display/cycle-lock states; it still exports no verified absolute raw-display anchor or committed cycle.</li><li><strong>Rendering:</strong> Analyzer stores the optional PLL frequency in the same-cycle out-of-band <code>AnalysisResults</code> metadata and passes the same full <code>PitchSyncSnapshot</code> directly to the oscilloscope. The oscilloscope reconstructs a crossing relative to its current raw window, rounds extraction indices to integer samples, resamples Mid and Side, applies a Tukey taper, then blends with the previous output using EMA.</li></ol>
+<p>Pitch state is rebuilt as a new local epoch when sample rate or <code>pitch_window_size</code> changes; unrelated <code>AudioConfig</code> changes preserve it. A provider <code>StreamPosition.epoch</code> transition reconstructs Pitch and the other stateful synchronous analyzers before processing the new chronology. Pitch has no feature gate or re-enable transition: it ingests all chronological deltas.</p>
+<h3 id="ref-important-inference-boundaries">Important inference boundaries</h3>
+<ul><li><strong>Two coordinate layers:</strong> pitch owns correct delta chronology and a detector-local frame cursor. <code>PitchSyncSnapshot</code> carries that end-exclusive cursor, while the data bus exports provider lane source head/epoch. Neither proves an absolute raw-display crossing or committed-cycle validity.</li><li><strong>Two signal domains:</strong> the crossing is measured on filtered Mid; the rendered cycle is unfiltered weighted Mid/Side. No filter-delay or signal-domain mapping crosses the module boundary.</li><li><strong>Explicitly unverified lock:</strong> <code>Some(PitchSyncSnapshot)</code> makes the raw-display anchor and display-cycle lock <code>Unverified</code>. The oscilloscope keeps P5A extraction during cold acquisition and only enables P5B <code>Template</code> after two compatible current measurements; this is an admission gate, not a raw-cycle lock or a phase correction.</li><li><strong>Static Pitch transfer policy:</strong> the policy is selected once when <code>PitchDetector</code> is constructed. A zero <code>pll_silence_threshold</code> uses the pre-existing fixed re-lock alpha; the app defaults to <code>pll_relock_factor = 1.0</code>, so every valid measurement is transferred directly and bit-equivalently to the kept path. A positive threshold uses the configured normal/re-lock factors. This is an explicit compatibility policy, not a smoothing-tuning change.</li><li><strong>Causal re-lock:</strong> a zero threshold means no grace period, but a positive source-frame absence credit is still required to arm re-lock. A valid measurement reports re-lock only after such evidence; initialization remains initialization, and an active missing estimate cannot arm re-lock.</li><li><strong>Internal crossing identity:</strong> sticky crossing reuse now follows the same local absolute audio frame while it remains in retained history. That identity is not yet part of <code>PitchResult</code>.</li><li><strong>Callback cadence remains policy cadence:</strong> filtering, decimation, histories, and cursor are partition-invariant. F0/PLL/polarity decisions still run once per non-empty Analyzer callback; no fixed-hop controller is implied.</li><li><strong>Partial polarity evidence:</strong> the positive half-cycle check does not validate the negative lobe, following boundary, period consistency, or waveform asymmetry.</li><li><strong>Rendered precision:</strong> detector crossing interpolation is fractional, but the consumer rounds crop bounds to integer indices. Rendered alignment is not sub-sample exact.</li><li><strong>Broadband limitation:</strong> Side is not part of oscilloscope Pitch tracking, and unrelated non-harmonic content cannot be stationary at the bass period even when the bass anchor is correct. The separate Low-End analyzer may report a Side-dominant frequency, but never routes it into this phase owner.</li><li><strong>Reset/relock attribution:</strong> the production <code>PitchResult</code> still conflates natural wrap and crossing snap and has no lock-validity state. Opt-in diagnostics distinguish F0 missing reason, missing-evidence hold, credited signal absence, PLL initialize/normal/relock update, legacy wrap, polarity snap, and consumer fallback, but these events do not feed back into DSP.</li><li><strong>Candidate evidence is not selection:</strong> the attributed replay candidate set exposes per-frame alternatives and ambiguity only. It does not claim the kept frequency is ground truth and does not implement the future P4 replacement/continuity owner.</li></ul>
+<h3 id="ref-complexity-allocations-and-constraints">Complexity, allocations, and constraints</h3>
+<ul><li>Pitch filtering is <code>O(D)</code> for <code>D</code> newly arrived frames; empty delta is <code>O(1)</code> and performs no pitch DSP.</li><li>Original-rate history eviction is one bounded <code>O(H)</code> copy. Decimated history shifts at most once per fixed ingest chunk, replacing the former per-sample <code>O(D * Nfft)</code> rotation.</li><li>After the 4096-sample warm-up, spectral reassignment and FFT run once per callback containing at least one complete stereo frame. Magnitude, local- maximum, and reassigned-peak storage is allocated at construction and reused; the production scorer uses a fixed inline candidate array.</li><li>The opt-in candidate extractor is bounded by <code>O(12² + 24 × 12 × 8)</code>, uses fixed arrays, and adds no allocation, lock, clock read, serialization, or live writer call. Normal production does not invoke it.</li><li>Typed evidence mapping and absence accounting are <code>O(1)</code> and reuse the existing retained-history signal scan. They add no scan, allocation, lock, or clock read to normal DSP processing.</li><li>Crossing candidates are drawn from approximately two current PLL periods within the filtered window. Each rejected candidate can add a half-period polarity-window scan.</li><li>Oscilloscope Mid/Side scratch and its two output-sized resample buffers are reused, so the production resample path does not allocate per display frame.</li><li>The path is single-threaded at analyzer dispatch and does not take an explicit lock in these modules.</li><li>Pitch histories, FFT/peak scratch, and fixed 512-frame ingest scratch are allocated at construction and do not grow in the production hot path. The public owned peak API and a non-default scorer configured above the production 12-candidate bound retain heap-backed compatibility paths. Diagnostics pre-reserve one fixed observation row per bounded capture callback. Normal processing does not allocate or read a clock for observations; sidecar serialization and its temporary owned copy occur only on the writer thread after capture.</li></ul>
+<h3 id="ref-modular-components">Modular Components</h3>
+<h4 id="ref-pll-dspsrcutilspllrssrcutilspllrs">PLL (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/pll.rs">`dsp/src/utils/pll.rs`</a>)</h4>
+<ul><li><strong><code>Pll::new(initial_freq, smooth_factor, relock_factor, absence_threshold_frames)</code></strong>: Create a PLL whose absence threshold is measured in source frames</li><li><strong><code>Pll::update_freq(measured_freq)</code></strong>: Use the general configured smoothing/re-lock policy</li><li><strong>Pitch integration</strong>: <code>PitchDetector</code> uses crate-private <code>commit_pitch_frequency</code> with a transfer policy fixed at construction</li><li><strong><code>Pll::advance_phase(sample_count, sample_rate)</code></strong>: Advance the full delta in f64 and report whether the final modulo phase is below its old phase. This compatibility flag is not an elapsed-cycle counter and can be false after multiple complete cycles.</li><li><strong><code>Pll::record_absence(elapsed_frames)</code></strong>: Credit caller-classified signal-absence source frames; <code>record_silence()</code> remains a one-frame compatibility wrapper</li><li><strong><code>Pll::set_phase(phase)</code></strong>: Overwrite phase after an accepted filtered-Mid crossing</li><li><strong>Tests</strong>: 15 tests covering initialization, configured/fixed transfer, causal re-lock, source-frame accounting, saturation, phase, and clamping</li></ul>
+<h4 id="ref-fundamentalscorer-dspsrcutilsfundamental_scorerrssrcutilsfundamental_scorerrs">FundamentalScorer (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/fundamental_scorer.rs">`dsp/src/utils/fundamental_scorer.rs`</a>)</h4>
+<ul><li><strong><code>FundamentalScorer::score_fundamental(peaks, spectrum, ...)</code></strong>: Score and select best F0</li><li><strong><code>harmonic_score(f0, spectrum, bin_resolution)</code></strong>: Weighted harmonic magnitude sum</li><li><strong>H1/H2 gate</strong>: Reject a candidate when its fundamental-bin magnitude is less than 30% of its second-harmonic-bin magnitude</li><li><strong>Default candidate scope</strong>: <code>max_subharmonic = 1</code>, so only direct-peak candidates are generated</li><li><strong>Attributed replay</strong>: A crate-private call shares the exact production scoring implementation and copies candidate frequency, the exact H1/H2 rejection branch, raw score, continuity penalty, final score, threshold result, and winner into a fixed 12-candidate trace. The trace value is passive, allocation-free, and not persisted.</li><li><strong>Tests</strong>: 12 tests covering empty inputs, single peaks, averaging, H1/H2 rejection branches, terminal outcomes, continuity ranking, result-bit identity, the production candidate bound, and bounded attribution</li></ul>
+<h4 id="ref-harmoniccandidateextractor-dspsrcutilsharmonic_candidatesrssrcutilsharmonic_candidatesrs">HarmonicCandidateExtractor (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/harmonic_candidates.rs">`dsp/src/utils/harmonic_candidates.rs`</a>)</h4>
+<ul><li><strong>Scope</strong>: Hidden attributed replay only; production F0 remains <code>FundamentalScorer</code></li><li><strong>Contract</strong>: Up to 12 reassigned peaks produce at most 24 recorded direct-H1 and explicit distinct-H2+H3 candidates, deduplicated with cents tolerances</li><li><strong>Evidence</strong>: Frequency, origin flags, distinct peak/harmonic masks, H1/H2/H3 indices, gain-invariant normalized support sum and mean, and mean cents error</li><li><strong>Ownership</strong>: No threshold, winner, previous F0, continuity, PLL, phase, polarity, or renderer input</li><li><strong>Tests</strong>: 6 tests covering anti-halving, missing-F0 mechanics, origin merging, gain invariance, distinct masks, and fixed-capacity reporting</li></ul>
+<h4 id="ref-polarityscorer-dspsrcutilspolarity_scorerrssrcutilspolarity_scorerrs">PolarityScorer (<a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/polarity_scorer.rs">`dsp/src/utils/polarity_scorer.rs`</a>)</h4>
+<ul><li><strong><code>PolarityScorer::evaluate_half_cycle(win, min_linear)</code></strong>: Score sustained positive polarity in <code>win</code> (samples <strong>after</strong> a candidate rising crossing).</li><li><strong>Pitch integration</strong>: <code>pitch.rs</code> passes a window of length ≈ <strong>period/2</strong> (half-cycle, at least 2 samples), requires <code>win.len() &gt;= ceil(0.875 * look)</code>, and maps <code>last_polarity_cross_frame</code> into retained history before reverse-scan fallback.</li><li>Thresholds (<code>pos_ratio_min</code>, <code>mean_pos_factor</code>, <code>peak_factor</code>, <code>eps_scale</code> in <code>PolarityScorerConfig</code>) are scaled from the window’s absolute mean, so the gate behaves across levels.</li><li>One window pass accumulates signed sum, absolute sum, and signed peak in sample order. A second pass counts samples strictly above the resulting epsilon. Both passes use the borrowed window and allocate no storage.</li><li><strong>Diagnostics</strong>: <code>PITCH_POLARITY</code> debug logs report source (<code>sticky</code> vs <code>scan</code>), index, <code>win/ look</code>, metrics (<code>pos_ratio</code>, <code>mean</code>, <code>eps</code>, <code>peak</code>), and first reject reason (<code>short_window</code>, <code>pos_ratio</code>, <code>mean</code>, <code>peak</code>, etc.).</li><li>Rejects spurious crossings from wavefolding/distortion on hot bass signals.</li><li><strong>Tests</strong>: 9 comprehensive tests (clean/noisy windows, edge cases, thresholds)</li></ul></div></details>
+<details class="source-section" id="ref-31-low-end-coherence"><summary>3.1 Low-End Coherence</summary><div class="source-body"><p>Low-End Coherence is a user-toggleable stereo analysis lane implemented in <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/modules/low_end_coherence.rs">`dsp/src/modules/low_end_coherence.rs`</a>. It does not reuse <code>PitchDetector</code> as a stateful four-channel object. Instead, the allocation-free <a href="https://github.com/vladneyo/peaktrace/blob/master/dsp/src/utils/stereo_matrix.rs">`StereoMatrix`</a> frame view owns the canonical equations, and the module owns a separate stereo evidence bank:</p>
+<p>For the complete step-by-step processing path, equations, validity routing, reset matrix, and worked signal examples, see the <a href="low-end-coherence.html">`Low-End Coherence Development Learning Guide`</a>.</p>
+<pre><code>L/R chronological delta
+  ├─ shared PitchBandFilter HP→LP topology on L and R
+  │    ├─ reassignment frame for L: Xh_L, Xd_L
+  │    ├─ reassignment frame for R: Xh_R, Xd_R
+  │    ├─ derive Xh/Xd Mid and Side exactly by sum/difference
+  │    ├─ fused magnitude ranking → frequency-only LowEndFundamentalSnapshot
+  │    └─ Hann over 2–4 whole F0 cycles → root support and harmonic share
+  └─ matched 200 Hz low-pass on L and R
+       ├─ 300 ms EMA correlation → mono compatibility
+       └─ exact-frequency projections → harmonic cancellation risk</code></pre>
+<h3 id="ref-frequency-evidence-and-provenance">Frequency evidence and provenance</h3>
+<p>The two matched L/R FFT paths are sufficient because linear filtering, windowing, and FFT all commute with the Mid/Side matrix:</p>
+<pre><code>Xh_M = (Xh_L + Xh_R) / 2      Xd_M = (Xd_L + Xd_R) / 2
+Xh_S = (Xh_L - Xh_R) / 2      Xd_S = (Xd_L - Xd_R) / 2</code></pre>
+<p><code>PitchBandFilter</code> is the single coefficient/order owner for the Mid Pitch path and both Low-End channel paths. Each channel has independent state, but a later Pitch-band topology change cannot silently diverge between the services.</p>
+<p>Candidate ranking uses the private weighted detection view <code>sqrt(|Xh_M|² + 0.5 |Xh_S|²)</code>. That is deliberately Mid-primary and is not a claim of literal stereo energy. Local maxima may be ranked on this magnitude-only array, but their reassigned Hz is always computed from the winning genuine Mid or Side <code>(Xh, Xd)</code> pair. Mid wins equal-power provenance; Side is selected when its half-weighted power exceeds Mid power. The reused <code>FundamentalScorer</code> has a Low-End-owned previous-frequency anchor and cannot read the oscilloscope PLL.</p>
+<p><code>LowEndFundamentalSnapshot</code> reports optional Hz, confidence, <code>Current | Warmup | Missing</code>, <code>Mid | Side</code> provenance, detector-local end-exclusive source frame, and provider epoch. It is frequency-only: it owns no phase accumulator, crossing, polarity, raw-display anchor, or crop authority.</p>
+<h3 id="ref-metrics-and-validity">Metrics and validity</h3>
+<p><code>LowEndCoherenceSnapshot</code> carries each scalar as <code>LowEndMetric { value, validity }</code>. Harmonic Share includes the highest admitted harmonic and five fixed positions for contributions from H2 through H6. A finite zero with <code>Current</code> validity is a measurement. When F0 goes missing, the renderer shows the unavailable Harmonic Share as a dimmed zero with five empty slots and can keep the previous cancellation value dimmed for one second.</p>
+<ul><li><strong>Mono compatibility</strong> maps <code>r</code> to <code>100 × (r + 1) / 2</code>. The 300 ms EMA of low-passed <code>L²</code>, <code>R²</code>, and <code>LR</code> supplies <code>r = LR / sqrt(L²R²)</code>, clamped to <code>[-1, 1]</code>.</li><li><strong>Cancellation risk</strong> uses two F0 cycles of the comparison history. For each usable harmonic through 200 Hz, it computes <code>2 A_L A_R (1-cos Δφ) / (A_L+A_R)²</code> and averages with <code>A_L A_R</code> weights. A 1.0-versus-0.5 anti-phase pair yields <code>8/9</code>.</li><li><strong>Harmonic Share</strong> is <code>100 × PH / (P_1 + PH)</code>, where <code>PH</code> sums H2 through Hk. The analyzer applies a Hann to up to four whole cycles of the evidence history. It divides each admitted <code>|M_h|² + 0.5|S_h|²</code> by the evidence filters&#39; power gain. Harmonic centers through H6, at or below 450 Hz and below Nyquist, contribute to the share. Each bar gets <code>100 × P_h / (P_1 + PH)</code> percentage points. The analyzer publishes zero for excluded harmonics. Natural overtones and coincident notes both contribute.</li></ul>
+<p>Projection metrics require a current Low-End F0 and enough retained samples for two cycles. Harmonic Share reports <code>NoHarmonicsInBand</code> if H2 is excluded and <code>InsufficientHistory</code> if the evidence history cannot fit two cycles. It reports <code>WeakFundamental</code> when F0 carries less than 5% of the total filtered Mid-primary power in that same window. Correlation needs 64 low-band frames and usable energy in both channels.</p>
+<h3 id="ref-lifecycle-allocation-and-cost">Lifecycle, allocation, and cost</h3>
+<p><code>Analyzer</code> stores this analyzer as <code>Option&lt;LowEndCoherenceAnalyzer&gt;</code>. The value is absent when the module is disabled, so disabled processing performs no L/R filtering, history write, FFT, projection, or Low-End publish. Enabling creates empty state; disabling drops it; sample-rate, pitch-window, and provider-epoch transitions reconstruct it. Empty deltas hold its last snapshot without advancing source coordinates or state.</p>
+<p>All histories, complex spectra, magnitude arrays, peak lists, and FFT scratch are sized at construction and retain their addresses/capacities in steady-state tests. For <code>D</code> new frames and FFT length <code>F</code>, ingest is <code>O(D)</code>, each post-warm-up publish runs four <code>O(F log F)</code> FFT executions (window and derivative for L and R). Cancellation projects each comparison channel at up to six exact frequencies. Harmonic Share reads the existing evidence tail once, updates fixed-stack Mid/Side Goertzel states at up to six frequencies, and accumulates window energy for the root gate. It derives the five contributions from those powers after projection. Both projection costs scale linearly with their window lengths. Production uses <code>PitchConfig::default()</code> with decimation disabled; the Low-End bank currently operates at source rate and does not expose non-default Pitch configuration as a runtime contract. Native performance artifacts can separate <code>dsp.pitch.service_total</code> from <code>dsp.low_end_coherence.process_total</code>; Pitch is also exposed as <code>FrameReport::pitch_service_process_ns</code>, while the Low-End cost belongs to its ordinary feature-lane report.</p></div></details>
+<details class="source-section" id="ref-4-oscilloscope-visualization"><summary>4. Oscilloscope Visualization</summary><div class="source-body"><h3 id="ref-data-flow">Data Flow</h3>
+<ul><li><strong>Input</strong>: Full interleaved-stereo rolling window plus <code>Option&lt;PitchSyncSnapshot&gt;</code>.</li><li><strong>Process</strong>:</li><li><strong>Stereo Matrix</strong>: Convert raw L/R to weighted Mid/Side.</li><li><strong>Scalar sync reconstruction</strong>: If pitch is present, derive period from PLL frequency and reconstruct the latest phase-zero position from phase at the window end.</li><li><strong>Integer cycle extraction</strong>: With normalized phase, the current formula&#39;s “latest” branch cannot be reached; choose the previous completed period when it fits, otherwise use a bounded buffer-start slice. Without pitch, use the full rolling window.</li><li><strong>Resampling</strong>: Linearly resample each channel to 2048 points.</li><li><strong>Windowing and smoothing</strong>: Apply the Tukey edge taper and frame-to-frame EMA.</li><li><strong>Output</strong>: borrowed interleaved Mid/Side display slice.</li></ul>
+<h3 id="ref-technical-details">Technical Details</h3>
+<ul><li><strong>Implementation</strong>: <code>dsp/src/modules/oscilloscope.rs</code>.</li><li><strong>State:</strong> the oscilloscope owns the previous smoothed display buffer plus reusable Mid/Side conversion and resample scratch. It also owns a fixed two-measurement cold-acquisition gate for P5B <code>Template</code> admission; this is not a verified pitch-lock or hold state.</li><li><strong>Precision:</strong> fractional phase is used to compute the ideal crop, but crop bounds are rounded to integer samples before resampling.</li><li><strong>Fallback visibility:</strong> the output API contains no synchronization-mode or fallback metadata; the consumer cannot distinguish a valid cycle, a bounded buffer-start slice, and a full-window fallback from the waveform alone.</li><li><strong>Allocation:</strong> production calls <code>Interpolator::resample_linear_into</code> with two construction-time output buffers; the owned <code>resample_linear</code> API remains available for compatibility callers.</li></ul></div></details>
+<details class="source-section" id="ref-5-fft-spectrum-analysis"><summary>5. FFT Spectrum Analysis</summary><div class="source-body"><h3 id="ref-data-flow-1">Data Flow</h3>
+<ul><li><strong>Input</strong>: <code>Vec&lt;f32&gt;</code> (Real samples), typically 2048 or 4096 size.</li><li><strong>Process</strong>:</li><li> <strong>Mid/Side Separation</strong>: Input is split into Mid (L+R) and Side (L-R) channels.</li><li> <strong>Windowing</strong>: Hann Window applied to reduce spectral leakage [5].</li><li> <strong>FFT</strong>: Real-to-Complex Fast Fourier Transform [3].</li><li> <strong>Magnitude</strong>: Calculation of complex norm.</li><li> <strong>Smoothing</strong>: EMA smoothing over time [8].</li><li><strong>Output</strong>: <code>(Vec&lt;f32&gt;, Vec&lt;f32&gt;)</code> (Mid and Side frequency bin magnitudes in dB).</li></ul>
+<h3 id="ref-technical-details-1">Technical Details</h3>
+<ul><li>  <strong>Backend</strong>: Uses <code>realfft</code> [3] for optimized Real-to-Complex performance.</li><li>  <strong>Magnitude</strong>: $|z| = \sqrt{re^2 + im^2}$, where $re$ is the real component and $im$ is the imaginary component.</li><li>  <strong>Decibels</strong>: $dB = 20 \cdot \log_{10}(|z|)$.</li><li>  <strong>Optimization</strong>: Writes directly to pre-allocated buffers to avoid allocation loop.</li><li>  <strong>Failure publication</strong>: A <code>realfft</code> backend failure returns the unchanged cached output as <code>Held(InternalError)</code>. It does not advance bus content generation/source and does not write to stderr from the transform path.</li></ul></div></details>
+<details class="source-section" id="ref-6-loudness-ebu-r128--itu-r-bs1770-4"><summary>6. Loudness (EBU R128 / ITU-R BS.1770-4)</summary><div class="source-body"><p>We implement an EBU R128 / ITU-R BS.1770-4-aligned loudness meter with variable sample-rate support. True peak is a documented cardinal reconstruction estimate; see the linked guide for its model and limits.</p>
+<h3 id="ref-data-flow-2">Data Flow</h3>
+<ul><li><strong>Input</strong>: Raw audio samples (interleaved stereo).</li><li><strong>Process</strong>:</li><li> <strong>K-Weighting</strong>: A pre-filter (High Shelf) and RLB-filter (High Pass) approximate human perceived loudness [2].</li><li> <strong>Mean Square</strong>: Power summation of channels ($L^2 + R^2$).</li><li> <strong>Sliding Window</strong>:</li><li>  <strong>Momentary</strong>: 400ms sliding average.</li><li>  <strong>Short-term</strong>: 3000ms sliding average.</li><li> <strong>Log Transform</strong>: Conversion to LUFS units ($L_K$).</li><li><strong>Output</strong>: <code>LoudnessMetrics</code> (Momentary, Short-term, Sample Peak, True Peak / dBTP, and historical Maximums).</li></ul>
+<h3 id="ref-technical-details-2">Technical Details</h3>
+<ul><li>  <strong>Dynamic Coefficients</strong>: K-Weighting coefficients are generated at runtime using the Bilinear Transform to support any sample rate (e.g., 44.1k, 48k, 96k) while maintaining &lt;0.1dB deviation from the reference [2].</li><li>  <strong>Stereo Compensation</strong>: We effectively handle stereo summing ($+3dB$) and apply the required $-0.691$ dB offset as per [2].</li><li>  <strong>Current peaks and persistent maximums</strong>: <code>sample_peak_dbfs</code> is the raw maximum in the current chronological delta. <code>true_peak_dbfs</code> is the maximum of the selected reconstruction-grid emissions produced by that delta. Their separate session <code>MAX</code> values retain the highest readings and reset after five seconds of continuous digital silence.</li><li>  <strong>Auto-Reset Mechanism</strong>: Historical maximums automatically reset to $-\infty$ after <strong>5 seconds</strong> of consistent silence (signal level below -100 dBFS), ensuring the UI stays relevant to the current playback session.</li><li>  <strong>Infinite peaks</strong>: An infinite value makes the current reading absent and keeps it absent until one second of stereo frames has elapsed on its path. Sample peak counts input frames and true peak counts detector emissions. One countdown per path preserves this behavior. Finite peaks are reduced directly into the current delta maximum without allocating peak history.</li><li>  <strong>True Peak</strong>: <code>TruePeakDetector</code> (<code>dsp/src/utils/true_peak.rs</code>) evaluates one selected cardinal reconstruction grid (<code>X4</code> default, <code>X8</code>, or <code>X16</code>) independently of the K-weighted loudness path. Its 29-tap fixed fractional-delay FIR has an exact source-sample phase delayed by 14 source frames (about 0.29 ms at 48 kHz), so a sample can win only as part of that reconstruction, never through a raw-sample fallback. The hot path is allocation-free and uses no locks, I/O, or runtime coefficient design. All selected phases share one chronological ring walk. X8/X16 group four independent phases per SIMD vector, retaining scalar tap order and rounding; X4 and the final three phases use scalar accumulators. The logical per-frame work remains 174/406/870 coefficient/sample products. Two compile-time packed coefficient banks add 1856 shared read-only bytes, with no new detector fields. CI covers coefficient provenance, EBU Tech 3341 signals 15–19, a 128-frequency × 256-phase passband sweep, upper-band regression, partition invariance, tail draining, the X4/X8/X16 fixed-work budget, captured-recording positive inter-sample peaks, and the typed per-quality performance matrix. See the <a href="true-peak.html">true-peak metering learning guide</a> for filter shape, timing, and verification details.</li></ul></div></details>
+<details class="source-section" id="ref-7-volume-metering"><summary>7. Volume Metering</summary><div class="source-body"><h3 id="ref-data-flow-3">Data Flow</h3>
+<ul><li><strong>Input</strong>: Stereo interleaved samples.</li><li><strong>Process</strong>:</li><li> <strong>Peak Detection</strong>: Scans chunks for absolute maximum amplitude.</li><li> <strong>Smoothing</strong>:</li><li>  <strong>Attack</strong>: Instant ($new &gt; current$).</li><li>  <strong>Release</strong>: EMA smoothing ($current \cdot k + new \cdot (1-k)$) [8].</li><li> <strong>Conversion</strong>: Linear amplitude to dBFS.</li><li><strong>Output</strong>: Stereo dB levels (Left, Right).</li></ul>
+<h3 id="ref-technical-details-3">Technical Details</h3>
+<ul><li>  <strong>Performance</strong>: Extremely lightweight (scalar comparisons), computed every frame.</li><li>  <strong>Floor</strong>: Clamped to -100dB (approx. <code>1e-5</code> linear peak) to avoid $\log(0)$ errors.</li></ul></div></details>
+<details class="source-section" id="ref-8-stereo-field-analysis"><summary>8. Stereo Field Analysis</summary><div class="source-body"><h3 id="ref-data-flow-4">Data Flow</h3>
+<ul><li><strong>Input</strong>: Stereo interleaved samples.</li><li><strong>Process</strong>:</li><li> <strong>Mid/Side Transform</strong>:</li><li>  $Mid = 0.5 \cdot (L + R)$</li><li>  $Side = 0.5 \cdot (L - R)$</li><li> <strong>Decimation</strong>: Samples are decimated to fit a per-block <code>point_budget</code> derived from the density grade (1–10) via <code>density_grade_to_budget()</code>. The actual number of points rendered is dynamically controlled by the <strong>Smoothing Factor</strong> (Persistence), allowing for adjustable trail lengths.</li><li> <strong>Clipping Detection</strong>: Points are marked as clipped if $|L| \ge 1.0$ or $|R| \ge 1.0$.</li><li> <strong>Ring Buffer</strong>: Raw $(L, R)$ samples are stored in a pre-allocated ring buffer (default 8192 points) for historical visualization and persistence control.</li><li><strong>Output</strong>: <code>StereoFieldSnapshot</code> containing raw <code>(L, R, clipped)</code> points and write index.</li></ul>
+<h3 id="ref-technical-details-4">Technical Details</h3>
+<ul><li>  <strong>Zero Allocation</strong>: Uses a pre-allocated buffer; snapshots are exposed as references to the internal state.</li><li>  <strong>Channel Fidelity</strong>: Analyzer stores channels independently (no stereo folding in DSP).</li><li>  <strong>UI Polar Mapping Note</strong>: Polar projection is performed in the app layer. To avoid left/right mirroring during lower-half folding, the current logic uses:</li><li>  $x = -Scale \cdot Side$</li><li>  $y = Mid$</li><li>  If $y &lt; 0$: $(x, y) \leftarrow (-x, -y)$</li><li>  <strong>Regression Coverage</strong>: <code>tests/stereo_channel_distribution.rs</code> uses <code>tests/audio/Sine L channel -12dbfs.wav</code> + metadata to assert right-channel silence across <code>VolumeMeter</code>, <code>StereoFieldAnalyzer</code>, and <code>MultiBandStereoFieldAnalyzer</code>.</li></ul></div></details>
+<details class="source-section" id="ref-9-multi-band-stereo-analysis"><summary>9. Multi-Band Stereo Analysis</summary><div class="source-body"><p>Splits the stereo audio into three frequency bands (Low, Mid, High) and provides independent spatial snapshots for each.</p>
+<h3 id="ref-data-flow-5">Data Flow</h3>
+<ul><li><strong>Input</strong>: Stereo interleaved samples.</li><li><strong>Process</strong>:</li><li> <strong>Filtering</strong>: Parallel 2nd-order Biquad filters (Low-Pass, Band-Pass cascade, High-Pass) at fixed crossovers (Default: 200Hz, 4000Hz).</li><li> <strong>Uniform Peak-Hold Decimation</strong>: Samples are decimated using a peak-hold sliding window to guarantee transients are never skipped. The point budget is allocated evenly in a <strong>1:1:1</strong> ratio across all three bands. This standardizes the temporal span of the generated points, ensuring that the UI lookback window represents the exact same amount of time natively across all frequencies without visual latency skew.</li><li> <strong>Storage</strong>: Three independent ring buffers (Low, Mid, High) track spatial distribution over time.</li><li><strong>Output</strong>: <code>MultiBandStereoFieldSnapshot</code> containing three sets of points.</li></ul>
+<h3 id="ref-technical-details-5">Technical Details</h3>
+<ul><li>  <strong>Stability</strong>: Filters process every sample to maintain correct phase and frequency response, even when output is decimated.</li><li>  <strong>Zero Allocation</strong>: All buffers are pre-allocated at initialization.</li><li>  <strong>Visualization</strong>: Supports overlaid rendering of all three bands on the same plot for comparative spacial analysis.</li><li>  <strong>Clipped Samples (UI)</strong>: In Multiband mode, clipped points use a dedicated saturated clip palette per band (low/mid/high) to preserve band identity under overload.</li></ul></div></details>
+<details class="source-section" id="ref-10-spectrogram-analysis"><summary>10. Spectrogram Analysis</summary><div class="source-body"><p>Worker-backed <strong>three-band</strong> STFT on a rolling grid: <strong>one column per hop</strong>, bands <strong>4096 / 1024 / 512</strong> samples with <strong>common-center alignment</strong> to the same frame end. Bin energy is <strong>reassigned</strong> from phase deltas, <strong>merged</strong> into body/attack layers with tunable weights, deposited with <strong><code>accumulate_gaussian</code></strong>, then <strong>mapped to display units</strong> with temporal hold. For line-level detail, constants, and renderer behavior, see the <a href="spectrogram.html">learning guide</a>.</p>
+<h3 id="ref-data-flow-6">Data Flow</h3>
+<ul><li><strong>Input</strong>: Interleaved stereo audio blocks (<code>&amp;[f32]</code>).</li><li><strong>Process</strong>:</li><li> <strong>Mid Extraction + Incremental Ingest</strong>: Each stereo frame is converted to Mid (<code>(L + R) / 2</code>) and pushed into the spectrogram worker using only newly-arrived sequential samples. In parallel, the raw pre-downmix frame records a clip bit when <code>|L| &gt;= 1.0 || |R| &gt;= 1.0</code>, so a one-channel clip cannot be hidden by downmixing. Both scratch vectors are reserved to the bounded worker queue at construction; an oversized delta retains its newest queue-capacity tail without growing either scratch.</li><li> <strong>Hop Scheduling</strong>: While enough samples are available for the largest window (<code>4096</code>), one aligned frame is processed and <code>read_pos</code> advances by <code>hop_size</code>.</li><li> <strong>Frame Alignment</strong>: All three bands are anchored to the same frame end, so the <code>1024</code> and <code>512</code> views describe the current onset rather than an earlier subsection of the long frame.</li><li> <strong>Band Analysis</strong>: Three FFT bands run in parallel:</li><li>low: <code>4096</code> for stable bass tone/body below roughly <code>250 Hz</code>,</li><li>mid: <code>1024</code> as the bridge band from roughly <code>250-1000 Hz</code>,</li><li>high: <code>512</code> for upper-band precision and for attack overlays, including low-end onset visibility.</li><li> <strong>Windowing + Reassignment</strong>: Each band applies a Hann window, performs an FFT, and estimates instantaneous frequency from the phase delta using one complex cross-product per bin.</li><li> <strong>Soft Peak Weighting</strong>: True local peaks are deposited at full weight; near-peak neighbors are attenuated instead of hard-rejected, preserving transient continuity while keeping leakage suppression.</li><li> <strong>Confidence Tracking</strong>: Each band tracks per-bin tonal confidence and attack confidence with asymmetric smoothing so ownership does not flicker from hop to hop.</li><li> <strong>Intelligent Merge</strong>: Reassigned bins are split into <code>body</code> and <code>attack</code> layers. Body membership uses a softened sharpened-presence blend; attack overlays stay short-window biased and bounded to avoid gain inflation.</li><li> <strong>Display Mapping + Temporal Hold (display-domain)</strong>: The merged linear-energy column is converted in DSP to display units using fixed <code>display_floor_db</code> and <code>display_ceiling_db</code>, then combined with previous display values using a fast-rise / decayed-release rule.</li><li><strong>Clip Marker Side-Channel</strong>: During pre-commit bin analysis (<code>BandAnalyzer::process_bins</code>), each band records the rounded display row of its strongest active <code>MergePolicy</code>-weighted contribution using the same unswapped reassigned/interpolated frequency as heatmap deposition. For a column whose <code>common_center</code>-aligned <code>hop_size</code> slice clipped, <code>SpectrogramEngine::clip_marker()</code> retains band rows within <code>CLIP_MARKER_BAND_SALIENCE_RATIO</code> (<code>-18 dB</code>) of the column&#39;s dominant band score. The three optional rows travel beside, never inside, the heatmap column.</li><li><strong>Output</strong>: <code>SpectrogramSnapshot { grid, clip_markers, grid_domain, width, height, head_col, ... }</code>, where <code>grid</code> stores display-ready normalized values (<code>0.0..1.0</code>), <code>clip_markers</code> mirrors its circular-column index, and <code>grid_domain = DisplayUnit</code>.</li></ul>
+<h3 id="ref-architecture-spectrogramrs">Architecture (<code>spectrogram.rs</code>)</h3>
+<ul><li><strong>Implementation</strong>: <code>dsp/src/modules/spectrogram.rs</code> (see also tuning structs and constants in the <a href="spectrogram.html#ref-constants-reference">learning guide</a>).</li><li><strong>Facade</strong>: <code>Spectrogram</code> owns the circular display grid, its index-aligned clip-marker ring, stereo-to-mid/clip ingest scratch, worker lifecycle, and snapshot metadata.</li><li><strong>Worker Transport</strong>: <code>SpectrogramWorker</code> isolates the blocking ingest queue and ready-slot handoff from the DSP engine. The ready/free slot depth is fixed at 48 slots.</li><li><strong>Epoch Fence</strong>: On a changed <code>StreamPosition.epoch</code>, the facade clears its display grid/head/counter/provenance before enqueue/drain. Queue/engine reset protects future windows; ready-slot epoch/head filtering separately rejects old results already produced or still in flight; <code>ready.rejected_epoch</code> reports that fence firing.</li><li><strong>Engine / Scheduler</strong>: <code>SpectrogramEngine</code> owns ring-buffer chronology, hop trimming, aligned frame extraction, and one-column-at-a-time processing.</li><li><strong>Internal audio gaps</strong>: Backlog trimming and ring overflow call <code>reset_analysis_history()</code> after advancing the source cursor. This clears nonconsecutive phase/energy/confidence evidence, band layers and display persistence while retaining accepted ring samples, epoch/cursors, and the surviving clip flags. The first retained frame uses the no-history bin-center fallback; its successor resumes normal phase reassignment. Ordinary no-drop processing retains its previous bit-for-bit behavior. Clearing reuses existing buffers and runs only on a gap; stream-epoch/chronology reset additionally clears transport state as before.</li><li><strong>Cadence</strong>: The realtime profile uses a <code>256</code>-frame hop, so the worker can produce about <code>187.5</code> columns/s at 48 kHz. The bus still publishes at most one Spectrogram lane result per provider/analyzer cycle, applying all ready columns in that result; under continuous audio its <code>Fresh</code> cadence is therefore provider-paced rather than <code>187.5</code> independent bus publishes/s.</li><li><strong>Band Analyzers</strong>: Each <code>BandAnalyzer</code> owns exactly one FFT band: window, FFT scratch, previous spectrum, previous energy, and smoothed tonal/attack confidence.</li><li><strong>Merge Policy</strong>: <code>MergePolicy</code> is the single place that decides how low/mid/high bands contribute to <code>body</code> and <code>attack</code> layers. FFT code does not contain crossover rules.</li><li><strong>Display Contract</strong>: Columns accumulate linear energy in DSP; the finalized column is mapped to display units before the snapshot reaches the UI.</li><li><strong>Clip Contract</strong>: Clip bits use raw stereo <code>|sample| &gt;= 1.0</code> semantics and are reduced per column over the disjoint <code>hop_size</code> slice centered on <code>common_center</code>. Marker rows are captured inside pre-commit <code>process_bins</code> using <code>MergePolicy</code>-weighted active contributions and filtered by cross-band salience (<code>-18 dB</code>). The UI setting gates only compact hue-opposite neon overlay paint (an opaque 2×2 physical-pixel core over a translucent saturated glow and a deterministic blurry, grainy, frequency-axis &quot;intermodulation&quot; haze of soft triangle-fan blobs); it neither changes worker work nor writes into the color-LUT texture.</li></ul>
+<h3 id="ref-band-table">Band Table</h3>
+<div class="source-table"><table><thead><tr><th scope="col">Band</th><th scope="col">Window / FFT</th><th scope="col">Primary Ownership</th><th scope="col">Secondary Role</th></tr></thead><tbody><tr><td>Low</td><td><code>4096 / 4096</code></td><td>Stable fundamentals and bass sustain below <code>~250 Hz</code></td><td>Mild attack contribution and low-frequency anchoring</td></tr><tr><td>Mid</td><td><code>1024 / 1024</code></td><td>Bridge ownership from <code>~250-1000 Hz</code></td><td>Softens the low/high handoffs and carries mid-band attacks</td></tr><tr><td>High</td><td><code>512 / 512</code></td><td>Fast transients and content above <code>~1000 Hz</code></td><td>Adds bounded attack overlays, including low-end onsets</td></tr></tbody></table></div>
+<h3 id="ref-crossover-merge-and-layers">Crossover, merge, and layers</h3>
+<ul><li><strong>Frequency membership</strong> uses reassigned frequency <code>f_hat</code>, not the bin center alone.</li><li><strong><code>MergePolicy::weights_for</code></strong>: per-band <strong>body</strong> and <strong>attack</strong> weights come from smoothed presence curves (<code>body_presence</code>, <code>attack_presence</code> in <code>BandSpec</code>), <strong>tonal</strong> and <strong>attack</strong> confidence, and tunables in <code>MergeTunables</code>. Body membership blends a sharpened profile (see <code>body_presence_sharpen_exponent</code> / <code>body_presence_sharpen_blend</code>) back toward raw weights so crossovers stay continuous. For <strong><code>BandRole::High</code></strong> below <code>high_attack_boost_max_freq_hz</code>, attack weight is scaled by an extra <code>1.0 + high_attack_boost_factor * attack_confidence²</code>.</li><li><strong><code>MergePolicy::compose_layers</code></strong>: sums body and attack from all bands. If <strong><code>body &gt; display.floor_energy</code></strong>, attack is scaled by <code>sustain_attack_gain</code> and <strong>capped</strong> (with <strong>transient interrupt headroom</strong> via <code>transient_interrupt_*</code> in <code>MergeTunables</code> when attack dominates body); otherwise the onset path scales attack by <code>onset_attack_gain</code>. If attack overlay is disabled, output is body only.</li><li><strong>Band roles</strong> (table above): low band favors sustained bass; high band favors transients and attack overlays; mid band bridges the two.</li></ul>
+<h3 id="ref-deposition-and-soft-peaks">Deposition and soft peaks</h3>
+<ul><li><strong>Rasterization</strong>: reassigned energy is written with <strong><code>accumulate_gaussian</code></strong> (fixed width, sub-pixel placement via LUT; <code>DepositionTunables</code>, <code>DEPOSITION_GAUSSIAN_WINDOW_SIZE</code> in <code>spectrogram.rs</code>).</li><li><strong>Soft peaks</strong>: strict local peaks use full weight; near-peak bins get a reduced weight band (<code>PeakTunables</code>: <code>soft_peak_ratio_start</code>, <code>soft_peak_min_weight</code>, <code>soft_peak_max_weight</code>, etc.) so broadband transients stay continuous without depositing raw leakage bins.</li></ul>
+<h3 id="ref-display-pipeline">Display pipeline</h3>
+<ul><li><strong>Linear column</strong> energy is converted to display units using <code>SpectrogramDisplayConfig</code> and constants such as <code>SPECTROGRAM_DISPLAY_FLOOR_DB</code> / <code>SPECTROGRAM_DISPLAY_CEILING_DB</code> in <code>dsp_consts.rs</code> (LUT-backed mapping in the column path).</li><li><strong>Temporal hold</strong> (display domain): <code>max(current, previous * decay)</code> with <code>decay = SPECTROGRAM_TEMPORAL_DECAY * decay_shape</code>, where <code>decay_shape</code> comes from <code>PersistenceTunables</code> (<code>temporal_decay_*</code> fields) — see <code>spectrogram.rs</code> near column finalize.</li><li><strong>Snapshot</strong>: <code>SpectrogramSnapshot</code> exposes display-ready <code>grid</code> values in <strong><code>DisplayUnit</code></strong>; UI uses them for downsample, color, and upload (<a href="spectrogram.html#ref-module-17-renderer--downsample-color-upload-scroll">learning guide</a> for renderer).</li></ul>
+<h3 id="ref-performance-dsp">Performance (DSP)</h3>
+<ul><li>Three band-limited FFTs (<code>4096</code> / <code>1024</code> / <code>512</code>) instead of a single oversized analysis.</li><li>Each <code>BandAnalyzer</code> restricts work to <strong>useful bin ranges</strong> for its role.</li><li><strong>Phase-delta reassignment</strong>: one complex multiply and <code>atan2</code> per active bin.</li><li>Fresh lane timing is <code>analyzer_handoff_ns + sum(ColumnSlot.process_ns)</code> for accepted current-epoch columns applied in that call. It is CPU attribution, not cross-thread wall-clock latency; rejected slots are not charged.</li><li>Short-band windows are taken from the <strong>newest</strong> segment of the aligned long frame. End-to-end profiling and UI-stage naming: <a href="performance.html">`docs/performance.md`</a>; optimization patterns: <a href="optimizations.html">`docs/optimizations.md`</a>.</li></ul>
+<h3 id="ref-streamsamples-window-vs-delta"><code>StreamSamples</code>: <code>window</code> vs <code>delta</code></h3>
+<p>Ingest passes <strong><code>delta</code></strong> (new samples only) into the spectrogram worker so hop timing stays chronological. The full <strong><code>window</code></strong> is used elsewhere in the analyzer. Feeding overlapped or repeated samples as <strong><code>delta</code></strong> would break hop alignment and must not be done without changing ingest design.</p>
+<h3 id="ref-mermaid-diagram">Mermaid Diagram</h3>
+<p class="diagram-source">Source diagram · Mermaid notation</p>
+<pre><code>flowchart LR
+    A[Stereo Input] --&gt; B[Mid Extraction]
+    B --&gt; C[Incremental Sample Queue]
+    C --&gt; D[Worker / Hop Scheduler]
+    D --&gt; E[Aligned 4096 Frame]
+    D --&gt; F[Aligned 1024 Frame]
+    D --&gt; G[Aligned 512 Frame]
+    E --&gt; H[Low Band Analyzer]
+    F --&gt; I[Mid Band Analyzer]
+    G --&gt; J[High Band Analyzer]
+    H --&gt; K[Body Layer]
+    I --&gt; K
+    J --&gt; K
+    H --&gt; L[Attack Layer]
+    I --&gt; L
+    J --&gt; L
+    K --&gt; M[Merge Policy]
+    L --&gt; M
+    M --&gt; N[&quot;Display Mapping + Temporal Hold (display-domain)&quot;]
+    N --&gt; P[&quot;Display-Unit Grid Snapshot&quot;]</code></pre>
+<h3 id="ref-module-boundaries">Module boundaries</h3>
+<ul><li>Crossover policy lives in <code>MergePolicy</code>, not inside FFT execution code.</li><li>Each <code>BandAnalyzer</code> owns its own FFT state and confidence history; there is no shared long/short special casing.</li><li>The snapshot grid has one explicit domain (<code>DisplayUnit</code>), so the UI contract is not ambiguous.</li><li>Worker transport, scheduling, band measurement, merge policy, and display mapping are separated by responsibility.</li></ul>
+<hr></div></details>
+<details class="source-section" id="ref-11-waveform-frequency-energy"><summary>11. Waveform Frequency Energy</summary><div class="source-body"><p>The waveform analyzer retains raw L/R/M/S min/max columns and four summed band-power values for each column. It filters only Mid and Side through two independent fourth-order Linkwitz-Riley crossover banks at 150 Hz, 2 kHz, and 6 kHz, then derives Left/Right by linear reconstruction (<code>L = M + S</code>, <code>R = M - S</code>). The bands are low, mid, high-mid, and high. Power is accumulated as <code>sample²</code> over the configured waveform hop and stored without normalization; the app may combine adjacent source columns by component-wise sum before it normalizes for display. All buffers and 24 biquads are constructed with the analyzer, so processing an audio delta performs no allocation or locking.</p></div></details>
+<details class="source-section" id="ref-references"><summary>References</summary><div class="source-body"><ol><li> <strong>EBU R 128</strong>. <em>Loudness normalisation and permitted maximum level of audio signals</em>. European Broadcasting Union. <a href="https://tech.ebu.ch/loudness">Link</a></li><li> <strong>ITU-R BS.1770-4</strong>. <em>Algorithms to measure audio programme loudness and true-peak audio level</em>. International Telecommunication Union. <a href="https://www.itu.int/rec/R-REC-BS.1770">Link</a></li><li> <strong>RealFFT</strong>. <em>Real-to-Complex FFT implementation for Rust</em>. <a href="https://crates.io/crates/realfft">Crate</a></li><li> <strong>RBJ Audio-EQ-Cookbook</strong>. <em>Standard formulae for Biquad filter coefficients (Low Pass, High Pass, Shelf)</em>. <a href="https://www.w3.org/2011/audio/audio-eq-cookbook.html">Link</a></li><li> <strong>Spectral Leakage</strong>. <em>Why we use Window Functions (Hann) before FFT</em>. <a href="https://www.dspguide.com/ch9.htm">DSPGuide Ch. 9</a></li><li> <strong>Decimation &amp; Aliasing</strong>. <em>Downsampling theory used in our Pitch Detector</em>. <a href="https://www.dspguide.com/ch3.htm">DSPGuide Ch. 3</a></li><li> <strong>Zero Crossing</strong>. <em>Period Estimation basics</em>. <a href="https://ccrma.stanford.edu/~jos/pasp/Zero_Crossings.html">CCRMA</a></li><li> <strong>Recursive Filters</strong>. <em>Exponential Moving Average (EMA) and IIR basics</em>. <a href="https://www.dspguide.com/ch19.htm">DSPGuide Ch. 19</a></li><li> <strong>Auger &amp; Flandrin (1995)</strong>. <em>Improving the readability of time-frequency and time-scale representations by the reassignment method</em>. IEEE Trans. Signal Processing. <a href="https://doi.org/10.1109/78.382394">DOI</a></li><li><strong>Fulop &amp; Fitz (2006)</strong>. <em>A spectrogram for the twenty-first century</em>. Acoustics Today. <a href="https://acousticstoday.org/a-spectrogram-for-the-twenty-first-century-sean-a-fulop-and-kelly-fitz/">Link</a></li><li><strong>Phase-Locked Loops</strong>. <em>PLL fundamentals for frequency tracking</em>. <a href="https://ccrma.stanford.edu/~jos/pasp/Phase_Locked_Loops.html">CCRMA</a></li><li><strong>Gardner (2005)</strong>. <em>Phaselock Techniques</em>. Wiley-Interscience, 3rd Edition. ISBN: 978-0471430636</li></ol></div></details></section><section class="atlas-section sources" aria-label="Visual authoring"><div class="section-heading"><p class="eyebrow">Source of truth</p><h2>Pictures introduce. The guides specify.</h2></div><p class="reference-intro">The home page bundles the DSP README; each topic page bundles its complete source guide, split into searchable sections. The models are labelled where they simplify the production algorithms. Source snapshots reflect the local working tree when refreshed, including uncommitted documentation edits.</p><p class="reference-intro">Created with <a href="https://github.com/nicobailon/visual-explainer/tree/main/plugins/visual-explainer">visual-explainer</a> 0.15.0. All runtime assets are local; an internet connection is unnecessary.</p></section><footer class="page-footer"><span>PeakTrace · Audio engineering, made visible.</span><span>Source snapshot 2026-11-29 · <a href="README.md">About & maintenance</a></span></footer></main></div><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><marker id="atlas-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#286452"/></marker></defs></svg><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+// Section nav: the link of the section in view gets aria-current, and .pos counts it.
+for (const nav of document.querySelectorAll('.ve-toc')) {
+  const links = [...nav.querySelectorAll('a[href^="#"]')], pos = nav.querySelector('.pos');
+  const targets = links.map((a) => {
+    const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!t) throw new Error(`the section nav links to ${a.hash}, but no element has that id`);
+    return t;
+  });
+  // every section in the band, so scrolling back re-marks the one still there; the lowest one in the band wins
+  const seen = new Set();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+    const i = targets.findLastIndex((t) => seen.has(t));
+    if (i >= 0) {
+      links.forEach((a, j) => (j === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      if (pos) pos.textContent = `${i + 1} / ${links.length}`;
+      try { history.replaceState(null, '', links[i].hash); } catch {} // some browsers throw on file:// pages
+    }
+  }, { rootMargin: '-10% 0px -80% 0px' });
+  for (const t of targets) io.observe(t);
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>

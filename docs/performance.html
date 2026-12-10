@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Performance evidence — an interactive guide to PeakTrace audio engineering."><title>Performance evidence · PeakTrace Visual Guides</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f5ef'/%3E%3Cpath d='M2 16h5l3-10 5 20 5-17 3 7h7' fill='none' stroke='%23a53e20' stroke-width='2'/%3E%3C/svg%3E"><style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+/* prose by element, at zero specificity so a page's own rules win: the measure on a section's own text (a card or a table sets
+   its own), code blocks, bare lists, and the gaps between a section's blocks (text to text closer than a block, the line after
+   an h3 closest). The opener keeps its own gaps, so h2 gets none. */
+:where(main, section:not(.sources)) > :where(p, ul, ol) { max-width: 65ch; }
+:where(pre) { font: 500 var(--t-small)/1.55 var(--font-mono); font-variant-ligatures: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); overflow-x: auto; }
+:where(pre) code { font: inherit; }
+:where(main :is(ul, ol):not([class])) { padding-left: 1.25rem; display: grid; gap: var(--s-2); }
+:where(section:not(.sources) > * + :not(h2)) { margin-top: var(--s-5); }
+:where(section:not(.sources) > :is(p, ul, ol) + :is(p, ul, ol)) { margin-top: var(--s-3); }
+:where(section:not(.sources) > h3 + *) { margin-top: var(--s-2); }
+
+/* section nav for 4+ sections: a sticky bar before <main>, aligned to its column; the links alone scroll sideways on a phone, and
+   kit.js marks the section in view */
+.ve-toc { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s-4); padding: 0 max(var(--s-5), (100% - 64rem) / 2 + var(--s-5)); background: var(--bg); border-bottom: 1px solid var(--border); }
+.ve-toc > div { display: flex; flex: 1; gap: var(--s-1); min-width: 0; padding: var(--s-2) 0; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.ve-toc > div::-webkit-scrollbar { display: none; }
+.ve-toc a { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); text-decoration: none; padding: var(--s-2); border-radius: var(--r-1); white-space: nowrap; }
+.ve-toc a:hover { color: var(--text); }
+.ve-toc a[aria-current] { color: var(--text); background: var(--accent-dim); }
+.ve-toc .pos { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:where(body:has(> .ve-toc) main > *) { scroll-margin-top: 4rem; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a plain mono label on a drawing (a note, a count); .key and .risk color it */
+.ve-tag { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-tag.key { fill: var(--accent); } .ve-tag.risk { fill: var(--risk); }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+/* a walked machine (references/machines.md): a state that can still reach a broken rule, the shortest way there, and the state
+   that breaks it; later rules win, so the breaking state stays red on the path */
+.ve-n.is-may-break .sh { stroke: var(--warn); } .ve-n.is-may-break:not(.is-key) .sh { fill: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+/* in a stepper the path lights only on its last step, the full picture; elsewhere it is always lit. :where() keeps the
+   condition from adding specificity, so .is-breaks below still wins and the breaking state stays red */
+.ve-n.is-bug-path:not(:where(.ve-steps:not(.is-full) *)) .sh, .ve-e.is-bug-path:not(:where(.ve-steps:not(.is-full) *)) { stroke: var(--accent); }
+.ve-n.is-breaks .sh, .ve-steps .ve-n.is-breaks.now > .sh { stroke: var(--risk); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+/* zero-specificity parent, so a value inside a node, a dimension, or a stack keeps that part's own fill and font */
+:where(.ve-vals) text { fill: var(--text-dim); } :where(.ve-vals) .sub { font: 500 14px var(--font-mono); }
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .ve-toc { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><link rel="stylesheet" href="assets/atlas.css"><script src="assets/models.js" defer></script><script src="assets/atlas.js" defer></script></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><a class="skip-link" href="#main">Skip to content</a><aside class="sidebar" aria-label="Guide navigation"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16h5l3-10 5 20 5-17 3 7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>PeakTrace</span></a><p class="edition">Visual field guide</p><div class="sidebar-nav" id="guide-navigation"><label><span class="nav-group">Find a guide</span><input class="nav-search" type="search" placeholder="Filter guides…" aria-label="Filter guide navigation" data-nav-search></label><nav aria-label="All guides"><p class="nav-group">Start here</p><div class="nav-list"><a href="index.html"><span class="nav-dot"></span>The signal path</a></div><p class="nav-group">Signal processing</p><div class="nav-list"><a href="spectrum.html"><span class="nav-dot"></span>Spectrum</a><a href="spectrogram.html"><span class="nav-dot"></span>Spectrogram</a><a href="pitch-sync.html"><span class="nav-dot"></span>Oscilloscope &amp; pitch sync</a><a href="low-end-coherence.html"><span class="nav-dot"></span>Low-End Coherence</a><a href="true-peak.html"><span class="nav-dot"></span>True-peak metering</a></div><p class="nav-group">Rendering & evidence</p><div class="nav-list"><a href="audio-render-cadence.html"><span class="nav-dot"></span>Audio &amp; render cadence</a><a href="gpu-rendering.html"><span class="nav-dot"></span>GPU rendering with wgpu</a><a href="optimizations.html"><span class="nav-dot"></span>Optimization patterns</a><a href="performance.html" aria-current="page"><span class="nav-dot"></span>Performance evidence</a></div><p class="nav-empty" role="status" hidden>No matching guides.</p></nav></div><div class="sidebar-footer"><p>Sound → evidence → pixels</p><p>9 interactive engineering guides.</p><p>Built for reading. Works offline.</p></div></aside><div class="shell"><header class="topbar"><div class="breadcrumb"><a href="index.html">Field guide</a><span>/</span>Performance evidence</div><div class="top-actions"><button type="button" data-menu-toggle class="mobile-menu" aria-expanded="false" aria-controls="guide-navigation">Guides</button><button type="button" data-motion-toggle aria-pressed="true">Motion on</button></div></header><main id="main" class="atlas-main"><header><p class="eyebrow">Rendering & evidence / Performance evidence</p><h1>Which time did you actually measure?</h1><p class="lead">Measure deterministic scenarios, preserve comparison identity, and separate inclusive attribution from elapsed time.</p><div class="page-meta"><span>Source updated 2026-11-29</span><a href="assets/performance.source.md">Source Markdown ↗</a><a href="#reference">Full reference ↓</a></div></header><nav class="section-nav" aria-label="On this page"><a href="#explore">Explore</a><a href="#pipeline">Pipeline</a><a href="#mechanism">Mechanism</a><a href="#cases">Cases</a><a href="#reference">Full reference</a></nav><figure id="explore" class="live-figure" data-demo="performance"><div class="figure-head"><span class="figure-tag">Interactive study · Performance evidence</span><span class="live-indicator">Change a setting to explore</span></div><div class="demo-frame"><div class="controls"><label class="control" for="control-scope"><span>Attribution view</span><select id="control-scope" data-setting="scope"><option value="inclusive" selected>Inclusive parent + children</option><option value="exclusive">Exclusive, disjoint work</option></select></label><label class="control" for="control-tier"><span>Scenario tier</span><select id="control-tier" data-setting="tier"><option value="warm" selected>Warmed steady state</option><option value="cold">Cold start</option></select></label></div><div class="plot-scroll" data-plot><svg class="demo-svg" viewBox="0 0 800 320" role="img" aria-label="Inclusive parent span compared with exclusive disjoint attribution"><text fill="var(--text)" class="plot-label" x="35" y="29" >invented single-thread timings · milliseconds</text><line class="axis" x1="210" y1="43" x2="210" y2="260"/><text fill="var(--text)" class="plot-label" x="210" y="287" text-anchor="middle">0</text><line class="axis" x1="280" y1="43" x2="280" y2="260"/><text fill="var(--text)" class="plot-label" x="280" y="287" text-anchor="middle">2</text><line class="axis" x1="350" y1="43" x2="350" y2="260"/><text fill="var(--text)" class="plot-label" x="350" y="287" text-anchor="middle">4</text><line class="axis" x1="420" y1="43" x2="420" y2="260"/><text fill="var(--text)" class="plot-label" x="420" y="287" text-anchor="middle">6</text><line class="axis" x1="490" y1="43" x2="490" y2="260"/><text fill="var(--text)" class="plot-label" x="490" y="287" text-anchor="middle">8</text><line class="axis" x1="560" y1="43" x2="560" y2="260"/><text fill="var(--text)" class="plot-label" x="560" y="287" text-anchor="middle">10</text><line class="axis" x1="630" y1="43" x2="630" y2="260"/><text fill="var(--text)" class="plot-label" x="630" y="287" text-anchor="middle">12</text><line class="axis" x1="700" y1="43" x2="700" y2="260"/><text fill="var(--text)" class="plot-label" x="700" y="287" text-anchor="middle">14</text><text fill="var(--text)" class="plot-note" x="35" y="88" >S1 parent</text><rect x="210" y="65" width="280" height="36" class="bar-primary" /><text fill="var(--text)" class="bar-label" x="219" y="89" >8 ms</text><text fill="var(--text)" class="plot-note" x="35" y="153" >transform child</text><rect x="280" y="130" width="140" height="36" class="bar-secondary" /><text fill="var(--text)" class="bar-label" x="289" y="154" >4 ms</text><text fill="var(--text)" class="plot-note" x="35" y="218" >conversion child</text><rect x="420" y="195" width="70" height="36" class="bar-secondary" /><text fill="var(--text)" class="bar-label" x="429" y="219" >2 ms</text><text fill="var(--text)" class="plot-note" x="35" y="317" >Adding rows gives 14 ms, but elapsed time is 8 ms.</text></svg></div><dl class="readouts" data-readouts><div class="readout"><dt>Elapsed envelope</dt><dd>8 ms</dd></div><div class="readout"><dt>Sum of displayed rows</dt><dd>14 ms</dd></div><div class="readout"><dt>Scenario tier</dt><dd>Warm · 16 warm-up</dd></div></dl></div><figcaption><span class="fig-n">Fig. 1</span><span data-caption>The parent contains its children. Their sum double-counts part of the same elapsed interval.</span></figcaption><p class="model-boundary"><strong>Model boundary.</strong> The timeline uses invented milliseconds to demonstrate attribution, not measured PeakTrace timings. Changing the tier deliberately changes the modeled workload; cold and warm results must not be compared as a code-only speedup.</p></figure><noscript><p class="no-js">The default figure is shown. Enable JavaScript to change settings and replay sequences. The complete source reference works without JavaScript.</p></noscript><section class="atlas-section" id="pipeline"><div class="section-heading"><p class="eyebrow">Follow the data</p><h2>Each boundary has one owner.</h2></div><figure class="pipeline ve-steps"><div class="frame"><svg class="ve-svg" viewBox="0 0 800 300" style="--min:640px;--max:1100px" role="img" aria-label="Pin identity → Build + warm → Measure → Write artifacts → Gate + compare"><path class="ve-e" data-s="2" pathLength="1" d="M215 70H305"/><text fill="var(--text)" class="ve-el" data-s="2" x="260" y="60">feeds</text><circle class="ve-tok" data-s="2" r="4" style="offset-path:path('M215 70H305')"/><path class="ve-e" data-s="3" pathLength="1" d="M495 70H585"/><text fill="var(--text)" class="ve-el" data-s="3" x="540" y="60">produces</text><circle class="ve-tok" data-s="3" r="4" style="offset-path:path('M495 70H585')"/><path class="ve-e" data-s="4" pathLength="1" d="M680 110V190"/><text fill="var(--text)" class="ve-el r" data-s="4" x="692" y="154">publishes</text><circle class="ve-tok" data-s="4" r="4" style="offset-path:path('M680 110V190')"/><path class="ve-e" data-s="5" pathLength="1" d="M585 230H495"/><text fill="var(--text)" class="ve-el" data-s="5" x="540" y="220">draws</text><circle class="ve-tok" data-s="5" r="4" style="offset-path:path('M585 230H495')"/><g class="ve-n" data-s="1" id="p0"><rect class="sh" x="25" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="120" y="59">Pin identity</text><text fill="var(--text-dim)" class="sub" x="120" y="85">fixture + axes</text></g><g class="ve-n" data-s="2" id="p1"><rect class="sh" x="305" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="59">Build + warm</text><text fill="var(--text-dim)" class="sub" x="400" y="85">traps disabled</text></g><g class="ve-n" data-s="3" id="p2"><rect class="sh" x="585" y="30" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="59">Measure</text><text fill="var(--text-dim)" class="sub" x="680" y="85">wall + trap spans</text></g><g class="ve-n" data-s="4" id="p3"><rect class="sh" x="585" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="680" y="219">Write artifacts</text><text fill="var(--text-dim)" class="sub" x="680" y="245">compact first</text></g><g class="ve-n is-key" data-s="5" id="p4"><rect class="sh" x="305" y="190" width="190" height="80" rx="3"/><text fill="var(--text)" x="400" y="219">Gate + compare</text><text fill="var(--text-dim)" class="sub" x="400" y="245">identity-keyed state</text></g></svg></div><div class="ve-player"><ol class="ve-cap"><li data-n="1/5">Fix hardware, build, sample rate, geometry, features, provider, visibility, collectors, and tier.</li><li data-n="2/5">Construct fresh context. Warm normal scenarios; tier_cold uses no warm-up and one measured iteration.</li><li data-n="3/5">The scenario envelope gives throughput. All-thread trap snapshots provide inclusive and exclusive attribution.</li><li data-n="4/5">summary.json and report.md lead to exact metrics, metadata, and terminal run state. Full traces are optional.</li><li data-n="5/5">Run gates and automatic best selection are separate. Compare only like identities and calibrated metrics.</li></ol><div class="player-controls"><button type="button" data-go="-1" aria-label="Previous pipeline step">←</button><button type="button" data-play aria-label="Play pipeline">Play</button><input type="range" min="1" max="5" value="5" aria-label="pipeline step"><button type="button" data-go="1" aria-label="Next pipeline step">→</button></div></div><figcaption><span class="fig-n">Fig. 2</span>A stage total and the elapsed scenario time answer different questions.</figcaption></figure></section><section class="atlas-section" id="mechanism"><div class="section-heading"><p class="eyebrow">Look closer</p><h2>The contracts behind the picture.</h2></div><div class="mechanism-grid"><article class="mechanism"><div><h3>Inclusive parents contain their children</h3><p>Spectrum S1 and S5 are inclusive. Adding them to their child spans counts work twice. Exclusive time subtracts child time. Across threads, attribution may still exceed elapsed scenario time.</p><a class="source-jump" href="#ref-snapshot-semantics">Read the source section ↗</a></div><div class="formula">exclusive = inclusive − child time; throughput = iterations / elapsed</div></article><article class="mechanism"><div><h3>Cold and warm runs measure different behavior</h3><p>The default warm-up is 16 unmeasured iterations. The cold tier uses zero warm-up and one measured iteration. Allocation, initialization, and first-frame costs must not be labelled steady-state regressions.</p><a class="source-jump" href="#ref-6-comparison-rules">Read the source section ↗</a></div><div class="formula">same fixture + same axes + same tier + same warm-up → comparable row</div></article><article class="mechanism"><div><h3>Host work, GPU execution, and display have separate measurements</h3><p>App telemetry measures the cycle. UI-thread stacks also sample egui tessellation, wgpu staging, and submission. Metal command intervals measure execution, and display events record frames on screen.</p><a class="source-jump" href="#ref-native-frame-measurement">Read the source section ↗</a></div><div class="formula">app cycle → UI-thread submit → GPU commands → display events</div></article></div></section><section class="atlas-section" id="cases"><div class="section-heading"><p class="eyebrow">Compare cases</p><h2>Keep these distinctions visible.</h2></div><div class="case-grid"><article class="atlas-case"><h3>Start here</h3><p class="case-value">summary + report</p><p>Read bounded findings first, then exact aggregate metrics and run metadata.</p></article><article class="atlas-case"><h3>Go deeper</h3><p class="case-value">full detail on demand</p><p>Matrix rows, folded stacks, and streamed spans support questions that aggregates cannot answer.</p></article><article class="atlas-case"><h3>Preserve evidence</h3><p class="case-value">best.json + best.md</p><p>The bounded pair under artifacts/perf_evidence is validated against exact staged Git blobs.</p></article></div></section><section class="atlas-section sources" id="reference" data-reference aria-label="Sources"><div class="section-heading"><p class="eyebrow">Complete source</p><h2>Open the full engineering reference.</h2></div><p class="reference-intro">Bundled from <a href="assets/performance.source.md">performance.md</a>. Snapshot 2026-11-29; source date 2026-11-29. Search matches whole sections, including code and tables. Original Mermaid diagrams are preserved as source notation.</p><div class="reference-tools"><input type="search" placeholder="Search this guide’s full text…" aria-label="Search source sections" data-source-search><button type="button" data-expand>Expand matches</button><button type="button" data-collapse>Collapse all</button><span class="source-count" role="status" data-source-count>10 of 10 sections</span></div><details class="source-section" id="ref-introduction--source-metadata"><summary>Introduction &amp; source metadata</summary><div class="source-body"><p><strong>Created</strong>: 2026-04-15 <strong>Updated</strong>: 2026-11-29</p>
+<p>This document describes the current performance framework for PeakTrace visual components, with spectrum, spectrogram, and vectorscope TOML matrices as reference implementations. Scenario timing, trap snapshots, scenario matrices, artifacts, baselines, managed macOS tools, and diagnostic collectors are owned by the workspace <code>perf</code> crate. The current app entry points are Rust tests, library APIs, <code>cargo run -p perf --bin diagnostics</code> for native-window diagnostics, and <code>scripts/perf_live_macos.sh</code> as a compatibility shim.</p>
+<p>The goal of the harness is not just to answer &quot;is it faster?&quot; but to answer four separate questions deterministically:</p>
+<ol><li>What is the end-to-end scenario throughput on a fixed machine?</li><li>Which DSP or UI stages dominate the measured work?</li><li>Is a regression in the cold path, the warmed steady-state path, or both?</li><li>Can a human or an agent reproduce the run and compare it against a prior artifact set without reverse-engineering the test code?</li></ol></div></details>
+<details class="source-section" id="ref-table-of-contents"><summary>Table of contents</summary><div class="source-body"><ul><li><a href="#ref-1-framework-overview">1. Framework Overview</a></li><li><a href="#ref-raii-stage-timing">RAII stage timing</a></li><li><a href="#ref-snapshot-semantics">Snapshot semantics</a></li><li><a href="#ref-what-changed-recently-and-matters-for-interpretation">What changed recently and matters for interpretation</a></li><li><a href="#ref-2-harness-abstractions">2. Harness Abstractions</a></li><li><a href="#ref-common-run-flow">Common run flow</a></li><li><a href="#ref-deterministic-fixture-generation">Deterministic fixture generation</a></li><li><a href="#ref-rolling-window-contract">Rolling window contract</a></li><li><a href="#ref-declarative-manifests">Declarative manifests</a></li><li><a href="#ref-gates-and-automatic-best-selection">Gates and automatic best selection</a></li><li><a href="#ref-component-isolation">Component isolation</a></li><li><a href="#ref-egui-context-normalization">`egui` context normalization</a></li><li><a href="#ref-adding-a-new-component-to-the-harness">Adding a new component to the harness</a></li><li><a href="#ref-3-artifact-schema">3. Artifact Schema</a></li><li><a href="#ref-compact-front-door">Compact front door</a></li><li><a href="#ref-full-detail-and-collector-payloads">Full detail and collector payloads</a></li><li><a href="#ref-rolling-state-evidence-and-retention">Rolling state, evidence, and retention</a></li><li><a href="#ref-agent-reading-order">Agent reading order</a></li><li><span title="Unresolved anchor in the original source: #audit-reports">Audit reports</span></li><li><a href="#ref-4-component-stage-maps">4. Component Stage Maps</a></li><li><a href="#ref-spectrum-s">Spectrum (`S*`)</a></li><li><a href="#ref-spectrogram-g">Spectrogram (`G*`)</a></li><li><a href="#ref-vectorscope-v">Vectorscope (`V*`)</a></li><li><a href="#ref-5-commands">5. Commands</a></li><li><a href="#ref-6-comparison-rules">6. Comparison Rules</a></li><li><a href="#ref-cpu-claims-and-hardware-counter-attribution">CPU% claims and hardware-counter attribution</a></li><li><a href="#ref-7-macos-diagnostics-and-gpu-workflow">7. macOS Diagnostics and GPU Workflow</a></li><li><a href="#ref-8-computational-and-algorithmic-work-accounting">8. Computational and Algorithmic Work Accounting</a></li></ul></div></details>
+<details class="source-section" id="ref-1-framework-overview"><summary>1. Framework Overview</summary><div class="source-body"><p>The harness measures two timing layers at the same time:</p>
+<ol><li>Scenario wall-clock timing via an <code>Instant</code> envelope around the measured loop. This produces end-to-end throughput as <code>updates_per_second</code> and the stored <code>scenario_total_ns</code>.</li><li>Full span attribution via the workspace <code>perf</code> crate. <code>::perf::trap!(&quot;...&quot;, { ... })</code> scopes record parent ids, child time, exclusive time, thread ids, and complete samples. Artifacts are written from these snapshots.</li></ol>
+<p>Core implementation lives in:</p>
+<ul><li><code>perf/src/**</code> — trap runtime, all-thread snapshots, hierarchy, metrics, deterministic fixtures, scenario runner, run config, compact/full artifact contract, gate/best state, retention, evidence policy, and report helpers.</li><li><code>perf/src/tools/**</code> — managed process and macOS tool wrappers for <code>top</code>, Quartz surface audits, <code>powermetrics</code>, and <code>xctrace</code>.</li><li><code>perf/src/collectors.rs</code>, <code>perf/src/collectors/macos.rs</code>, and <code>perf/src/aggregate.rs</code> — run-level diagnostic collector lifecycle, normalized diagnostic artifacts, and evidence-based classification.</li><li><code>perf/matrix/spectrum.toml</code>, <code>perf/matrix/spectrogram.toml</code>, and <code>perf/matrix/vectorscope.toml</code> — declarative scenario matrices expanded by <code>perf::config</code>.</li><li><code>app/src/perf_record.rs</code> — env-gated native-window recorder config, feature profiles, and recorder state for live trap runs.</li><li><code>app/tests/perf_support/artifacts.rs</code> — thin adapter that converts app test results into records for the shared finalizer.</li><li><code>app/tests/spectrum_perf.rs</code> — typed spectrum binder and perf harness tests.</li><li><code>app/tests/spectrogram_perf.rs</code> — typed spectrogram binder and perf harness tests.</li><li><code>app/tests/vectorscope_perf.rs</code> — typed vectorscope binder and perf harness tests.</li></ul>
+<h3 id="ref-raii-stage-timing">RAII stage timing</h3>
+<p>Each instrumented stage opens a <code>perf</code> trap at the natural seam of the code under test:</p>
+<pre><code>::perf::trap!(&quot;dsp.spectrum.transform_block&quot;, {
+    // ... stage work ...
+});</code></pre>
+<p>When traps are disabled, <code>perf::trap!</code> returns a disabled guard after the global enabled check. When enabled, the guard records a completed span on drop. Compact aggregate artifacts are written from the resulting snapshot; the exact span graph is serialized only in full detail mode.</p>
+<h3 id="ref-snapshot-semantics">Snapshot semantics</h3>
+<p><code>perf::snapshot()</code> drains completed spans from all threads and keeps enough data to compute:</p>
+<ul><li><code>count</code> as the number of recorded trap drops for that stage.</li><li>inclusive, child, and exclusive nanosecond totals.</li><li><code>mean_ns</code> is <code>total_ns / count</code>.</li><li><code>p50_ns</code>, <code>p95_ns</code>, and <code>p99_ns</code> come from the sorted sample list using a ceil-rank percentile rule.</li><li>per-thread and per-scenario share percentages.</li></ul>
+<p>Active spans live in thread-local storage. Each thread caches the completed-sample sink for its thread id, and completed samples are pushed into that per-thread sample buffer through the cached sink mutex. <code>snapshot()</code> drains the registered per-thread sample buffers at snapshot time. Historical measurement (2026-06-14): the ignored overhead test recorded <code>18 ns/span</code> disabled, <code>862 ns/span</code> single-thread enabled, and <code>612-933 ns/span</code> across four enabled threads on that local debug build. Remeasure before using those values for a current refactor decision. Memory use still grows with completed span count until <code>snapshot()</code> or reset drains storage.</p>
+<p>Important interpretation rule: <code>pipeline_total_ns</code> is an attribution total, not an end-to-end wall-clock total.</p>
+<p>Parent stages are intentionally inclusive in spectrum only:</p>
+<ul><li>Spectrum <code>S1</code> includes the transform and output-conversion work beneath it.</li><li>Spectrum <code>S5</code> includes its <code>S5.1</code> to <code>S5.5</code> UI sub-stages (nested scopes; <code>S5</code> wall time overlaps its children).</li></ul>
+<p>Spectrogram UI stages are <strong>non-overlapping</strong> in wall time: <code>G5</code> (<code>ui_draw_uv_prep</code>) measures only UV-window preparation (<code>oldest_u</code>, atlas UV range), then <code>G5.2</code> (<code>image_submission</code>), <code>G5.3</code> (<code>axes_grid_legend</code>), and <code>G5.4</code> (<code>hover_overlay_crosshair</code>) are opened <strong>sequentially</strong> without an outer parent scope wrapping them. <code>G5.1</code> remains outside the <code>G4.*</code> scopes. Because spectrogram UI scopes <code>G5</code>–<code>G5.4</code> and <code>G5.1</code> are sequential siblings (and <code>G4.0</code> / <code>G4.1</code> / <code>G4.2</code> are separate buckets), the summed <code>pipeline_total_ns</code> for spectrogram is much closer to “sum of disjoint UI work + DSP buckets” than it was when <code>G5</code> wrapped <code>G5.2</code>.</p>
+<p>Aggregate stage time can still exceed <code>scenario_total_ns</code> when inclusive parents are included or work spans multiple threads; do not treat summed stage attribution as a single-thread wall-clock duplicate of the outer <code>Instant</code>.</p>
+<h3 id="ref-what-changed-recently-and-matters-for-interpretation">What changed recently and matters for interpretation</h3>
+<p>The current harness behavior includes several changes that older artifacts and older docs did not capture:</p>
+<ul><li>The <code>perf</code> crate owns deterministic fixtures, the generic scenario runner, run metadata, exact aggregate <code>metrics.json</code>, bounded summaries/reports, full detail streaming, terminal run markers, rolling state, and retention.</li><li><code>perf::baseline</code> builds exact comparable rows and evaluates run gates; <code>perf::best</code> independently manages identity-keyed last/candidate/best state. Routine runs do not require manual baseline promotion.</li><li><code>perf::config</code> parses and expands the TOML matrices in <code>perf/matrix/</code>; app tests bind expanded string axes into component-specific typed scenarios.</li><li>The app perf tests now use <code>perf::scenario::run</code> directly and hand the resulting snapshots to <code>perf::artifact::run_artifact_pipeline(...)</code>, so manifest baseline mode affects artifact runs.</li><li><code>app/src/perf_record.rs</code> can run a native PeakTrace window with <code>PEAKTRACE_PERF_RECORD=1</code>, warm up, enable <code>perf</code> traps for a fixed duration, optionally start macOS diagnostic sidecars for the same recording window, write live artifacts, and close the viewport.</li><li>The <code>macos-diagnostics</code> feature now provides manifest-driven collectors for egui render logs, WindowServer CPU, Quartz surfaces, powermetrics GPU data, Core Animation traces, Metal System Trace, and visibility deltas. The current spectrum, spectrogram, and vectorscope matrices keep <code>collectors = []</code>, so their ignored artifact tests remain CPU/trap-only unless the manifest is changed.</li><li><code>perf::snapshot()</code> drains completed spans from all threads, which is required for spectrogram <code>G2</code> because FFT/reassignment work runs on the worker thread.</li><li>Spectrogram warm-up is explicit and configurable via <code>Scenario::warmup_iters()</code>.</li><li><code>DEFAULT_WARMUP_ITERS</code> is <code>16</code> for warmed scenarios.</li><li>Spectrogram now has a dedicated <code>tier_cold</code> with <code>warmup_iters = 0</code> and <code>iterations = 1</code> to keep first-frame / cold-start cost measurable.</li><li>Spectrogram <code>G4</code> is no longer a single bucket. It is split into <code>G4.0</code>, <code>G4.1</code>, and <code>G4.2</code>.</li><li>Spectrogram <code>G5.1</code> texture upload is no longer nested inside <code>G4</code>, so <code>G4</code> and <code>G5.1</code> no longer double-count the same full-rebuild wall time.</li><li>Spectrogram <code>G5</code> vs <code>G5.2</code>–<code>G5.4</code> are sibling scopes (no <code>G5</code> wrapping <code>G5.2</code>); the stage label for <code>G5</code> is <code>ui_draw_uv_prep</code> (older artifacts used <code>ui_draw_total</code> when <code>G5</code> was an inclusive parent).</li><li><code>benchmark_spectrogram_perf_artifacts</code>, compiled only with <code>--features perf-test-support</code>, enables steady upload pacing on each harness-owned <code>SpectrogramComponent</code>. This pins <code>smooth_scroll</code> to <code>column_counter</code> only for those ignored artifact scenarios, so scroll-paced gating does not suppress partial downsample and <code>G4.1</code> / <code>G4.2</code> accumulate meaningful samples. Default builds compile out both the field and the render branch.</li></ul></div></details>
+<details class="source-section" id="ref-2-harness-abstractions"><summary>2. Harness Abstractions</summary><div class="source-body"><p><code>perf::scenario::Scenario</code> defines the shared scenario contract used by the app perf tests.</p>
+<ul><li><code>Scenario::name()</code> defines the stable scenario name used by artifacts.</li><li><code>Scenario::tier()</code> groups scenarios into comparison buckets.</li><li><code>Scenario::iterations()</code> defines measured iterations.</li><li><code>Scenario::warmup_iters()</code> defines unmeasured warm-up iterations. Default: <code>16</code>.</li><li><code>Scenario::axes()</code> publishes scenario dimensions for JSON and CSV output.</li><li><code>Scenario::fixture_config()</code> defines deterministic signal generation.</li><li><code>Scenario::build_context()</code> constructs the analyzer, component, and <code>egui::Context</code>.</li><li><code>Scenario::step()</code> performs one measured DSP + UI iteration.</li><li><code>Scenario::finalize()</code> runs while recording remains enabled, after measured iterations and outside <code>scenario_total_ns</code>; async scenarios may drain their normal production path there without a special worker wait API.</li></ul>
+<h3 id="ref-common-run-flow">Common run flow</h3>
+<p>For every scenario, the runner performs the same sequence:</p>
+<ol><li>Build the deterministic fixture configuration.</li><li>Build a fresh runtime context for the component under test.</li><li>Allocate a rolling stereo window sized from <code>fixture_config.rolling_window_len</code>.</li><li>Run <code>warmup_iters()</code> unmeasured iterations with the <code>perf</code> runtime disabled.</li><li>Reset all-thread <code>perf</code> storage.</li><li>Enable the <code>perf</code> runtime.</li><li>Run the measured loop.</li><li>Disable the runtime.</li><li>Snapshot the new <code>perf</code> spans.</li><li>Compute <code>updates_per_second</code> from <code>iterations / scenario_total_ns</code>.</li></ol>
+<p>This flow is the same for spectrum, spectrogram, and vectorscope. The only differences are the scenario matrix, the enabled feature, and the component-specific <code>step()</code> implementation.</p>
+<h3 id="ref-deterministic-fixture-generation">Deterministic fixture generation</h3>
+<p>Fixtures are generated in <code>perf/src/fixture.rs</code>, not loaded from audio files. This keeps the harness deterministic, self-contained, and fast to run repeatedly. The app perf tests use the same helper as the generic <code>perf::scenario</code> runner, so fixture math and rolling-window behavior cannot drift between harnesses.</p>
+<p>Supported generators include:</p>
+<ul><li><code>silence</code></li><li><code>sine_1k</code></li><li><code>dual_tone</code></li><li><code>log_sweep</code></li><li><code>burst</code></li><li><code>dense_harmonic_stack</code></li><li><code>white_noise</code></li><li><code>mono_sine</code></li><li><code>hard_left_sine</code></li><li><code>hard_right_sine</code></li><li><code>antiphase_sine</code></li></ul>
+<p>The current performance matrices use:</p>
+<ul><li>Spectrum: <code>white_noise</code>, <code>burst</code></li><li>Spectrogram: <code>white_noise</code>, <code>burst</code>, <code>log_sweep</code></li><li>Vectorscope: <code>mono_sine</code>, <code>hard_left_sine</code>, <code>hard_right_sine</code>, <code>antiphase_sine</code>, <code>white_noise</code>, <code>burst</code>, <code>silence</code></li></ul>
+<p>The vectorscope sine fixtures define exact channel relationships: mono uses <code>L = R</code>, hard-left uses <code>R = 0</code>, hard-right uses <code>L = 0</code>, and antiphase uses <code>R = -L</code>. They are generated from the same deterministic 1 kHz source.</p>
+<p>Stereo blocks are generated from the mono block. When <code>side_enabled == true</code>, the right channel is synthesized as:</p>
+<pre><code>right = clamp(left * 0.85 + sin(2π * 37 Hz * t) * 0.15)</code></pre>
+<p>That gives a deterministic side-channel difference without introducing random stereo decorrelation.</p>
+<h3 id="ref-rolling-window-contract">Rolling window contract</h3>
+<p>Every measured iteration produces a stereo <code>delta</code> block and appends it into a rolling window via <code>roll_window(...)</code>. The window is rotated left and the newest <code>delta</code> samples are copied into the tail.</p>
+<p>All three harnesses call <code>Analyzer::process_with_window_and_delta(window, delta)</code>, so the DSP path sees the same &quot;full rolling context + latest delta&quot; shape it expects in production. Disabled features are still disabled by the per-harness <code>FeatureMap</code>, so only the target component does work.</p>
+<h3 id="ref-declarative-manifests">Declarative manifests</h3>
+<p>Scenario grids live in TOML under <code>perf/matrix/</code>:</p>
+<ul><li><code>perf/matrix/spectrum.toml</code></li><li><code>perf/matrix/spectrogram.toml</code></li><li><code>perf/matrix/vectorscope.toml</code></li></ul>
+<p><code>perf::config::parse_manifest(...)</code> parses the harness-owned TOML subset into a <code>PerfManifest</code>, and <code>PerfManifest::expand()</code> produces stable <code>ExpandedScenario</code> rows. Arrays expand as cartesian products in declaration order, while each scenario may set <code>axis_order</code> to preserve the published CSV schema. This is required because some legacy golden matrices use one order for row expansion and another order for axis columns.</p>
+<p>Each manifest scenario declares:</p>
+<ul><li><code>id</code> and <code>tier</code></li><li>optional <code>fixture</code>, <code>iterations</code>, and <code>warmup_iters</code> overrides</li><li>optional <code>expanded_id</code> template for legacy-stable scenario names</li><li><code>[scenario.axes]</code> values that the component binder converts into typed Rust enums, booleans, sizes, sample rates, and viewport dimensions</li></ul>
+<p>The <code>[diagnostics]</code> section supports both the compact form and expanded collector tables:</p>
+<pre><code>[diagnostics]
+collectors = [&quot;surface_audit&quot;]
+
+[[diagnostics.collector]]
+id = &quot;windowserver_cpu&quot;
+requirement = &quot;required&quot;
+duration = 10.0
+timeout = 20.0
+target_mode = &quot;live_app&quot;
+
+[[diagnostics.collector]]
+id = &quot;powermetrics_gpu&quot;
+requirement = &quot;optional&quot;
+overhead = &quot;medium&quot;</code></pre>
+<p>Compact entries are optional live-app collectors by default. Expanded entries can mark a collector <code>required</code>, declare expected overhead (<code>light</code>, <code>medium</code>, or <code>heavy</code>), and override the per-collector run duration or timeout. <code>perf::artifact::run_artifact_pipeline(...)</code> runs manifest diagnostics when this list is non-empty and the <code>macos-diagnostics</code> feature is enabled.</p>
+<p>The app tests prove equivalence by expanding the TOML, binding typed scenarios, and comparing the generated matrix CSV against the Phase 0 golden fixtures in <code>app/tests/perf_support/golden/</code>. Invalid manifests return <code>ManifestError</code> with a line number when parse context is known and a message naming the failing table, key, scenario, or axis.</p>
+<h3 id="ref-gates-and-automatic-best-selection">Gates and automatic best selection</h3>
+<p><code>perf/src/baseline.rs</code> derives sorted exact comparison rows from the same <code>RunArtifactInput</code> used by finalization. Baseline modes remain run-verdict controls: <code>Compare</code> reports changes, while <code>Gate</code> applies explicit metric rules. The shared workflow maps legacy <code>GateAndPromote</code> to <code>Gate</code>; the direct legacy helper remains compatibility-only. Routine best replacement is owned by the independent manifest <code>[best]</code> policy.</p>
+<p>Gate and guard rules declare <code>lower_is_better</code> or <code>higher_is_better</code>. Stage metric IDs use <code>&lt;stage-id&gt;.&lt;statistic&gt;</code>, for example <code>ui.spectrogram.texture_upload_dirty_rect.p95_exclusive_ns</code>; scenario metrics include <code>scenario.scenario_total_ns</code> and <code>scenario.updates_per_second</code>. Missing baseline/current coverage is explicit, and only matching configured gate rules can make missing coverage fail a gate.</p>
+<p>An optional <code>[best]</code> section names one exact expanded scenario and primary metric, its direction, required relative and absolute improvement margins, and <code>confirmation_runs</code> (normally 2). <code>[[best.guards]]</code> accepts maximum-regression rules only. Both primary margins and every guard must pass; <code>MetricRule</code>&#39;s legacy <code>min_improvement_pct</code> gate semantics are not reused for best selection. Keep <code>[best]</code> absent until repeated clean runs under one comparison identity establish the primary row&#39;s normal spread; set both margins above that observed noise floor and choose guards from similarly repeated rows.</p>
+<p>Best selection is strict and identity-keyed:</p>
+<ul><li>The first clean, eligible, verified run initializes an empty identity epoch.</li><li>Later improvements require distinct qualifying run IDs from the same source commit and identity. The default two-run confirmation prevents one unusually quiet measurement from replacing best.</li><li>Tiny wins, dirty/unknown source state, failed terminal verification, required collector failures, missing primary rows, guard regressions, and identity mismatches cannot win. A validated diff containing only the managed tracked best pair is treated as evidence rather than unrelated source dirt.</li><li>A workload, build, hardware, provider, display, or collector identity change starts a new epoch rather than producing a cross-environment verdict.</li><li>Gate status and best status are orthogonal: a valid non-winning run still updates rolling <code>last</code>.</li></ul>
+<p>Finite numeric collector outputs are represented as exact <code>diagnostic.&lt;collector&gt;.&lt;metric&gt;</code> rows under a synthetic <code>diagnostics</code> scenario. The live parent supports the same calibrated policy and post-marker state transitions as headless runs. Current checked-in component manifests and live profiles declare no such policy, so they refresh <code>last</code> without claiming an automatic best; collector availability alone is never a performance verdict.</p>
+<h3 id="ref-component-isolation">Component isolation</h3>
+<p>The harnesses isolate the tested component at the feature-map level:</p>
+<ul><li><code>spectrum_perf.rs</code> enables only <code>FeatureKind::Spectrum</code>.</li><li><code>spectrogram_perf.rs</code> enables only <code>FeatureKind::Spectrogram</code>.</li><li><code>vectorscope_perf.rs</code> enables only <code>FeatureKind::StereoField</code> for Polar and Lissajous scenarios, or only <code>FeatureKind::MultiBandStereoField</code> for Multiband scenarios.</li></ul>
+<p>This is important for comparison: the measured scenario should not include unrelated component work.</p>
+<h3 id="ref-egui-context-normalization"><code>egui</code> context normalization</h3>
+<p>Each scenario builds a fresh <code>egui::Context::default()</code> and installs <code>egui::FontDefinitions::empty()</code>. That removes font-atlas and font-config churn from the perf signal and makes runs easier to compare across sessions.</p>
+<h3 id="ref-spectrogram-artifact-steady-upload-pacing">Spectrogram artifact steady-upload pacing</h3>
+<p>The ignored <code>benchmark_spectrogram_perf_artifacts</code> test is available only with <code>--features perf-test-support</code>. It sets steady upload pacing directly on each harness-owned <code>SpectrogramComponent</code> immediately after construction; it does not read or write process environment.</p>
+<p>That setting forces <code>smooth_scroll = column_counter</code> after the usual exp filter for that instance only. It restores <strong>one partial texture update per measured iteration</strong> in the synthetic harness: without it, scroll-paced <code>idle_skip</code> and <code>floor(smooth_scroll)</code> gating can leave <code>G4.1</code> / <code>G4.2</code> at zero ticks for most frames even though the analyzer still advances columns, which makes aggregate stage totals hard to compare to pre-scroll-paced baselines.</p>
+<p>Run it with:</p>
+<pre><code>cargo test -p app --test spectrogram_perf --features perf-test-support \
+  benchmark_spectrogram_perf_artifacts -- --ignored --nocapture</code></pre>
+<p>Compare those artifacts only with other feature-enabled artifact runs. Normal and production components retain scroll-paced presentation.</p>
+<p>The spectrogram&#39;s horizontal reconstruction keeps a single-quad path for one-to-one physical rows and uses pooled constant-V strips only for vertical upscaling. The matrix measures normal component preparation/submission, not native GPU rendering or its tessellation copy. A separate bounded comparison includes real egui frame handling and tessellation, reporting one-quad reference versus pooled sampling at both vertical scales:</p>
+<pre><code>cargo test -p app --release --lib benchmark_row_reconstruction \
+  -- --ignored --nocapture</code></pre>
+<p>Keep native replay/window/DPI/focus/collector conditions fixed for the final before/after comparison. CPU preparation and coverage-model tests alone do not establish GPU cost or user-visible smoothness.</p>
+<p>Use separate Cargo target directories for baseline worktrees and the candidate. Before accepting reused build artifacts, inspect the tested binary&#39;s <code>--list</code> output to confirm that the new regressions are present in the workspace feature variant. Matching source hashes and a successful cached build do not by themselves prove that an executable contains those source changes.</p>
+<h3 id="ref-adding-a-new-component-to-the-harness">Adding a new component to the harness</h3>
+<p>The current framework is intentionally extensible. To add another visual component, the required pattern is:</p>
+<ol><li>Choose stable dotted <code>perf</code> trap ids for the component&#39;s real stage boundaries.</li><li>Add <code>::perf::trap!(&quot;component.stage&quot;, { ... })</code> block scopes at those boundaries.</li><li>Create <code>perf/matrix/&lt;component&gt;.toml</code>.</li><li>Create <code>app/tests/&lt;component&gt;_perf.rs</code>.</li><li>Implement the typed manifest binder plus <code>perf::scenario::Scenario</code> for the new component.</li><li>Call <code>perf::artifact::run_artifact_pipeline(...)</code> for manifest gates, finalization, rolling state, and retention. Use the generated run-local and rolling reports; routine runs must not rewrite tracked documentation.</li></ol>
+<p>Component-specific code supplies only the manifest and <code>Scenario</code> binder; the shared <code>perf</code> finalizer owns the output contract.</p></div></details>
+<details class="source-section" id="ref-3-artifact-schema"><summary>3. Artifact Schema</summary><div class="source-body"><p>Artifacts have separate generated, rolling, and tracked roots:</p>
+<pre><code>artifacts/
+  runs/&lt;series&gt;/&lt;run-id&gt;/                 # generated, ignored, retained
+  state/&lt;series&gt;/                         # rolling exact state + replay receipt, ignored
+  perf_evidence/&lt;series&gt;/&lt;identity-id&gt;/   # bounded best projection, tracked</code></pre>
+<p><code>series</code> identifies a stable workload/profile storage stream. Comparison identity is stricter; incompatible workload, build, hardware, provider, display, or collector conditions create a separate identity epoch within the same series.</p>
+<pre><code>capture -&gt; exact metrics + diagnostic classes -&gt; terminal verification
+        -&gt; bounded summary/report + run marker -&gt; last
+        -&gt; optional candidate/best/tracked evidence -&gt; retention</code></pre>
+<h3 id="ref-compact-front-door">Compact front door</h3>
+<p>Compact is the default:</p>
+<pre><code>artifacts/runs/&lt;series&gt;/&lt;run-id&gt;/
+  summary.json
+  report.md
+  metrics.json
+  metadata.json
+  diagnostics/        # normalized requested results, if any
+  collector_raw/      # raw tool payloads, if any
+  .keep               # optional retention pin
+  run.json            # terminal marker, committed last</code></pre>
+<p><code>summary.json</code> (at most 64 KiB) is a bounded, deterministic digest of identity, terminal verification, eligibility, collector status/health, coverage, totals, top changes/hotspots, captured class bytes, and best decision. Bounded arrays, including issue lists, have stable ordering and explicit total/emitted/omitted counts. <code>report.md</code> (at most 32 KiB) renders the same typed result rather than recomputing rankings. Navigation repeats the series/run ID, provides the portable fixed run root, and keeps members class-relative so a summary copied under rolling state still resolves to its source run.</p>
+<p><code>metrics.json</code> is the versioned, exact aggregate comparison database. It round-trips sorted finite <code>BaselineData</code> row values and the full canonical comparison identity with Rust&#39;s shortest lossless <code>f64</code> formatting. Readers recompute the 32-hex identity ID from those typed identity fields; malformed or same-shaped substitute IDs fail closed. The file is lossless for gates/diffs/best selection, but intentionally omits per-sample spans and raw collector streams. <code>metadata.json</code> keeps complete local capture metadata; portable tracked evidence omits PIDs and absolute/local paths.</p>
+<p>Finalization writes payloads and a non-terminal <code>pending.json</code>, performs terminal artifact/collector verification, rewrites the pending file with the exact terminal marker bytes, then atomically renames it to <code>run.json</code> as the final run-directory mutation. The rename is retryable if interrupted. Without a valid marker a directory is incomplete: it cannot update last/best or be automatically deleted.</p>
+<p>An aborted atomic reservation is therefore retained as an incomplete directory for manual forensic review, even if no payload was written.</p>
+<p>An exact retry also accepts an already committed canonical marker without rewriting it. This lets the parent recover rolling last/best state after a process interruption immediately following the terminal rename.</p>
+<p>Normal headless and live entry points reconcile newer tokenized terminal runs before allocating or launching another run. Run IDs use atomic directory reservation, while a per-series filesystem lease serializes reconciliation, terminal completion, and rolling-state mutation. The workflow advances a single atomic <code>state/&lt;series&gt;/replay-watermark.json</code> only after <code>active.json</code>; the receipt is bound to the exact <code>run.json</code> and replay token. Recovery uses the identity and source recorded by the artifact, follows the causal predecessor chain, and requires the same declared best policy when the token names one. Incomplete, legacy, and unknown layouts are skipped untouched, while malformed current replay or a corrupt or ahead receipt fails closed before new work starts.</p>
+<p>The token also binds recorded prior state and exact target member IDs. Replay accepts only prior-or-target best/projection members, completes an interrupted transition, and rejects unrelated content or an authoritative state marker paired with mixed members. Retention may remove the entire <code>detail/</code> or <code>collector_raw/</code> class without invalidating compact replay. Any retained class, plus compact and normalized diagnostics, remains strict against <code>run.json</code>.</p>
+<h3 id="ref-full-detail-and-collector-payloads">Full detail and collector payloads</h3>
+<p><code>--artifact-detail full</code> adds exactly these internal-detail files:</p>
+<pre><code>detail/
+  matrix.csv
+  folded.stacks
+  spans.json</code></pre>
+<p><code>matrix.csv</code> is the per-scenario/thread/stage rollup, <code>folded.stacks</code> preserves exclusive parent chains for flamegraph tooling, and <code>spans.json</code> is one streamed PeakTrace internal span graph. It is not documented as Chrome Trace Event JSON. Canonical finalizer runs do not emit legacy <code>raw.json</code> or a second top-level trace copy; direct legacy writer helpers remain compatibility-only.</p>
+<p>Finalization is post-measurement: compact work is proportional to comparison rows, while full detail is proportional to captured spans and uses buffered streaming to avoid a second complete span-JSON allocation.</p>
+<p>Detail mode and diagnostics intensity are independent. Normalized collector JSON and <code>diagnostics_report.md</code> live in <code>diagnostics/</code>; stdout/stderr, logs, tool staging, TOC XML, and <code>.trace</code> bundles live in <code>collector_raw/</code>. A compact heavy run may therefore be large even though it has no <code>detail/</code>.</p>
+<h3 id="ref-rolling-state-evidence-and-retention">Rolling state, evidence, and retention</h3>
+<p>Every terminal run refreshes <code>artifacts/state/&lt;series&gt;/last/</code>, even when it is failed, ineligible, or incomparable. Exact best bundles are stored under <code>state/&lt;series&gt;/best/&lt;identity-id&gt;/</code>; bounded candidate records hold distinct confirmation run IDs. <code>state/&lt;series&gt;/active.json</code> records the newest identity, run, source commit, and accepted best ID. These copies survive pruning of the source run.</p>
+<p>An initialized epoch or confirmed improvement updates the only permitted tracked generated pair:</p>
+<pre><code>artifacts/perf_evidence/&lt;series&gt;/&lt;identity-id&gt;/best.json
+artifacts/perf_evidence/&lt;series&gt;/&lt;identity-id&gt;/best.md</code></pre>
+<p>The JSON/Markdown pair carries one matching content/best ID, is capped at 64/32 KiB, and all tracked evidence is capped at 1 MiB. Validate it with:</p>
+<pre><code>cargo run -p perf --features harness --bin perf-artifacts -- check</code></pre>
+<p><code>check</code> reads the exact blobs staged in the Git index, not potentially different worktree files. Stage an intentional pair before checking; untracked or unstaged evidence is not validated. CI and <code>scripts/ci_local.sh</code> run <code>check</code>. The policy also admits the <a href="https://github.com/vladneyo/peaktrace/blob/master/artifacts/README.md">artifact guide</a> with its own 16 KiB limit and the exact reviewed phase-lock replay fixtures (<code>Drown</code>, <code>WeirdOdd</code>, <code>Firestarter</code>, <code>Grown</code>, and <code>BackItUp</code>) under <code>artifacts/captured-sessions/</code>. Both sit outside the performance evidence budget. Use exact diff when the bounded summary leaves an open question.</p>
+<pre><code>cargo run -p perf --features harness --bin perf-artifacts -- diff --series &lt;series&gt;
+cargo run -p perf --features harness --bin perf-artifacts -- diff &lt;left-metrics.json&gt; &lt;right-metrics.json&gt;</code></pre>
+<p>The state form compares active best (left) with last (right); explicit paths compare those documents directly. Output is exact right-minus-left, advisory, non-gating, and non-promotable; malformed, ineligible, or identity-mismatched inputs fail closed. Routine best selection and retention remain part of finalization, with no manual promote/prune sequence.</p>
+<p>Default retention keeps the newest 20 compact runs per series, detail for the newest 3 full runs, and raw collector payloads for the newest heavy run. Global soft byte targets are 256 MiB compact, 512 MiB detail, and 3 GiB raw. <code>.keep</code> pins a whole run. Retention is deterministic by captured time/series/run ID and fails closed for incomplete, legacy, unknown-layout, or symlinked content. Finalization reports action count, post-pass retained bytes, and deduplicated reclaimed bytes.</p>
+<h3 id="ref-agent-reading-order">Agent reading order</h3>
+<ol><li><code>artifacts/state/&lt;series&gt;/active.json</code> to resolve the active identity, then tracked <code>artifacts/perf_evidence/&lt;series&gt;/&lt;identity-id&gt;/best.json</code> when it exists.</li><li><code>artifacts/state/&lt;series&gt;/last/summary.json</code> for the newest local outcome.</li><li>Rolling <code>last/report.md</code> or tracked <code>best.md</code> for concise context.</li><li>Exact <code>metrics.json</code> through comparison code when more rows are required.</li><li>Per-run <code>detail/</code> and <code>collector_raw/</code> only for a specific unresolved issue.</li></ol></div></details>
+<details class="source-section" id="ref-4-component-stage-maps"><summary>4. Component Stage Maps</summary><div class="source-body"><h3 id="ref-spectrum-s">Spectrum (<code>S*</code>)</h3>
+<p>Trap ids are listed in <code>docs/spectrum_development_learning_guide.md#performance-instrumentation</code>.</p>
+<div class="source-table"><table><thead><tr><th scope="col">ID</th><th scope="col">Label</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>S0</code></td><td><code>analyzer_dispatch_handoff</code></td><td>Analyzer-side handoff into spectrum processing.</td></tr><tr><td><code>S1</code></td><td><code>spectrum_process_total</code></td><td>Inclusive parent scope for the spectrum DSP process path.</td></tr><tr><td><code>S2</code></td><td><code>transform_block</code></td><td>FFT or STFT-reassignment transform work.</td></tr><tr><td><code>S3</code></td><td><code>output_conversion_gating</code></td><td>Output conversion, smoothing/gating, and output-buffer publication.</td></tr><tr><td><code>S4</code></td><td><code>ui_prep</code></td><td>Spectrum data interpolation into plot buffers before drawing.</td></tr><tr><td><code>S5</code></td><td><code>ui_draw_submission</code></td><td>Inclusive parent scope for egui drawing.</td></tr><tr><td><code>S5.1</code></td><td><code>grid_axes_drawing</code></td><td>Grid and axis rendering.</td></tr><tr><td><code>S5.2</code></td><td><code>value_screen_mapping</code></td><td>Mapping dB/frequency values into screen coordinates.</td></tr><tr><td><code>S5.3</code></td><td><code>fill_mesh_build_submit</code></td><td>Filled-spectrum mesh build and submission.</td></tr><tr><td><code>S5.4</code></td><td><code>stroke_side_line_submit</code></td><td>Side-channel line stroke submission.</td></tr><tr><td><code>S5.5</code></td><td><code>hover_overlay_formatting_draw</code></td><td>Hover overlay formatting and drawing. Usually zero in the headless harness.</td></tr></tbody></table></div>
+<p>Current scenario matrix: <code>perf/matrix/spectrum.toml</code>, bound by <code>app/tests/spectrum_perf.rs</code></p>
+<p>Current spectrum matrix totals 38 scenarios:</p>
+<ul><li><code>tier_a</code> FFT baseline: <code>Fft2048</code>, <code>quality = Off</code>, fixed internal hop <code>512</code>, <code>fixture = white_noise</code>, <code>side_enabled = true/false</code>, <code>sample_rate = 48 kHz</code>, <code>block_size = 64</code>, <code>iterations = 96</code>.</li><li><code>tier_a</code> STFT sweep: <code>Stft1024Reassigned</code>, <code>quality = Accurate/Fast/Off</code>, <code>hop_size = 64/128/256/512</code>, <code>side_enabled = true/false</code>, <code>fixture = white_noise</code>, <code>sample_rate = 48 kHz</code>, <code>block_size = 64</code>, <code>iterations = 96</code>.</li><li><code>tier_b</code> throughput sweep: <code>fixture = burst</code>, <code>quality = Accurate</code>, <code>hop_size = 64</code>, <code>side_enabled = true</code>, <code>sample_rate = 44.1/48/96 kHz</code>, <code>block_size = 64/128/256/512</code>, <code>iterations = 128</code>.</li></ul>
+<p>Warm-up policy:</p>
+<ul><li>All spectrum scenarios use the default warm-up of <code>16</code> iterations.</li></ul>
+<p>Interpretation notes:</p>
+<ul><li><code>S1</code> is inclusive; do not add <code>S1 + S2 + S3</code>.</li><li><code>S5</code> is inclusive; compare <code>S5.1</code> to <code>S5.5</code> as siblings, or compare <code>S5</code> against other top-level parents.</li><li><code>S5.5</code> is usually zero unless hover input is injected into the UI context.</li></ul>
+<h3 id="ref-spectrogram-g">Spectrogram (<code>G*</code>)</h3>
+<p>Trap ids are listed in <code>docs/spectrogram_development_learning_guide.md#dsp-performance-stage-mapping</code> and the renderer instrumentation table in Module 17.</p>
+<div class="source-table"><table><thead><tr><th scope="col">ID</th><th scope="col">Label</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>G0</code></td><td><code>analyzer_dispatch_handoff</code></td><td>Analyzer-side handoff into spectrogram processing.</td></tr><tr><td><code>G1</code></td><td><code>spectrogram_process_total</code></td><td>Inclusive spectrogram ingest/process path in <code>Spectrogram::process(...)</code>.</td></tr><tr><td><code>G2</code></td><td><code>transform_reassignment_core</code></td><td>Worker-side transform/reassignment core.</td></tr><tr><td><code>G3</code></td><td><code>column_emission_scroll_bookkeeping</code></td><td>Ready-column drain, ring-buffer copy, and column counter advancement.</td></tr><tr><td><code>G4.0</code></td><td><code>ui_prep_downsample_full</code></td><td>Full downsample/rebuild path, including cold-init clear or genuine resize rebuild.</td></tr><tr><td><code>G4.1</code></td><td><code>ui_prep_downsample_partial</code></td><td>Partial downsample path for dirty destination spans.</td></tr><tr><td><code>G4.2</code></td><td><code>ui_prep_patch_staging</code></td><td>Patch image staging before partial texture upload.</td></tr><tr><td><code>G5</code></td><td><code>ui_draw_uv_prep</code></td><td>UV window prep (<code>oldest_u</code>, <code>atlas_window_uv_range</code>) before painting. Sibling to <code>G5.2</code>–<code>G5.4</code>, not an inclusive parent.</td></tr><tr><td><code>G5.1</code></td><td><code>texture_upload_dirty_rect</code></td><td>Full or partial texture upload into egui.</td></tr><tr><td><code>G5.2</code></td><td><code>image_submission</code></td><td>Wrapped texture draw (<code>draw_wrapped_texture</code> single-rect atlas window).</td></tr><tr><td><code>G5.3</code></td><td><code>axes_grid_legend</code></td><td>Axes/grid/legend overlay stage (placeholder scope today).</td></tr><tr><td><code>G5.4</code></td><td><code>hover_overlay_crosshair</code></td><td>Hover crosshair and frequency label. Usually zero in automated runs.</td></tr></tbody></table></div>
+<p>Current scenario matrix: <code>perf/matrix/spectrogram.toml</code>, bound by <code>app/tests/spectrogram_perf.rs</code></p>
+<p>Current spectrogram matrix totals 40 scenarios:</p>
+<ul><li><code>tier_a</code> profile and hop sweep: <code>profile = RealtimeDefault/DenseExperimental</code>, <code>hop_size = 64/128/256/512</code>, <code>side_enabled = true/false</code>, <code>fixture = white_noise</code>, <code>sample_rate = 48 kHz</code>, <code>block_size = 64</code>, <code>viewport = 1280x720</code>, <code>iterations = 128</code>.</li><li><code>tier_a</code> grid sizing follows the selected profile:</li><li><code>RealtimeDefault</code>: <code>grid_width = 1024</code>, <code>grid_height = 2048</code></li><li><code>DenseExperimental</code>: <code>grid_width = 2048</code>, <code>grid_height = 2048</code></li><li><code>tier_b</code> UI stress sweep: <code>fixture = burst/log_sweep</code>, <code>hop_size = 64/1024</code>, <code>viewport = 480x180 or 1920x900</code>, <code>profile = RealtimeDefault</code>, <code>sample_rate = 48 kHz</code>, <code>block_size = 64</code>, <code>iterations = 128</code>.</li><li><code>tier_c</code> throughput sweep: <code>fixture = white_noise</code>, <code>profile = RealtimeDefault</code>, <code>hop_size = 64</code>, <code>side_enabled = true</code>, <code>sample_rate = 44.1/48/96 kHz</code>, <code>block_size = 64/128/256/512</code>, <code>viewport = 1280x720</code>, <code>iterations = 128</code>.</li><li><code>tier_cold</code> cold-start coverage: <code>fixture = white_noise</code>, <code>profile = RealtimeDefault/DenseExperimental</code>, <code>viewport = 1280x720 or 1920x900</code>, <code>sample_rate = 48 kHz</code>, <code>block_size = 64</code>, <code>hop_size = 64</code>, <code>iterations = 1</code>.</li></ul>
+<p>Warm-up policy:</p>
+<ul><li><code>tier_a</code>, <code>tier_b</code>, and <code>tier_c</code> use <code>DEFAULT_WARMUP_ITERS = 16</code>.</li><li><code>tier_cold</code> uses <code>warmup_iters = 0</code>.</li></ul>
+<p>Interpretation notes:</p>
+<ul><li><code>G4</code> is no longer a single stage. Full rebuild, partial downsample, and patch staging are separate buckets.</li><li><code>G5.1</code> texture upload is deliberately outside the <code>G4.*</code> scopes.</li><li><code>G5</code> does <strong>not</strong> wrap <code>G5.2</code>; do not treat <code>G5 + G5.2</code> as parent/child double-counting for spectrogram (contrast spectrum <code>S5</code> above).</li><li>Artifacts from before the <code>G5</code> / <code>PEAKTRACE_*</code> harness change may list <code>G5</code> as <code>ui_draw_total</code> with inclusive timing; re-run the harness for apples-to-apples totals.</li><li><code>tier_cold</code> should not be compared directly against warmed tiers for steady-state conclusions.</li><li><code>G2</code> is worker-thread transform work, while <code>G5.*</code> is UI-thread work. They contribute to the same aggregate artifacts, but not to the same single-thread critical path.</li><li><code>G5.4</code> is usually zero unless hover input is injected.</li></ul>
+<h3 id="ref-vectorscope-v">Vectorscope (<code>V*</code>)</h3>
+<div class="source-table"><table><thead><tr><th scope="col">ID</th><th scope="col">Label</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>V0</code></td><td><code>analyzer_dispatch_handoff</code></td><td>Inclusive analyzer call and feature handoff for the enabled single-band or multiband vectorscope path.</td></tr><tr><td><code>V1</code></td><td><code>stereo_field_process_total</code></td><td>Single-band stereo-field DSP processing.</td></tr><tr><td><code>V1.1</code></td><td><code>multiband_process_total</code></td><td>Multiband filtering, decimation, and ring-buffer publication.</td></tr><tr><td><code>V2</code></td><td><code>point_walk_project_decay_cull</code></td><td>Ring-buffer walk, projection, silence filtering, and lifespan/decay culling.</td></tr><tr><td><code>V3</code></td><td><code>mesh_build_normal_points</code></td><td>Quad mesh construction and submission for normal visible points.</td></tr><tr><td><code>V3.1</code></td><td><code>mesh_build_clipped_points</code></td><td>Quad mesh construction and submission for clipped samples.</td></tr><tr><td><code>V4</code></td><td><code>grid_labels_draw</code></td><td>Arc, crosshair, safe lines, labels, and dashed decorations.</td></tr><tr><td><code>V5</code></td><td><code>ui_draw_total</code></td><td>Inclusive vectorscope UI wrapper.</td></tr></tbody></table></div>
+<p>The exact stage ids are <code>dsp.vectorscope.*</code> and <code>ui.vectorscope.*</code>, matching the labels above. Current scenario matrix: <code>perf/matrix/vectorscope.toml</code>, bound by <code>app/tests/vectorscope_perf.rs</code>.</p>
+<p>The vectorscope matrix contains 189 scenarios: three modes (<code>Polar</code>, <code>Lissajous</code>, <code>Multiband</code>) × three point-density grades (6, 8, 10) × seven fixtures × three viewports (<code>default</code>, <code>narrow</code>, <code>large</code>). All scenarios use a 48 kHz sample rate, block size 64, 16 warm-up iterations, 96 measured iterations, and clipped-sample rendering enabled.</p>
+<p>Interpretation notes:</p>
+<ul><li><code>V0</code> is inclusive of <code>V1</code> or <code>V1.1</code>; do not add the child to <code>V0</code> when calculating analyzer wall time.</li><li><code>V5</code> is inclusive of <code>V2</code>, <code>V3</code>, <code>V3.1</code>, and <code>V4</code>. Compare its children as sibling attribution or compare <code>V5</code> against other top-level stages.</li><li>Multiband rendering invokes <code>V2</code>, <code>V3</code>, and <code>V3.1</code> once for each low, mid, and high snapshot per frame.</li><li><code>V3.1</code> records the existing clipped-mesh branch even when a fixture produces no clipped points; use its exclusive time and fixture context when interpreting it.</li><li>These traps measure CPU-side DSP and egui mesh preparation. Use the live <code>vectorscope_only</code> heavy diagnostics profile for Metal, WindowServer, powermetrics, and present/vsync evidence.</li></ul></div></details>
+<details class="source-section" id="ref-5-commands"><summary>5. Commands</summary><div class="source-body"><p>Run the spectrum harness:</p>
+<pre><code>cargo test -p app --release --test spectrum_perf -- --ignored --nocapture benchmark_spectrum_perf_artifacts</code></pre>
+<p>Run the spectrogram harness:</p>
+<pre><code>cargo test -p app --release --test spectrogram_perf -- --ignored --nocapture benchmark_spectrogram_perf_artifacts</code></pre>
+<p>Run the vectorscope harness:</p>
+<pre><code>cargo test -p app --release --test vectorscope_perf -- --ignored --nocapture benchmark_vectorscope_perf_artifacts</code></pre>
+<p>Run the framework diagnostics tests:</p>
+<pre><code>cargo test -p perf --features harness,macos-diagnostics</code></pre>
+<p>Run the ignored storage overhead diagnostic:</p>
+<pre><code>cargo test -p perf --features harness,macos-diagnostics storage::tests::measure_close_span_overhead -- --ignored --nocapture</code></pre>
+<p>Validate the tracked artifact policy:</p>
+<pre><code>cargo run -p perf --features harness --bin perf-artifacts -- check</code></pre>
+<p><code>cargo test -p perf --features harness,macos-diagnostics,macros</code> validates the framework: parser fixtures, command construction, collector lifecycle, normalized artifact writing, aggregation, reports, baseline eligibility, and proc-macro recording behavior. It does not launch a native PeakTrace window and does not prove that macOS collectors sampled the app while it was rendering.</p>
+<h3 id="ref-unattended-macos-collector-access">Unattended macOS collector access</h3>
+<p>Run Codex/Claude, Cargo, <code>xctrace</code>, <code>top</code>, and the CoreGraphics surface audit as the normal login user. Of the default heavy collectors, only <code>powermetrics_gpu</code> needs elevation. Never launch an agent or the diagnostics command with <code>sudo</code>: doing so creates root-owned <code>.serena/</code>, <code>target/</code>, or <code>artifacts/</code> content and makes later normal-user work unreliable.</p>
+<p>For unattended runs, configure the scoped <code>sudoers.d</code> rule in <a href="https://github.com/vladneyo/peaktrace/blob/master/docs/macos-windowserver-diagnostics.md#unattended-agent-access-for-powermetrics">`macos-windowserver-diagnostics.md`</a> once from an interactive terminal. Then verify from the normal agent shell:</p>
+<pre><code># Must print a non-zero uid.
+id -u
+
+# Both commands must exit 0 immediately without prompting.
+sudo -n true
+sudo -n /usr/bin/powermetrics --samplers gpu_power -n 1 -i 1000 --format plist &gt;/dev/null</code></pre>
+<p><code>sudo -v</code> is not an unattended-agent setup: sudo tickets can be tied to the interactive terminal and agents cannot answer a password prompt. <code>sudo -n</code> fails immediately when the machine rule is absent or incorrect.</p>
+<p>Run native-window live GPU investigation profiles on macOS through the Cargo diagnostics entry point. The default is the normal all-feature app profile with heavy diagnostics:</p>
+<pre><code>cargo run -p perf --bin diagnostics
+cargo run -p perf --bin diagnostics -- --profile default --diagnostics heavy
+
+# Explicit release build of the parent; verified unattended all-tool form.
+cargo run -p perf --release --bin diagnostics -- --profile default --diagnostics heavy</code></pre>
+<p>Feature-isolation runs also use heavy diagnostics by default. Keep window size, display, provider, sample rate, visibility, duration, and collector set fixed across comparisons:</p>
+<pre><code>cargo run -p perf --bin diagnostics -- --profile spectrum_only
+cargo run -p perf --bin diagnostics -- --profile spectrogram_only
+cargo run -p perf --bin diagnostics -- --profile vectorscope_only
+cargo run -p perf --bin diagnostics -- --profile pitch_oscilloscope_only
+cargo run -p perf --bin diagnostics -- --profile low_end_coherence_only</code></pre>
+<p>The always-on internal Pitch service is measured by the disjoint <code>dsp.pitch.service_total</code> trap even though it has no feature lane. Optional Low-End work is measured by <code>dsp.low_end_coherence.process_total</code> and by the <code>LowEndCoherence</code> bus lane, so matched <code>pitch_oscilloscope_only</code> and <code>low_end_coherence_only</code> runs can keep the permanent Mid service separate from the additional L/R evidence-bank cost. Baseline identity comparison ignores only the historical enabled-feature name <code>Pitch</code>: the service now runs for every profile, so removing that obsolete lane label is not a compute-profile difference. All actual user-facing feature differences, including <code>LowEndCoherence</code>, remain identity mismatches.</p>
+<p>For deterministic non-silent HAL evidence, opt into the diagnostics-owned fixture supervisor and keep the recording at least twelve seconds:</p>
+<pre><code>env CARGO_BUILD_JOBS=1 cargo run -p perf --release --bin diagnostics -- \
+  --profile default \
+  --visibility visible \
+  --warmup-secs 1 \
+  --record-secs 12 \
+  --diagnostics none \
+  --artifact-detail compact \
+  --standalone-features mac-hal \
+  --play-fixture</code></pre>
+<p>The parent serially prebuilds <code>standalone</code> with one job before any playback, then launches <code>target/release/PeakTrace</code> directly. Fixture mode owns exactly two <code>/usr/bin/afplay -v 0.1</code> passes and the direct app child in one bounded supervisor. Do not reproduce this as separate playback/app sessions: Cargo latency and warm-up can leave the cited five-second window silent.</p>
+<p>Use reduced collection only for CLI mechanics checks or when a required local tool is unavailable:</p>
+<pre><code>cargo run -p perf --bin diagnostics -- --profile default --diagnostics light --record-secs 15 --warmup-secs 5
+cargo run -p perf --bin diagnostics -- --profile spectrogram_only --diagnostics light --debug-console closed
+cargo run -p perf --bin diagnostics -- --profile default --collectors live-smoke --record-secs 10 --warmup-secs 3</code></pre>
+<p>A replay restores its captured audio configuration before analysis. Match the intended true-peak quality explicitly with <code>--true-peak-quality x4|x8|x16</code>; the resolved choice is encoded as <code>light-tp-xN</code> (or the equivalent intensity) in the comparison identity. A live user&#39;s X16 setting cannot be compared directly with a recording that restores X4. Also inspect <code>bus_health_5s.target_hz</code>: a visible but unfocused 60 Hz run may pass terminal verification and share the visible identity fields, yet it does not qualify for a focused 120 Hz CPU target.</p>
+<p>Live diagnostics replace both strip and fullscreen feature maps with the selected profile. In particular, <code>default</code> uses <code>AppConfig::default_features()</code>: it disables optional Low-End Coherence even if the saved fullscreen map enables it. Inspect the actual <code>enabled_features</code> metadata and feature mask before comparing with a normal app session. A fixed-profile replay can establish a controlled change within that profile; it does not establish a CPU target for a differently configured live app. The <code>low_end_coherence_only</code> profile isolates that analyzer&#39;s costs and is a separate comparison identity.</p>
+<p><code>scripts/perf_live_macos.sh</code> delegates to the same Cargo binary and does not own defaults, collector selection, preflight, or verification logic.</p>
+<p>The diagnostics binary writes each live run under <code>artifacts/runs/gpu_&lt;feature-profile&gt;_&lt;visibility&gt;/&lt;run-id&gt;/</code> by default and prints the exact run directory. <code>--collectors live-smoke</code> maps to <code>windowserver_cpu,surface_audit</code> and fails unless WindowServer CPU and native CoreGraphics surface evidence are present. <code>--diagnostics light</code> adds <code>egui_render_stats</code> and target-PID <code>process_cpu</code>. <code>--diagnostics heavy</code> adds <code>powermetrics_gpu</code>, <code>core_animation_trace</code>, and <code>metal_system_trace</code>; those can report structured permission/template failures while preserving the internal trap artifacts. Every live recording also appends the required in-process <code>app_runtime</code> collector after capture; it is not an external manifest collector and is not part of the CLI collector override. When powermetrics is requested, the CLI first runs <code>sudo -n true</code>; if that fails, configure the scoped unattended rule linked above and repeat both preflight commands before re-running diagnostics. The collector elevates only <code>/usr/bin/powermetrics</code>; the diagnostics parent and every other tool stay under the normal user. For managed live runs, only <code>metal_system_trace</code> has a shorter sampling window: its all-processes xctrace duration is <code>min(record_secs, 5)</code>. A default 15-second run therefore keeps app/runtime telemetry, egui, process/WindowServer CPU, powermetrics, and the overall recording window at 15 seconds while Metal samples the first 5 seconds. <code>requested_capture_secs</code> records the resolved Metal window in normalized output. Runs with this policy use a <code>metal5</code> diagnostic-run-mode suffix, such as <code>heavy-metal5</code> or <code>custom-metal5</code>, so their comparison identity cannot silently match legacy full-window Metal runs.</p>
+<p>Metal System Trace finalization can take substantially longer than its sampling window under an active rendering workload. The collector still allows up to 120 seconds after the requested xctrace duration for bundle finalization; this can extend CLI wall time but does not extend either sampling window.</p>
+<p>Live recorder env vars are an implementation detail and fallback debugging path, not the operator interface. The diagnostics CLI is the parent orchestrator. It completes a serial release prebuild and launches the resulting standalone binary directly as a child; it never starts playback while Cargo is still resolving or compiling. The environment transports the CLI&#39;s validated, resolved run config across that process boundary without coupling the app to the diagnostics binary. Prefer CLI flags so defaults, preflight, collector lifecycle, fixture ownership, and verification remain under one owner.</p>
+<ul><li><code>PEAKTRACE_PERF_RECORD=1</code> enables the recorder. Normal app runs leave it unset.</li><li><code>PEAKTRACE_PERF_ARTIFACT_DIR</code> is required by the child and is treated as the series root; each run writes a new <code>&lt;UTC-datetime&gt;-runNNN/</code> directory under it.</li><li><code>PEAKTRACE_PERF_FEATURE_PROFILE</code> is <code>default</code>, <code>spectrum_only</code>, <code>spectrogram_only</code>, <code>vectorscope_only</code>, <code>pitch_oscilloscope_only</code>, or <code>low_end_coherence_only</code>.</li><li><code>PEAKTRACE_PERF_WARMUP_SECS</code> defaults to <code>5.0</code>.</li><li><code>PEAKTRACE_PERF_RECORD_SECS</code> defaults to <code>15.0</code>.</li><li><code>PEAKTRACE_PERF_COMPONENT</code> defaults to <code>&lt;feature-profile&gt;_live</code>.</li><li><code>PEAKTRACE_PERF_VISIBILITY</code> is <code>visible</code> or <code>hidden</code>; hidden mode minimizes the viewport after warm-up, just before recording starts.</li><li><code>PEAKTRACE_PERF_DEBUG_CONSOLE</code> is <code>open</code> (default) or <code>closed</code>. It controls the bottom debug-console band independently from viewport visibility, and is included in artifact metadata and comparison identity.</li><li><code>PEAKTRACE_PERF_DIAGNOSTICS</code> is <code>none</code>, <code>light</code>, or <code>heavy</code>. <code>light</code> starts <code>egui_render_stats</code>, <code>windowserver_cpu</code>, <code>process_cpu</code>, and <code>surface_audit</code>. <code>heavy</code> adds <code>powermetrics_gpu</code>, <code>core_animation_trace</code>, and <code>metal_system_trace</code>.</li><li><code>PEAKTRACE_PERF_DIAGNOSTIC_RUN_MODE</code> records the resolved operator mode such as <code>heavy-metal5</code>, <code>custom-metal5</code>, <code>light</code>, <code>live-smoke</code>, or <code>heavy-no-metal</code>.</li><li><code>PEAKTRACE_PERF_ARTIFACT_DETAIL</code> is <code>compact</code> (default) or <code>full</code>.</li><li><code>PEAKTRACE_PERF_COLLECTORS</code> is an optional comma-separated override such as <code>windowserver_cpu,surface_audit</code>.</li><li><code>PEAKTRACE_PERF_STANDALONE_FEATURES</code> records the standalone feature list used by the launcher, normally <code>mac-hal</code>.</li></ul>
+<p>Operational notes:</p>
+<ul><li>Framework tests validate the library and do not run a live app.</li><li>Headless matrix artifact tests are manual <code>#[ignore]</code> tests. They write only ignored run/rolling state unless an initialized or confirmed best updates its bounded evidence pair.</li><li>Live diagnostics runs write <code>artifacts/runs/gpu_&lt;feature-profile&gt;_&lt;visibility&gt;/&lt;run-id&gt;/</code>; custom roots are rejected so state, retention, and ignore policy share one boundary.</li><li>The current spectrum, spectrogram, and vectorscope manifests set <code>collectors = []</code>, so their ignored tests remain CPU/trap artifact runs until the manifest opts into diagnostic collectors.</li><li><code>run_artifact_pipeline(...)</code> starts manifest-driven sidecar collectors when <code>[diagnostics]</code> contains compact or expanded collectors and <code>macos-diagnostics</code> is enabled.</li><li>The live recorder collects internal <code>perf</code> traps from a real native window and can start diagnostics sidecars for the same recording window through child-process env transport set by the diagnostics CLI.</li><li>The diagnostics parent verifies normalized and raw collector evidence after the app exits unless <code>--no-verify</code> is passed, then commits terminal <code>run.json</code>. See <a href="#ref-7-macos-diagnostics-and-gpu-workflow">7. macOS Diagnostics and GPU Workflow</a>.</li><li>Source commit/cleanliness is fixed before diagnostics and measurement. The parent validates and uses that staged source, rejects drift, and, when a live best policy is supplied, renders the comparison against the pre-run best and bounded meaningful changes before committing <code>run.json</code>.</li><li>The stored artifact metadata records <code>git_sha</code>, <code>cpu_model</code>, <code>os_version</code>, <code>build_profile</code>, Cargo feature flags, live feature profile, warm-up/record duration, standalone features, provider profile/type, sample rate, window/display information, viewport visibility, debug-console state, collector set, diagnostic run mode, and <code>comparison_key</code>. Runs with different comparison keys are not directly comparable.</li><li><code>--release</code> is the expected mode for meaningful comparisons. Running the harness in debug is useful only for local development sanity checks, not for historical comparison.</li></ul>
+<p>Live recording uses an explicit asynchronous lifecycle:</p>
+<pre><code>warming up -&gt; starting diagnostics -&gt; recording -&gt; completing telemetry -&gt; finalizing -&gt; close</code></pre>
+<p>Collector capability checks and process startup run on a diagnostics worker; the measurement clock starts only after that worker returns. At the configured recording boundary, trap recording and egui render-stat capture stop immediately. In a run longer than 5 seconds, Metal sampling has already stopped and xctrace can finalize concurrently while the measured app and other collectors continue. Stream telemetry is disabled at the recording boundary. The UI then waits only for a newly started five-second bus-health window to complete (plus a bounded 500 ms scheduling grace). The terminal deadline always reserves one complete five-second window so a replay-loop epoch transition near the recording boundary cannot erase the only eligible aggregate. If the measurement-owned aggregate already completed, finalization begins immediately. The finalizer waits at most 250 ms for an in-flight stream callback to quiesce. Collector shutdown, xctrace bundle finalization, TOC export, and artifact serialization then run on a finalizer worker while egui remains responsive. The app closes only after that worker completes. Terminal output reports worker duration and the number of UI frames advanced during startup, telemetry completion, and finalization. Those post-window frames are not included in <code>scenario_total_ns</code>, trap snapshots, <code>egui_render_stats.json</code>, or the measured frame/audio portions of <code>app_runtime.json</code>.</p>
+<p><code>app_runtime</code> uses fixed 257-bucket histograms and saturating counters. Regular histogram buckets report inclusive upper edges, so an exact edge value remains in that bucket rather than being rounded up by one bucket. The UI records frame-interval p50/p95/p99/max, exact counts above 8.333333 ms, 16.666667 ms, and 33.333333 ms, and the longest consecutive 60 Hz-budget streak. HAL and SCK callbacks record duration, inter-arrival, output frames, layout, scratch growth/oversize events, producer/scratch lock misses, and ring transport in interleaved <code>f32</code> values. <code>converted</code>, <code>requested</code>, <code>pushed</code>, <code>dropped</code>, occupancy, and high-water use that same unit; accepted artifacts require <code>converted = requested</code>, <code>requested = pushed + dropped</code>, zero dropped values, zero scratch growth, and zero scratch/producer lock failures. A nonzero loss or realtime-health counter makes the required runtime collector partial and fails strict terminal verification. Callback instrumentation performs one inactive atomic check outside managed captures; active capture uses fixed atomics and a pre-created monotonic <code>Instant</code> epoch, with all allocation and JSON formatting deferred to finalization.</p>
+<p>Runtime telemetry schema 3 also embeds completed one- and five-second <code>bus_health</code> windows. Each window carries an exact sequence/domain/render/epoch identity, backend and sample rate, callback frame distributions, provider transport/ring conservation, consumer backlog, per-lane settlement and component outcomes, labelled source age, split work versus schedule lateness, and fixed module contracts for Spectrum, Spectrogram, and vectorscope. The causal object stores independent expected/failure/unknown causes with observed value, threshold, unit, comparison, scope, and evidence code. <code>healthy</code> means no failure is active; <code>mixed</code> requires at least two failures; any unknown cause or provider/module/component conservation residual makes the runtime measurement incomplete.</p>
+<p>Presentation cadence is reported separately from fresh-audio cadence: <code>actual_hz</code> and the raw FrameClock <code>schedule_overrun_count</code> describe UI presentation, while <code>provider.callback_hz</code> and callback inter-arrival describe input delivery. When an available, coherent provider has at least two callback observations, <code>schedule_present_late</code> compares presentation Hz with 95% of that provider rate rather than treating every interval beyond the 120 Hz budget as a failure. This makes a 48 kHz / 512-frame input cadence (93.75 Hz) healthy at roughly 94–96 UI updates/s while retaining raw interval evidence. If provider cadence is unavailable, the classifier falls back to the raw interval-overrun periods—one input period plus one worker/UI handoff—before it is diagnosed as worker late. Without trustworthy provider timing it uses two FrameClock budgets; transport loss, backlog, slot starvation, processing loss, and work-budget failures remain independent alerts. Legacy classifier/worst-lane fields remain explicitly prefixed <code>legacy_</code> for old-artifact comparison and are not the causal oracle.</p>
+<p>The verifier requires schema 3, both window identities, coherent/available provider boundaries, zero provider unit/conservation residuals, zero settlement/consumer/module/component residuals, a complete causal diagnosis, and zero timing-sink loss. It does not require <code>failure_count == 0</code>: a fully observed performance failure is valid evidence even though it may fail a separate product acceptance threshold. The optional aggregate <code>timing_sink</code> JSONL uses schema 2 and serializes the same causal evidence through a bounded writer channel.</p>
+<p>Recommended workflow for a reproducible comparison:</p>
+<ol><li>Start from the commit you want to measure.</li><li>Run the relevant ignored test in <code>--release</code>.</li><li>Read <code>artifacts/state/&lt;series&gt;/last/summary.json</code>, then <code>last/report.md</code>.</li><li>If a best policy is configured, inspect the reported unchanged/candidate/ confirmed decision; do not run a separate promotion command.</li><li>Use exact <code>metrics.json</code> only when bounded changes are insufficient. Re-run with <code>--artifact-detail full</code> for <code>detail/</code> only when spans are necessary.</li></ol>
+<p>The rolling state paths above are the preferred artifact reading order; tracked audit documents are not a latest-run index.</p></div></details>
+<details class="source-section" id="ref-6-comparison-rules"><summary>6. Comparison Rules</summary><div class="source-body"><p>For meaningful comparisons, keep the following fixed unless the change under test explicitly targets one of them:</p>
+<ul><li>Machine / CPU model</li><li>OS version</li><li>Build profile</li><li>Cargo feature flags</li><li>Feature profile</li><li>Stream provider profile and provider type</li><li>Sample rate</li><li>Window size, display scale, display identifier, and visibility</li><li>Collector set when diagnostics are part of the comparison</li><li>Scenario tier</li><li>Fixture</li><li>Scenario axes</li><li>Iteration count</li><li>Warm-up policy</li></ul>
+<p>Use the metrics as follows:</p>
+<ul><li>Use <code>updates_per_second</code> and <code>scenario_total_ns</code> for end-to-end throughput.</li><li>Use <code>p95_inclusive_ns</code>, <code>p99_inclusive_ns</code>, <code>p95_exclusive_ns</code>, and <code>p99_exclusive_ns</code> to identify local stage regressions.</li><li>Use <code>exclusive_ns</code> when ranking aggregate bottlenecks across an entire matrix.</li><li>Use <code>share_of_thread_exclusive</code> and <code>share_of_scenario_wall</code> only within the context of the current run. For <strong>spectrum</strong>, account for inclusive parents (<code>S1</code>, <code>S5</code>). For <strong>spectrogram</strong>, <code>G5</code> is not inclusive of <code>G5.2</code> (sibling scopes).</li><li>Use <code>MetricDirection::LowerIsBetter</code> for nanosecond metrics and <code>MetricDirection::HigherIsBetter</code> for <code>scenario.updates_per_second</code> baseline gates.</li></ul>
+<p>Do not make these mistakes:</p>
+<ul><li>Do not compare <code>tier_cold</code> against warmed tiers and call that a steady-state regression.</li><li>Do not add <strong>spectrum</strong> inclusive parent stages (<code>S1</code>, <code>S5</code>) to their child stages as if the buckets were disjoint.</li><li>Do not compare scenarios with different axis values and assume the delta is code-only.</li><li>Do not treat a stage with <code>count == 0</code> as missing instrumentation; it may simply be a condition that did not occur in that scenario.</li><li>Do not compare spectrogram artifact runs with and without <code>perf-test-support</code> steady upload pacing — without it, <code>G4.1</code> may not accumulate in the headless harness.</li></ul>
+<p>Recommended interpretation discipline:</p>
+<ol><li>First compare <code>scenario_total_ns</code> and <code>updates_per_second</code> to decide whether there is a real end-to-end regression.</li><li>Then compare inclusive/exclusive stage totals and percentiles within the same tier and axis set.</li><li>For spectrogram, separate cold-path conclusions (<code>tier_cold</code>, <code>G4.0</code>) from warmed-path conclusions (<code>tier_a</code> to <code>tier_c</code>, <code>G4.1</code>, <code>G4.2</code>).</li><li>When a <strong>spectrum</strong> top-level inclusive stage changes, check whether the child stages moved with it before concluding where the regression lives.</li></ol>
+<p>If you update the scenario matrix, stage map, artifact schema, warm-up policy, or report outputs, update this document in the same change so the documentation remains a usable operating reference rather than a stale summary.</p>
+<h3 id="ref-cpu-claims-and-hardware-counter-attribution">CPU% claims and hardware-counter attribution</h3>
+<p>Process CPU% (Activity Monitor, <code>top</code>, the diagnostics <code>process CPU</code> collector) is CPU <em>time</em> ÷ wall time. On Apple Silicon, constant work reads different percentages as the OS changes the cluster clock, P/E-core placement, or cycles lost to contention. One PeakTrace binary on one replay input read 20.3% at 2.93 GHz and 25.1% at 2.18 GHz. A user-reported ~30% episode retired the same instructions per second as its 17% intervals (<a href="https://github.com/vladneyo/peaktrace/blob/master/audits/spectrogram-cpu-latch-investigation.md">audit</a>).</p>
+<p>Before attributing a CPU% change to code, attach <code>.agents/skills/perf-test/scripts/cpu_counters.py record</code> to the running app. It is sudo-free and reads libproc rusage-v6 cycles, instructions, P-core time and energy, plus named per-thread time. Then run <code>summarize</code>. It decomposes the high/low CPU% ratio exactly into instructions/s (work) × cycles per instruction × clock and names the material causes. Compare builds by cycles and instructions per frame at verified equal cadence, not by CPU%. Fields, validation (<code>calibrate</code>) and limits are in <a href="https://github.com/vladneyo/peaktrace/blob/master/.agents/skills/perf-test/references/cpu-counters.md">the perf-test counter reference</a>.</p></div></details>
+<details class="source-section" id="ref-7-macos-diagnostics-and-gpu-workflow"><summary>7. macOS Diagnostics and GPU Workflow</summary><div class="source-body"><p>The <code>perf</code> crate separates CPU trap attribution from run-level OS/GPU diagnostics.</p>
+<p><code>trap!</code> answers: which PeakTrace code scopes consumed CPU time while traps were enabled?</p>
+<p>Collectors answer: what did the app runtime, egui, PeakTrace process, WindowServer, Core Animation, Metal, or GPU power counters report while the workload was running?</p>
+<p>Collectors are never attached to individual scopes. Headless matrix manifests do not enable collectors unless their <code>[diagnostics]</code> section names them. The live Cargo diagnostics workflow is different: <code>cargo run -p perf --bin diagnostics</code> uses heavy diagnostics by default and requests every currently useful live collector. Collectors run as sidecars around a workload through <code>perf::collectors::run_collectors(...)</code> or the manifest bridge <code>perf::collectors::run_manifest_diagnostics(...)</code>, then <code>perf::collectors::write_diagnostics_artifacts(...)</code> writes normalized evidence under the run&#39;s <code>diagnostics/</code> directory. Unknown, unsupported, or unavailable manifest collectors are reported as structured missing evidence instead of being silently skipped.</p>
+<h3 id="ref-custom-gpu-wgsl-renderer-validation">Custom GPU (WGSL) renderer validation</h3>
+<p>Run <code>cargo run -p app --example waveform_gpu_check --features perf-test-support</code> for the bounded native shader contract. It opens its own window, uses no audio/config, emits a JSON pixel/resource report and exits. Keep this separate from CPU performance measurement.</p>
+<p>The <a href="gpu-rendering.html">GPU rendering architecture</a> defines the waveform&#39;s packed format, physical viewport, source-generation fences, CPU fallback, and resource lifetime. Use the <code>waveform_*</code> fields in raw render stats for encoded custom-lane uploads and draws. <code>waveform_bytes</code> counts 40 payload bytes per packed column. A failed surface acquisition can drop an encoded upload. The count excludes row padding and the draw uniform. Egui&#39;s texture counters cover its own texture deltas. Its vertex and index counts describe ordinary meshes.</p>
+<p>Validate Rust geometry/submission contracts and the actual assembled shader separately. A headless codec test or successful shader compilation does not prove the GPU output. Compare real render/readback fixtures with an independent reference, report unavailable graphics contexts explicitly, and keep readbacks out of steady-state production rendering. For performance comparisons record achieved cadence, viewport/DPI, source, enabled modules, visibility and hardware; do not attribute lower CPU solely to GPU efficiency if the frame rate changed.</p>
+<h3 id="ref-native-frame-measurement">Native frame measurement</h3>
+<p>Use app-runtime or bus telemetry for app work and cycle cadence. Eframe tessellation, egui-wgpu upload staging, surface acquisition, and queue submission run later on the UI thread. Thread counters include both app work and the native paint path. Stacks can identify sampled call sites. Use Metal command intervals for GPU execution and display events for frames on screen. Preserve each collector&#39;s sampling window and scope in the report. See the <a href="https://github.com/vladneyo/peaktrace/blob/master/audits/wgpu-cpu-attribution.md">wgpu CPU attribution audit</a>.</p>
+<p>Current collectors behind the <code>macos-diagnostics</code> feature:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Collector</th><th scope="col">Overhead</th><th scope="col">Evidence</th></tr></thead><tbody><tr><td><code>app_runtime</code></td><td>light</td><td>Required in-process live-run evidence: frame intervals/hitches, callback duration/inter-arrival/output-frame distributions, layouts, transport/loss counters, ring capacity/high-water, oversize/growth events, and callback lock misses. Raw fixed histograms remain objects while finite scalars become <code>diagnostic.app_runtime.*</code> comparison rows.</td></tr><tr><td><code>egui_render_stats</code></td><td>light</td><td>Parses the egui render-stats log for FPS, shapes, primitives, vertices, indices, texture uploads, texture bytes, and spectrogram render nanoseconds. The diagnostics CLI enables the producer and points <code>PEAKTRACE_EGUI_RENDER_STATS_LOG</code> at the live artifact root.</td></tr><tr><td><code>windowserver_cpu</code></td><td>light</td><td>Starts a managed <code>top</code> sampler and reports WindowServer CPU samples, p50, p95, and max.</td></tr><tr><td><code>process_cpu</code></td><td>light</td><td>Starts a managed PID-filtered <code>top</code> sampler for the live PeakTrace process and reports CPU samples, p50, p95, and max.</td></tr><tr><td><code>surface_audit</code></td><td>light</td><td>Uses native CoreGraphics window-list APIs and reports surface count, onscreen count, transparent count, and memory bytes.</td></tr><tr><td><code>visibility_delta</code></td><td>light</td><td>Consumes visible and hidden <code>top</code> logs and reports visible-hidden WindowServer CPU delta. This requires an explicit two-pass protocol; it is not part of single-pass <code>light</code> or <code>live-smoke</code>.</td></tr><tr><td><code>powermetrics_gpu</code></td><td>medium</td><td>Runs <code>powermetrics --samplers gpu_power</code> and reports GPU active residency, frequency, process GPU row count, normalized process rows, and focused <code>standalone</code> / <code>WindowServer</code> rows when available.</td></tr><tr><td><code>core_animation_trace</code></td><td>heavy</td><td>Runs <code>xctrace</code> with the Core Animation template, stores the raw <code>.trace</code>, exports TOC XML, and marks manual extraction when schema-specific parsing is incomplete.</td></tr><tr><td><code>metal_system_trace</code></td><td>heavy</td><td>Runs all-processes <code>xctrace</code> with a live-only <code>min(record_secs, 5)</code> sampling window, stores the raw <code>.trace</code>, reports <code>requested_capture_secs</code>, exports TOC XML, and writes <code>metal_trace_summary.json</code> / <code>.md</code> with discovered schemas, likely GPU/command-buffer/present tables, manual inspection steps, and conservative classification.</td></tr></tbody></table></div>
+<p>Diagnostic status is structured:</p>
+<ul><li><code>succeeded</code> means normalized metrics were produced.</li><li><code>partial_output</code> means raw evidence exists but parsing or schema coverage was incomplete.</li><li><code>unavailable_missing_tool</code>, <code>unavailable_permission</code>, <code>unavailable_platform</code>, and <code>unavailable_template</code> are expected outcomes in locked-down or non-macOS environments.</li><li><code>timed_out</code> and <code>failed_exit</code> preserve stdout/stderr artifacts and should be treated as run evidence, not silent absence.</li></ul>
+<p>Required collectors affect exact gate/best eligibility. <code>BaselineData::from_run_with_diagnostics(...)</code> marks a run ineligible if a required collector is missing, fails, times out, or returns partial output. Optional collectors can be missing without invalidating trap metrics.</p>
+<p>Generated diagnostic artifacts:</p>
+<pre><code>artifacts/runs/&lt;series&gt;/&lt;run-id&gt;/
+  diagnostics/
+    capabilities.json
+    collectors.json
+    diagnostics_report.md
+    metal_trace_summary.json
+    metal_trace_summary.md
+    app_runtime.json
+    egui_render_stats.json
+    process_cpu.json
+    windowserver_cpu.json
+    surface_audit.json
+    visibility_delta.json
+    powermetrics_gpu.json
+    core_animation_trace.json
+    metal_system_trace.json
+  collector_raw/
+    egui_render_stats/egui_render_stats.raw.log
+    &lt;collector-id&gt;/
+      stdout.raw
+      stderr.raw
+      toc.xml
+      *.trace/</code></pre>
+<p>Only registered collectors produce JSON files. Trace bundles can be large; Markdown reports refer to them instead of copying their contents.</p>
+<h3 id="ref-diagnostic-workflow">Diagnostic Workflow</h3>
+<p>Use this order when investigating live GPU load:</p>
+<ol><li>Run the CPU/trap harness first and confirm whether scenario wall time or exclusive stage totals changed. This prevents GPU work from being blamed for a CPU regression.</li><li>Capture app-side egui render stats if available. High shape, vertex, index, texture-upload, or texture-byte counts tell you what the app submitted.</li><li>Run <code>windowserver_cpu</code> to determine whether visible PeakTrace windows increase compositor CPU while idle. Use <code>visibility_delta</code> only with a documented two-pass visible/hidden log capture.</li><li>Run <code>surface_audit</code> to check surface count, transparent surfaces, onscreen state, and surface memory.</li><li>Run <code>powermetrics_gpu</code> for coarse GPU residency, frequency, and process GPU rows. For unattended agents, <code>unavailable_permission</code> means the scoped non-interactive sudo rule is absent or failed validation; configure it once and verify with the two <code>sudo -n</code> preflights in section 5.</li><li>Run <code>core_animation_trace</code> when the question is compositor/layer behavior.</li><li>Run <code>metal_system_trace</code> when you need pipeline evidence: transfer/upload pressure, vertex/tiler pressure, fragment/renderer pressure, command-buffer timing, or present/vsync gaps. Start with <code>diagnostics/metal_trace_summary.md</code>; open the <code>.trace</code> only when the summary says manual extraction is required.</li></ol>
+<h3 id="ref-what-to-inspect-first">What to Inspect First</h3>
+<ol><li>Rolling <code>last/summary.json</code>, then <code>last/report.md</code>.</li><li><code>diagnostics/diagnostics_report.md</code> for collector status and classifications.</li><li>The specific normalized collector JSON named by the report.</li><li><code>diagnostics/metal_trace_summary.md</code> for Metal attribution.</li><li>Raw <code>.trace</code> bundles under <code>collector_raw/</code> only when the summary requires manual extraction.</li></ol>
+<p>The current classifier in <code>perf::aggregate</code> emits evidence codes such as:</p>
+<ul><li><code>windowserver_cpu_high</code> when WindowServer p95 CPU is above 15%.</li><li><code>gpu_residency_high</code> when GPU active residency is above 50%.</li><li><code>transparent_surfaces_present</code> when Quartz reports one or more transparent surfaces.</li><li><code>egui_submission_heavy</code> when the latest egui render stats exceed 100,000 tessellated vertices.</li><li><code>visibility_delta_high</code> when visible-hidden WindowServer CPU delta is above 5 percentage points.</li><li><code>manual_trace_extraction_required</code> when <code>xctrace</code> produced useful raw traces but schema-specific parsing was incomplete. The Metal summary keeps this conservative unless schema-backed numeric fields support a more specific classification.</li></ul>
+<p>For Metal System Trace, <code>manual_extraction_required=true</code> can accompany a structurally successful collector: the trace and TOC are complete, but the installed Xcode schema does not expose normalized timing rows and the bundle must be interpreted in Instruments. TOC/export failure remains a separate <code>partial_output</code> condition.</p>
+<p>These classifications are advisory. They identify the strongest available evidence and the missing evidence; they do not prove causality by themselves. Activity Monitor GPU percentages and powermetrics residency are coarse counters, so treat them as symptoms until egui stats, WindowServer deltas, surface audit, and traces agree.</p>
+<h3 id="ref-interpreting-the-feature-isolation-gpu-concern">Interpreting the Feature-Isolation GPU Concern</h3>
+<p>User testing on 2026-05-30 showed that enabling only spectrogram or only spectrum can still leave PeakTrace around 30-35% GPU load. That means the next GPU investigation must include shared systems, not only component-local render stages:</p>
+<ul><li>stream provider and analyzer input/drain cadence,</li><li><code>Analyzer::process_with_window_and_delta(...)</code> and feature-map gating,</li><li>app-level repaint scheduling,</li><li>common egui submission and texture/mesh upload paths,</li><li>WindowServer and Metal present/compositor behavior.</li></ul>
+<p>Use single-feature live recorder runs (<code>spectrum_only</code>, <code>spectrogram_only</code>, <code>vectorscope_only</code>, <code>pitch_oscilloscope_only</code>, <code>low_end_coherence_only</code>, then <code>default</code>) as the outer protocol. Keep window size, display scale, visibility, provider profile/type, sample rate, duration, and collector set fixed, then pair the live <code>perf</code> CPU traps with the macOS collectors above before assigning the GPU budget to a specific visualizer. For vectorscope conclusions, compare the live evidence with the deterministic vectorscope matrix rather than inferring component cost from the default profile.</p>
+<p>For visibility isolation, repeat the most suspicious visible profile with the same CLI-owned configuration:</p>
+<pre><code>cargo run -p perf --bin diagnostics -- --profile vectorscope_only --visibility hidden</code></pre>
+<p>Hidden mode minimizes the viewport after warm-up and still advances the recorder timeout, so it can produce a comparable artifact directory even when the visible UI path is mostly bypassed. Compare hidden and visible runs only when feature profile, provider, sample rate, duration, and collector set match.</p></div></details>
+<details class="source-section" id="ref-8-computational-and-algorithmic-work-accounting"><summary>8. Computational and Algorithmic Work Accounting</summary><div class="source-body"><p>Stage timing answers how long a path took. Work accounting answers what arrived, what work ran, and why an item was accepted, rejected, held, skipped, reset, or truncated. A correctness rule answers whether the delivered result was right. Keep these evidence classes separate, then correlate them in reports.</p>
+<p>The current <code>app_runtime</code> telemetry is the reference for realtime mechanics: fixed histograms, saturating counters, a cheap disabled gate, and post-capture serialization. Its transport facts already reconcile converted, requested, pushed, and dropped sample values. The contract below governs new module and whole-session accounting; it does not imply that every proposed metric is implemented yet.</p>
+<h3 id="ref-metric-contract">Metric contract</h3>
+<p>Every metric must declare:</p>
+<div class="source-table"><table><thead><tr><th scope="col">Field</th><th scope="col">Requirement</th></tr></thead><tbody><tr><td>Stable ID</td><td>Use <code>work.&lt;module&gt;.&lt;stage&gt;.&lt;event&gt;</code>; rename only with a schema change</td></tr><tr><td>Owner</td><td>One natural seam records the event; downstream consumers do not recount it</td></tr><tr><td>Domain and unit</td><td>For example callbacks, stereo frames, interleaved sample values, peaks, candidates, crossings, or decisions</td></tr><tr><td>Coverage</td><td>State whether the producer was enabled and which callbacks/items it observed</td></tr><tr><td>Lifetime</td><td>Declare start, reset, epoch, and finalization semantics</td></tr><tr><td>Representation</td><td>Use fixed histograms or saturating integer counters; new exact counters must expose saturation</td></tr><tr><td>Denominator</td><td>Name the exact qualifying set for every derived ratio</td></tr><tr><td>Interpretation</td><td>State what the metric supports and what it cannot prove</td></tr></tbody></table></div>
+<p>Reason buckets are typed and mutually exclusive. When an item encounters several checks, count the first terminal reason so totals reconcile. Do not use one overloaded <code>dropped</code> bucket for provider loss, candidate-cap truncation, policy rejection, and an intentionally skipped output.</p>
+<p>Store exact integer counts as authority. Percentages and rates are derived offline and must name their numerator and denominator. Never compare counts from different domains—for example raw peaks, generated hypotheses, unique candidates, and serialized diagnostic rows—as if they were one population.</p>
+<h3 id="ref-metric-families-and-invariants">Metric families and invariants</h3>
+<p>The following local equations are templates. Apply them only when the listed states are exhaustive at one owning seam and share one unit.</p>
+<div class="source-table"><table><thead><tr><th scope="col">Family</th><th scope="col">Required facts</th><th scope="col">Reconciliation</th></tr></thead><tbody><tr><td>Input layout and transport</td><td>callback layouts; requested, converted, pushed, and provider-dropped sample values; ring occupancy/loss</td><td>Current healthy conversion requires <code>converted = requested</code>; always require <code>requested = pushed + dropped</code></td></tr><tr><td>Analyzer chronology</td><td>advancing, empty, and invalid boundaries; input, ingested, and explicitly discarded stereo frames</td><td><code>input = ingested + explicitly_discarded</code></td></tr><tr><td>Bounded computational work</td><td>items entering, forwarded, rejected by first terminal reason, and truncated at a cap</td><td><code>entered = forwarded + rejected + truncated</code></td></tr><tr><td>Decisions and state</td><td>attempts, fresh commits, held outputs, skipped outputs, resets/relocks by typed reason</td><td><code>attempts = committed + held + skipped</code> when exhaustive</td></tr><tr><td>Diagnostic capture</td><td>produced, recorded, and lost blocks/events/frames; queue high-water; writer failures</td><td><code>produced = recorded + lost</code></td></tr></tbody></table></div>
+<p>Callback layout accounting keeps its own exhaustive partition, such as planar, interleaved, mono, empty, unsupported, and unclassified callbacks. Frame and sample-value units must not be mixed: interleaved stereo has two sample values per stereo frame.</p>
+<p>Capture reports must bind every invariant to a coverage interval or source epoch. Any unknown coverage, unexplained difference, counter saturation, or capture loss invalidates the affected evidence domain. Input-capture loss invalidates exact PCM replay; optional accounting failure does not invalidate otherwise complete PCM. A failed domain must not be converted into a warning while retaining a green result for that same domain.</p>
+<h3 id="ref-realtime-rules">Realtime rules</h3>
+<ul><li>Disabled instrumentation performs at most the existing cheap enable check.</li><li>Active audio-callback instrumentation uses only preallocated/fixed storage, atomics, and bounded histogram updates. The instrumentation performs no allocation, lock acquisition, filesystem I/O, formatting/logging, or unbounded string work.</li><li>Clock reads belong only to an explicitly timed metric and use the existing pre-created monotonic epoch where applicable.</li><li>Analyzer-boundary observations may carry richer fixed-size values, but remain bounded and passive. Production decisions never consume diagnostics.</li><li>Aggregate, derive ratios, format, and serialize after the measured boundary or on a background writer.</li><li>New exact-accounting counters expose a saturation flag. Exact reports fail closed when saturation would make a total ambiguous.</li><li>One owner records each event. Avoid a second telemetry session that resets or races the existing measurement owner.</li></ul>
+<h3 id="ref-interpretation-limits">Interpretation limits</h3>
+<p>Counts are causal clues, not ground truth:</p>
+<ul><li>fewer F0 transitions, phase resets, polarity scans, or rejected candidates do not prove a steadier or correctly rotated waveform;</li><li>exact replay proves reproducibility of captured input and deterministic output, not correctness of the algorithm;</li><li>synthetic and real-audio coverage are not truth labels without separately declared analytic expectations or user-authored range annotations;</li><li><code>count == 0</code> can mean a covered event did not occur, so enabled/coverage state must be explicit;</li><li>timing correlation does not establish that one counted branch caused a latency or correctness change.</li></ul>
+<p>For local DSP investigations, record sessions under the ignored <code>artifacts/recordings/&lt;session-id&gt;/</code> root. The reviewed phase-lock corpus (<code>Drown</code>, <code>WeirdOdd</code>, <code>Firestarter</code>, <code>Grown</code>, and <code>BackItUp</code>) is an explicit Git exception under <code>artifacts/captured-sessions/</code> and provides deterministic correctness input for the integration gate. Any new tracked session requires content review and an explicit per-session replay acceptance rule. Use the captured-session and evidence-selection workflow in <a href="https://github.com/vladneyo/peaktrace/blob/master/docs/agent_loop.md">Agent Loop and Evidence Selection</a> before treating a recording as a performance input.</p></div></details></section><section class="atlas-section"><div class="section-heading"><p class="eyebrow">Continue exploring</p><h2>Connect this mechanism to the system.</h2></div><p class="reference-intro"><a href="optimizations.html">Optimization patterns ↗</a> &nbsp; · &nbsp; <a href="gpu-rendering.html">GPU rendering with wgpu ↗</a></p></section><nav class="page-turn" aria-label="Previous and next guide"><a href="optimizations.html"><small>← Previous guide</small>Optimization patterns</a><a href="index.html"><small>All 9 guides</small>Back to the signal path</a><a href="audio-render-cadence.html"><small>Next guide →</small>Audio &amp; render cadence</a></nav><footer class="page-footer"><span>PeakTrace · Audio engineering, made visible.</span><span>Source snapshot 2026-11-29 · <a href="README.md">About & maintenance</a></span></footer></main></div><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><marker id="atlas-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#286452"/></marker></defs></svg><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+// Section nav: the link of the section in view gets aria-current, and .pos counts it.
+for (const nav of document.querySelectorAll('.ve-toc')) {
+  const links = [...nav.querySelectorAll('a[href^="#"]')], pos = nav.querySelector('.pos');
+  const targets = links.map((a) => {
+    const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!t) throw new Error(`the section nav links to ${a.hash}, but no element has that id`);
+    return t;
+  });
+  // every section in the band, so scrolling back re-marks the one still there; the lowest one in the band wins
+  const seen = new Set();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+    const i = targets.findLastIndex((t) => seen.has(t));
+    if (i >= 0) {
+      links.forEach((a, j) => (j === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      if (pos) pos.textContent = `${i + 1} / ${links.length}`;
+      try { history.replaceState(null, '', links[i].hash); } catch {} // some browsers throw on file:// pages
+    }
+  }, { rootMargin: '-10% 0px -80% 0px' });
+  for (const t of targets) io.observe(t);
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>
