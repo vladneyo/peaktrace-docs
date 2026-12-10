@@ -5,7 +5,7 @@
 
 This document outlines the signal processing models used in the `dsp` crate, focusing on accuracy and standards compliance.
 
-**Module guides** (deep dives aligned to one analyzer/renderer path): [oscilloscope guide](../docs/oscilloscope_pitch_sync_development_learning_guide.md) (audio delta → pitch/phase → raw oscilloscope crop → UI), [Low-End Coherence guide](../docs/low_end_coherence_development_learning_guide.md) (stereo-aware F0, mono compatibility, cancellation, and Harmonic Share), [spectrogram guide](../docs/spectrogram_development_learning_guide.md) (spectrogram.rs / spectrogram UI), [spectrum guide](../docs/spectrum_development_learning_guide.md) (spectrum.rs / spectrum UI), [true-peak guide](../docs/true_peak_metering_learning_guide.md) (cardinal reconstruction grid → dBTP).
+**Module guides** (deep dives aligned to one analyzer/renderer path): [oscilloscope guide](../docs/oscilloscope_pitch_sync_lg.md) (audio delta → pitch/phase → raw oscilloscope crop → UI), [Low-End Coherence guide](../docs/low_end_coherence_lg.md) (stereo-aware F0, mono compatibility, cancellation, and Harmonic Share), [spectrogram guide](../docs/spectrogram_lg.md) (spectrogram.rs / spectrogram UI), [spectrum guide](../docs/spectrum_lg.md) (spectrum.rs / spectrum UI), [true-peak guide](../docs/true_peak_metering_lg.md) (cardinal reconstruction grid → dBTP).
 
 **Shared docs** (apply across multiple features — spectrum, spectrogram, and others as instrumentation grows): [audio/render cadence](../docs/audio_render_cadence_architecture.md) (callback ring → app cycle → bus → renderer), [`docs/performance.md`](../docs/performance.md) (`perf` harness, stage maps, artifacts), [`docs/optimizations.md`](../docs/optimizations.md) (measured patterns — SIMD, pooling, scroll pacing, stage layout, etc.). The [visual signal path](../docs/visual/index.html) illustrates the architecture and bundles this README as its source reference.
 
@@ -242,7 +242,7 @@ late old results; `ready.rejected_epoch` makes that rejection observable.
 The handoff probe is armed only for explicit perf recording, and the causal
 telemetry schema is unchanged. Production and tests use the normal process
 path plus the generic harness finalizer; there is no spectrogram worker wait or
-receive API. The [spectrogram learning guide](../docs/spectrogram_development_learning_guide.md#module-16-circular-grid-snapshot-telemetry)
+receive API. The [spectrogram learning guide](../docs/spectrogram_lg.md#publishing-a-column)
 contains the detailed state, fence, probe, and telemetry accounting.
 
 Staleness is therefore:
@@ -483,7 +483,7 @@ its existing returned `String` allocation.
 For the current algorithms, signal/coordinate domains, state ownership, reset
 matrix, effective versus dormant tunables, failure boundaries, and an
 investigation workflow, see the
-[`Oscilloscope Pitch-Sync Development Learning Guide`](../docs/oscilloscope_pitch_sync_development_learning_guide.md).
+[`Oscilloscope Pitch-Sync Learning Guide`](../docs/oscilloscope_pitch_sync_lg.md).
 
 ### Complete pitch-to-oscilloscope flow
 
@@ -953,7 +953,7 @@ canonical equations, and the module owns a separate stereo evidence bank:
 
 For the complete step-by-step processing path, equations, validity routing,
 reset matrix, and worked signal examples, see the
-[`Low-End Coherence Development Learning Guide`](../docs/low_end_coherence_development_learning_guide.md).
+[`Low-End Coherence Learning Guide`](../docs/low_end_coherence_lg.md).
 
 ```text
 L/R chronological delta
@@ -1155,7 +1155,7 @@ reconstruction estimate; see the linked guide for its model and limits.
     128-frequency × 256-phase passband sweep, upper-band regression,
     partition invariance, tail draining, the X4/X8/X16 fixed-work budget,
     captured-recording positive inter-sample peaks, and the typed per-quality
-    performance matrix. See the [true-peak metering learning guide](../docs/true_peak_metering_learning_guide.md) for filter shape, timing, and verification details.
+    performance matrix. See the [true-peak metering learning guide](../docs/true_peak_metering_lg.md) for filter shape, timing, and verification details.
 ## 7. Volume Metering
 
 ### Data Flow
@@ -1214,7 +1214,7 @@ Splits the stereo audio into three frequency bands (Low, Mid, High) and provides
 
 ## 10. Spectrogram Analysis
 
-Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, bands **4096 / 1024 / 512** samples with **common-center alignment** to the same frame end. Bin energy is **reassigned** from phase deltas, **merged** into body/attack layers with tunable weights, deposited with **`accumulate_gaussian`**, then **mapped to display units** with temporal hold. For line-level detail, constants, and renderer behavior, see the [learning guide](../docs/spectrogram_development_learning_guide.md).
+Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, bands **4096 / 1024 / 512** samples with **common-center alignment** to the same frame end. Bin energy is **reassigned** from phase deltas, **merged** into body/attack layers with tunable weights, deposited with **`accumulate_gaussian`**, then **mapped to display units** with temporal hold. For line-level detail, constants, and renderer behavior, see the [learning guide](../docs/spectrogram_lg.md).
 
 ### Data Flow
 - **Input**: Interleaved stereo audio blocks (`&[f32]`).
@@ -1235,7 +1235,7 @@ Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, ban
 - **Output**: `SpectrogramSnapshot { grid, clip_markers, grid_domain, width, height, head_col, ... }`, where `grid` stores display-ready normalized values (`0.0..1.0`), `clip_markers` mirrors its circular-column index, and `grid_domain = DisplayUnit`.
 
 ### Architecture (`spectrogram.rs`)
-- **Implementation**: `dsp/src/modules/spectrogram.rs` (see also tuning structs and constants in the [learning guide](../docs/spectrogram_development_learning_guide.md#constants-reference)).
+- **Implementation**: `dsp/src/modules/spectrogram.rs` (see also tuning structs and constants in the [learning guide](../docs/spectrogram_lg.md#constants-reference)).
 - **Facade**: `Spectrogram` owns the circular display grid, its index-aligned clip-marker ring, stereo-to-mid/clip ingest scratch, worker lifecycle, and snapshot metadata.
 - **Worker Transport**: `SpectrogramWorker` isolates the blocking ingest queue and ready-slot handoff from the DSP engine. The ready/free slot depth is fixed at 48 slots.
 - **Epoch Fence**: On a changed `StreamPosition.epoch`, the facade clears its
@@ -1287,7 +1287,7 @@ Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, ban
 
 - **Linear column** energy is converted to display units using `SpectrogramDisplayConfig` and constants such as `SPECTROGRAM_DISPLAY_FLOOR_DB` / `SPECTROGRAM_DISPLAY_CEILING_DB` in `dsp_consts.rs` (LUT-backed mapping in the column path).
 - **Temporal hold** (display domain): `max(current, previous * decay)` with `decay = SPECTROGRAM_TEMPORAL_DECAY * decay_shape`, where `decay_shape` comes from `PersistenceTunables` (`temporal_decay_*` fields) — see `spectrogram.rs` near column finalize.
-- **Snapshot**: `SpectrogramSnapshot` exposes display-ready `grid` values in **`DisplayUnit`**; UI uses them for downsample, color, and upload ([learning guide](../docs/spectrogram_development_learning_guide.md#module-17-renderer--downsample-color-upload-scroll) for renderer).
+- **Snapshot**: `SpectrogramSnapshot` exposes display-ready `grid` values in **`DisplayUnit`**; UI uses them for downsample, color, and upload ([learning guide](../docs/spectrogram_lg.md#drawing-the-waterfall) for renderer).
 
 ### Performance (DSP)
 

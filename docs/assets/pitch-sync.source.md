@@ -1,56 +1,44 @@
-# Oscilloscope Pitch-Sync Development Learning Guide
+# Oscilloscope pitch-sync learning guide
 
 **Created**: 2026-07-26
-**Updated**: 2026-11-29
 
-**Current state matches the codebase as of 2026-11-29.**
+**Updated**: 2026-12-10
 
-This is the detailed current-code reference for the path from captured stereo
-audio to the waveform drawn by the oscilloscope. It is a learning and
-investigation guide, not a redesign proposal or a history of experiments.
+**Current state matches the codebase as of 2026-12-10.**
 
-Use this guide to answer three different questions without conflating them:
+The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle takes 2,400 frames. The default raw window holds 4,096. If the phase at its end is 0.80 cycles, the previous complete cycle would have to start **224 frames before the window**. The baseline crop falls back to the oldest 2,400 frames. At phase 0.50 it starts at frame 496 and fits. Same frequency, different picture. [Move the phase slider.](visual/pitch-sync.html)
 
-1. **Pitch:** which frequency did the PLL deliver, and was it freshly measured
-   or held?
-2. **Phase and polarity:** which point in the waveform did it call phase zero?
-3. **Presentation:** which raw samples did the oscilloscope crop and draw?
+[Trace pitch and phase](#7-evidence-classification-and-frequency-transfer) · [Calculate the crop](#10-oscilloscope-crop-geometry) · [Diagnose a moving waveform](#15-investigation-map)
 
-A correct frequency label proves only the delivered/held PLL frequency. Typed
-measurement evidence is needed to establish freshness, and neither fact proves
-that the displayed cycle has a valid anchor or the intended polarity.
+## Table of contents
 
-## 1. The shortest useful mental model
+1. [From delivered audio to a displayed cycle](#1-from-delivered-audio-to-a-displayed-cycle)
+2. [Code and ownership map](#2-code-and-ownership-map)
+3. [Signal and coordinate ledger](#3-signal-and-coordinate-ledger) · [Mid and Side definitions](#mid-and-side-definitions)
+4. [Provider and Analyzer chronology](#4-provider-and-analyzer-chronology)
+5. [Pitch ingest and histories](#5-pitch-ingest-and-histories) · [Measurement cadence](#what-sets-the-measurement-cadence)
+6. [Production F0 detection](#6-production-f0-detection) · [Spectral peaks](#61-spectral-peak-estimation) · [Candidates](#62-fundamental-candidates) · [Candidate gate and score](#63-candidate-gate-and-score) · [Low-band corroboration](#64-low-band-time-domain-corroboration) · [Winning frequency](#what-changes-the-winning-frequency) · [Replay sum and mean](#what-the-replays-sum-and-mean-measure)
+7. [Evidence classification and frequency transfer](#7-evidence-classification-and-frequency-transfer)
+8. [Phase prediction and crossing/polarity snap](#8-phase-prediction-and-crossingpolarity-snap) · [Crossing search](#crossing-search) · [Polarity gate](#current-polarity-gate)
+9. [PitchResult and the explicit handoff contract](#9-pitchresult-and-the-explicit-handoff-contract)
+10. [Oscilloscope crop geometry](#10-oscilloscope-crop-geometry) · [Low-frequency coverage](#low-frequency-coverage)
+11. [Resampling, smoothing, and rendering](#11-resampling-smoothing-and-rendering)
+12. [State and reset matrix](#12-state-and-reset-matrix)
+13. [Effective, dormant, and unavailable tunables](#13-tunables-effective-dormant-and-unavailable)
+14. [Diagnostics and what they prove](#14-diagnostics-and-what-they-prove)
+15. [Investigation map](#15-investigation-map) · [Trace order for one problematic range](#recommended-trace-order-for-one-problematic-range)
+16. [Complexity and allocation pressure](#16-complexity-and-allocation-pressure)
 
-There are two input buffers and two signal domains.
+## 1. From delivered audio to a displayed cycle
 
-- The chronological `delta` contains only newly drained interleaved-stereo
-  values. The always-on Mid Pitch service consumes each complete stereo frame
-  once, independent of every user-facing feature toggle.
-- The rolling `window` contains the latest full interleaved-stereo analysis
-  window. The oscilloscope crops raw display data from it.
-- Pitch estimates frequency and phase on **filtered Mid**.
-- The oscilloscope applies that estimate to **unfiltered Mid/Side**.
-- The optional Low-End Coherence module owns a separate filtered L/R evidence
-  bank. Its derived Mid/Side F0 never enters the Pitch PLL or oscilloscope.
-- The independent Waveform lane consumes the same chronological raw L/R delta
-  to retain scrolling per-column extrema. Its mode and history sizing do not
-  affect Pitch, PLL, or oscilloscope crop ownership.
+| Question | Where to look |
+| --- | --- |
+| Where did this audio come from? | The provider’s `delta` carries newly delivered stereo frames. Its `window` holds the recent raw suffix. The source head counts delivered frames and the epoch marks a break in continuity. |
+| Was F0 measured on this dispatch? | The always-on Pitch service ingests filtered Mid from `delta`. Its measurement state distinguishes a current estimate from a held PLL frequency. |
+| Which crossing supplied phase? | The controller predicts and can snap phase on filtered Mid. The handoff identifies the PLL as phase owner. |
+| Which samples were drawn? | The oscilloscope applies that phase to the raw Mid/Side window, chooses a crop and resamples it. Raw display lock remains `Unverified`. |
 
-There are also two independent identities:
-
-- `RenderFrameId` identifies the visible or hidden app clock cycle.
-- `StreamPosition { head_frame, delta_frames, epoch }` identifies the audio
-  chronology delivered in that cycle.
-
-The app opens the frame clock before acquisition, asks the provider for
-`window + delta + StreamPosition`, lets `Analyzer` push all fixed data-bus
-lanes, lets the renderer pop its lanes, and then closes/schedules the cycle.
-Focused mode targets 120 Hz; unfocused rendering and hidden keepalive target 60 Hz. Audio arrival does
-not increment render identity, and a render without audio does not increment
-the stream head. A hidden → visible transition preserves this analyzer
-chronology and queues a renderer-owned presentation resync; it does not discard
-PCM, advance the stream epoch, or run an analyzer catch-up burst.
+The render clock has its own identity. A cycle can draw with no new audio. Restoring a hidden window resyncs presentation while preserving the audio epoch and histories. The optional [Low-End Coherence](low_end_coherence_lg.md) analyzer owns the stereo evidence behind its own pitch readout. The scrolling Waveform lane retains raw extrema independently.
 
 ```mermaid
 flowchart LR
@@ -94,9 +82,7 @@ flowchart LR
     RAW -. "rendered signal domain" .-> CROP
 ```
 
-This boundary is central to investigating the current failures: the detector
-can deliver `25 Hz`, while the raw-window crop still falls back, drifts, or
-starts on the wrong-looking half of an asymmetric waveform.
+For a drifting display, inspect the measurement state, the selected crop interval and then the delivered waveform. A stable label only tells you the frequency the PLL supplied.
 
 ## 2. Code and ownership map
 
@@ -146,7 +132,7 @@ Before interpreting an index or phase, identify its domain.
 | `RenderFrameId` | app clock cycles | Monotonic identity minted once per visible/hidden cycle |
 | provider `head_frame` | delivered stereo source frames | Monotonic count of PCM frames actually handed to the Analyzer; never resets across epochs |
 | provider `epoch` | discontinuity generation | Changes when a committed provider session transition invalidates continuity |
-| provider `window` | interleaved `f32` values | Latest full raw L/R window; initially zero-padded |
+| provider `window` | interleaved `f32` values | Contiguous raw L/R suffix, shorter than requested until enough real PCM arrives |
 | provider `delta` | interleaved `f32` values | Newly drained raw L/R values in chronological order |
 | provider `delta_frames` | stereo source frames | Exactly `delta.len() / 2`; incomplete stereo delivery is a debug-contract violation |
 | lane `content_generation` | fresh publishes | Per-feature counter advanced only by `Fresh`; held/skipped lanes retain it |
@@ -214,20 +200,9 @@ so a missing display-present wait cannot turn background DSP into a busy loop.
 Only confirmed hidden viewports omit UI consumers; focus loss alone retains
 rendering at the background target. Unknown focus remains at 120 Hz.
 
-`StreamProvider::get_samples(size)` then:
+`StreamProvider::get_samples(size)` checks the epoch, drains the ring, then checks the epoch again. An observed transition clears the rolling history. If a transition races the pop, the provider discards that batch before advancing the delivered head.
 
-1. Synchronizes the locally observed provider epoch. On a change it clears the
-   consumer backlog and rolling window while retaining allocation capacity.
-2. Appends zeros until the rolling window reaches `size`.
-3. Drains up to `MAX_STREAM_DELTA_SAMPLES = 16_384` values into the reusable
-   scratch buffer: `MAX_STREAM_DELTA_FRAMES = 8192` complete
-   interleaved-stereo frames in one Analyzer pass.
-4. Synchronizes the epoch again. If a transition raced the pop, those old
-   values are discarded and do not advance the delivered-frame head.
-5. Appends accepted values to the rolling window and removes the oldest values
-   only when the requested maximum is exceeded.
-6. Returns the available contiguous `window`, exact `delta`, and
-   `StreamPosition { head_frame, delta_frames, epoch }`.
+One drain accepts at most `MAX_STREAM_DELTA_SAMPLES = 16_384` interleaved values, or 8,192 stereo frames. The provider appends accepted values to the rolling window, trims the oldest excess and returns its contiguous suffix, the exact new `delta` and `StreamPosition { head_frame, delta_frames, epoch }`.
 
 The app requests:
 
@@ -269,17 +244,7 @@ no sample rate). SCK's `SCStreamConfiguration` remains explicitly requested at
 the existing `AudioConfig.sample_rate`; rate reconciliation/resampling is not
 implemented by this path.
 
-The Analyzer runs on app dispatch, not in the audio callback. Hidden-window
-cycles also call it; visibility restore requests one immediate repaint and a
-renderer-owned presentation resync, but does not run an analyzer catch-up
-burst, discard PCM, or alter the stream epoch. The resync only lets stateful UI
-consumers such as the spectrogram replace unpainted presentation debt with the
-latest already-processed snapshot. Therefore:
-
-- audio arrival cadence and Analyzer callback cadence are different;
-- a callback can contain no new frames or a large catch-up delta;
-- the F0/PLL/polarity decision currently runs once per callback containing at
-  least one complete stereo frame, not once per a fixed audio hop.
+Capture callbacks write the ring. An app dispatch drains it and runs the Analyzer. A dispatch can see no frames, part of the accumulated backlog or several callbacks’ worth of frames. A hidden app keeps draining. Restoring visibility lets the renderer resync to the latest snapshot.
 
 `AnalysisDataBusState::begin()` combines the render and stream identities and
 invalidates all lane generation/source history on an epoch change.
@@ -296,7 +261,7 @@ Within the cycle, Analyzer runs pitch first on `delta`, then the oscilloscope
 on the full raw `window` plus `delta` and the same `Option<PitchSyncSnapshot>`.
 Service and publication behavior is explicit:
 
-- Pitch runs before feature-lane settlement on every callback. A non-empty
+- Pitch runs before feature-lane settlement on every app dispatch. A non-empty
   delta updates its same-cycle service result; an empty delta returns cached
   state with `cycle_start = false` and does not mutate Pitch state;
 - oscilloscope with empty delta is `Held(NoNewAudio)` and does not reprocess
@@ -338,7 +303,7 @@ state across signal paths.
 
 The work is partitioned into fixed 512-frame scratch chunks. Filter state and
 the bounded histories make the sample ingest invariant to how a chronological
-stream is partitioned between callbacks.
+stream is partitioned across Analyzer dispatches.
 
 The estimator maintains two histories:
 
@@ -354,15 +319,9 @@ An empty delta does no pitch DSP and mutates no detector state. If a cached
 result exists, it is returned with `cycle_start = false`; otherwise pitch
 returns `None`.
 
-### Important cadence limitation
+### What sets the measurement cadence?
 
-`PitchConfig.hop_len = 512` is stored by `SpectralReassignment`, but it does not
-schedule production F0 analysis. Phase advance and the crossing scan run from
-the first callback containing a complete stereo frame. Once warm-up is
-complete, two 4096-point FFTs and F0 scoring also run on every such callback.
-
-Sample ingest is therefore chronology-correct, while decision cadence remains
-callback-dependent.
+`PitchConfig.hop_len = 512` is stored by `SpectralReassignment`. The production Pitch service advances phase and scans crossings on each app dispatch that supplies a complete stereo frame. Once the history is warm it also runs two 4096-point FFTs and F0 scoring on each such dispatch. When investigating cost or changes of lock, count nonempty dispatches and inspect their delta sizes.
 
 ## 6. Production F0 detection
 
@@ -443,59 +402,26 @@ winner without a positive runner-up receives `0.9`.
 
 ### 6.4 Low-band time-domain corroboration
 
-Spectral scoring remains the production F0 selector. There is one deliberately
-narrow corroboration path for the resolution-limited low band: only a selected
-spectral result at or below `60 Hz` with confidence at or below `0.55` may ask
-the existing bounded filtered-Mid history for two consecutive rising
-zero-crossings. Both rises must independently pass the same following-positive-
-half-cycle polarity validation used by the normal phase snap. Their interpolated
-distance supplies a time-domain frequency.
+A spectral winner at or below 60 Hz with confidence at or below 0.55 gets one extra check. The detector looks for two consecutive rising zero crossings in its existing 4,096-frame filtered-Mid history. Each must pass the same following-half-cycle polarity check used for a phase snap. The distance between their interpolated crossings gives a second frequency estimate.
 
-The detector replaces the spectral value only when that validated result is
-inside the configured F0 range and differs by at least `100` cents. It preserves
-the spectral confidence; this is corroboration of an already-present,
-low-confidence measurement, not a second general-purpose estimator and not a
-way to recover a rejected/no-peak F0. It uses the existing 4096-sample history,
-does not allocate, and does not alter the raw-display domain, PLL arithmetic,
-or polarity-snap policy.
+If that estimate is in the configured F0 range and differs by at least 100 cents, it replaces the spectral frequency and retains the spectral confidence. A rejected spectral candidate cannot enter this check. `PitchScorerDiagnostics` records both values so replay can explain the replacement. The check reuses the bounded history.
 
-The attributed offline path records the replacement value separately in
-`PitchScorerDiagnostics`. Replay therefore knows that the harmonic scorer's
-winner and the delivered measurement intentionally differ, rather than
-misreporting the corroborated measurement as a scorer inconsistency.
+### What changes the winning frequency?
 
-### What the score currently implies
+The continuity penalty subtracts a cost in linear Hz from an unnormalized magnitude score. Turn the input down and the same frequency jump costs more relative to the available harmonic support. The initial prior is 20 Hz. A strong upper peak within the 20–500 Hz search range can displace a weak root. Above 500 Hz the pitch path sees filter leakage, transients or lower-band products, while the raw oscilloscope still sees the full signal.
 
-These are direct consequences of the implementation:
+Confidence accompanies the frequency chosen for the PLL. Outside the narrow corroboration gate above, it supplies no independent threshold for the PLL update, the crossing scan or a valid raw crop.
 
-- The continuity term subtracts linear Hz from an unnormalized magnitude sum.
-  Its relative strength therefore changes with input gain.
-- The first scoring prior is the PLL's initial 20 Hz.
-- Confidence is reported but does not gate the PLL update, crossing scan, or
-  oscilloscope crop.
-- Upper-band peaks within the 20–500 Hz search range can become direct
-  candidates and displace weak low-F0 evidence. Content above 500 Hz affects
-  the production F0-selection path only indirectly through filter leakage,
-  transients, or lower-band products; it remains directly present in the
-  oscilloscope's unfiltered raw Mid/Side display.
+### What the replay’s sum and mean measure
 
-### Where sum and mean exist today
-
-`HarmonicCandidateExtractor` computes separate normalized support **sum** and
-**mean** for passive attributed replay. Keeping both is intentional:
+`HarmonicCandidateExtractor` records two normalized support values in passive replay:
 
 ```text
 sum  = matched peak magnitude / total input peak magnitude
 mean = (matched peak magnitude / matched count) / strongest input peak magnitude
 ```
 
-Sum describes total supported magnitude, while mean describes normalized
-support per matched harmonic. They are not redundant.
-
-That extractor does not select the live F0 and does not feed the PLL,
-polarity, or oscilloscope. Production `FundamentalScorer` currently uses the
-weighted harmonic sum described above, not the passive normalized sum/mean
-pair.
+Many small matches can give broad support. A few strong matches can give a high mean. Read those as diagnostics. The live `FundamentalScorer` selects F0 with its inverse-harmonic sum and continuity penalty.
 
 ## 7. Evidence classification and frequency transfer
 
@@ -587,7 +513,7 @@ samples, pitch:
 
 This is a sticky crossing plus reverse scan, not a two-pointer cycle matcher.
 Candidates are not ranked by full-cycle similarity or polarity score.
-The sticky crossing is re-evaluated on every callback using the **current**
+The controller rechecks the sticky crossing on each nonempty dispatch using the **current**
 PLL-derived period and half-period window. The same physical crossing can
 therefore remain sticky while its validation span and projected end phase
 change after an F0 change.
@@ -634,7 +560,7 @@ On acceptance, linear interpolation estimates the fractional crossing. A
 same-note candidate (successive accepted-snap measurements within 200 cents)
 whose circular phase correction exceeds 0.49 cycles is explicitly deferred:
 the predicted PLL phase and existing sticky coordinate remain authoritative for
-that callback. All other accepted candidates overwrite the PLL phase with the
+that dispatch. All other accepted candidates overwrite the PLL phase with the
 phase from that crossing to the current filtered-history end. The stored sticky
 coordinate is the preceding integer source frame. A committed snap forces
 `cycle_start` true; a deferred correction does not.
@@ -676,13 +602,7 @@ The handoff currently behaves as follows:
 
 Every delta containing a complete stereo frame returns `Some(PitchResult)`,
 including warm-up and missing evidence. During warm-up that can be the initial
-20 Hz, zero-confidence PLL state. A non-empty missing-measurement result resets
-confidence to zero; an empty-delta cached result retains its prior confidence
-and clears only `cycle_start`. P6A now carries source-end and validity facts,
-but deliberately exports no verified raw-display crossing or committed cycle.
-
-This is why “the label shows 25 Hz” and “the waveform is phase locked to 25 Hz”
-are not equivalent observations.
+20 Hz, zero-confidence PLL state. A nonempty dispatch with missing evidence resets confidence to zero. An empty dispatch returns the cached result with its confidence intact and clears `cycle_start`. Check the measurement state for freshness, the PLL for frequency and phase, and the raw crop for the displayed interval.
 
 ## 10. Oscilloscope crop geometry
 
@@ -744,20 +664,9 @@ The current worst-case all-phase threshold is:
 frequency >= 2 × sample_rate / window_length
 ```
 
-This explains the need for up to two periods in the **current crop formula**.
-It is not a general claim that every future low-frequency design must retain
-two complete cycles.
+The baseline can need almost two periods of history as the ending phase approaches one cycle. `PhaseAnchorAtWindowEnd` holds the unrounded zero position and period. `OscilloscopeCropGeometry` chooses the interval, then rounds the two bounds independently. The extracted length can differ by one frame from the rounded period.
 
-Crop bounds are rounded independently to integer samples. The crop can vary by
-one sample and is not a sub-sample-aligned extraction.
-
-The first P5A boundary is now explicit in code. `PhaseAnchorAtWindowEnd`
-contains the unrounded, window-relative rising-zero position and the period;
-`OscilloscopeCropGeometry` maps that declaration to a start/end source interval
-and route before the existing integer rounding boundary. It preserves the
-baseline convention and output: it neither validates the anchor nor changes
-the phase source. This isolates anchor-to-render geometry so later phase
-evidence can be compared without modifying resampling, Tukey, EMA, or F0.
+P5A is the name used in the code and replay reports for that baseline geometry. It declares an anchor in window coordinates. Establishing phase lock on the raw signal requires further evidence.
 
 P5B evaluates a pure raw displayed-Mid candidate from that frozen baseline
 interval. It fits a DC + one-cycle cosine/sine template to the exact integer
@@ -786,30 +695,9 @@ change does not reset the gate: a future transition owner must provide that
 explicit reset. When the Template guard passes, the runtime records `Template`;
 otherwise `Latest` and `Previous` retain their P5A location meanings.
 
-The P5B replay shadow reconstructs both the baseline and candidate final DSP
-buffers. It validates the baseline formula bit-for-bit, then applies the same
-linear resampling, Tukey alpha, and prior-buffer EMA to the candidate on every
-callback, including baseline fallbacks. It also compares adjacent final Mid
-buffers using best 64-point circular correlation and records candidate route
-flips and correction deltas. Replay-only sweeps cover circular correction,
-source-time transport, and exact final-output preview gates; none currently
-beats the stateless candidate's phase/polarity result without a temporal
-regression. The guarded stateless candidate is restored for direct user
-comparison because the P5A-only rollback was judged worse. It is not accepted:
-the previously reported within-cycle jitter remains an open temporal defect.
+The replay shadow reconstructs both baseline and candidate DSP buffers with the same resampling, Tukey taper and prior-buffer EMA. It checks the baseline bit-for-bit, measures adjacent outputs with 64-point circular correlation, and records route flips and correction deltas. A candidate can improve fitted polarity and still increase visible jitter.
 
-The I4 period-closure report is test-only. It records whether each fresh rounded
-P5A source interval is shorter than the independently rounded declared period,
-plus raw start/end residuals, correction/route discontinuity, and final
-rendered-wave evidence. On the `Drown` replay (capture sequence `000002`), 80 of 761 fresh intervals are
-one frame short. The corresponding `Template` admission guard was
-model-matched and removed because it increased route flips and final
-displacement. The current runtime therefore has no declared-period admission
-guard; the report is evidence for later P6 ownership work, not a phase
-controller.
-
-This makes candidate phase/polarity and temporal metrics evidence about the
-buffer delivered to the UI, not only a raw crop.
+On the `Drown` replay (capture `000002`), 80 of 761 fresh baseline intervals were one frame shorter than the separately rounded period. Requiring period closure in the candidate gate increased route flips and final displacement. The shipped guard therefore checks the conditions above. Period closure remains a replay diagnostic.
 
 Other routes are:
 
@@ -1099,8 +987,9 @@ Start with the visible symptom, then inspect the narrowest owning boundary.
 | waveform begins on wrong polarity | oscilloscope route plus replay-only raw-Mid template evidence | baseline crop versus candidate, fitted polarity, independent two-half sum/mean checks, and final-buffer continuity; the pitch crossing scorer remains a separate filtered-Mid input |
 | weak/interfered bass selects badly | reassigned peaks and production scorer | Mid cancellation, top-12 truncation, H1/H2 gate, direct-peak-only candidates, gain-dependent continuity |
 | bass disappears between notes | evidence classification and retained history | missing evidence versus signal absence, sticky clear, cached/held frequency |
-| app feels laggy | frame-clock and one-second bus health, then callback delta/per-stage work | actual/target Hz, worst lane budget share, overruns, provider-empty cycles, FFT/scorer cadence, allocations |
+| app feels laggy | frame-clock and one-second bus health, then delivered delta and work per stage | actual/target Hz, worst lane budget share, overruns, provider-empty cycles, FFT/scorer cadence, allocations |
 | only one analyzer drops or desynchronizes | lane freshness/reason/source age, then provider accounting | distinguish gate/dependency/drop policy from shared upstream transport; Analyzer PCM cannot reconstruct dropped source audio |
+| time scale looks wrong after a hardware rate change | check the configured sample rate and provider epoch | a committed restart starts a new epoch. A same-device nominal rate change alone can escape detection. |
 
 Counts are evidence about branches and workload, not correctness by themselves.
 For example, fewer F0 transitions do not prove a steadier rendered waveform.
@@ -1133,8 +1022,8 @@ period `T`:
   to `O(H)`;
 - once the FFT history is full, its append can shift `O(F)` samples once per
   512-frame ingest chunk (or overwrite directly for an input at least `F`);
-- spectral reassignment: two `O(F log F)` FFTs per callback containing complete
-  frames after warm-up;
+- spectral reassignment: two `O(F log F)` FFTs per nonempty Analyzer dispatch
+  after warm-up;
 - peak finding/scoring: bounded frequency-bin scans, sorting, and candidate
   scoring;
 - low-band corroboration: only after a selected `<=60 Hz`, `<=0.55`
@@ -1183,59 +1072,3 @@ analyzers and may allocate. The optional Low-End bank adds two reassignment
 analyses (four FFT executions), bounded exact-frequency projections, and
 reserved L/R histories only while its feature is enabled; its steady-state
 buffers retain their construction-time capacities and take no lock.
-
-## 17. Current failure boundaries
-
-The following are current implementation limitations, not proposed fixes:
-
-1. F0 analysis cadence follows app callbacks instead of the configured hop.
-2. Production candidates are direct peaks only; a missing bass fundamental
-   cannot be reconstructed from higher harmonics.
-3. Continuity mixes an unnormalized magnitude score with a linear-Hz penalty.
-4. Confidence does not control frequency, phase, or display validity.
-5. The phase reference is found on filtered Mid and consumed on raw Mid/Side
-   without a delay/domain mapping.
-6. The polarity gate validates only the post-crossing positive half and accepts
-   the first passing candidate.
-7. `PitchSyncSnapshot` now states source end, PLL ownership, and unverified
-   raw-display/cycle-lock status. The oscilloscope has only a two-measurement
-   startup Template gate, not a verified absolute raw-display anchor or
-   committed-cycle controller.
-8. The oscilloscope `Latest` crop branch is unreachable and low-frequency
-   prefix fallback is phase- and sample-rate-dependent.
-9. EMA can blend different crop routes.
-10. The UI label exposes frequency but not lock/crop validity.
-11. Provider epochs reset DSP continuity for committed restart/device/channel
-    transitions, but a same-device nominal-rate change is not detected under
-    the no-new-unsafe/no-new-dependency constraint. Source-frame-to-time
-    conversion can therefore remain configured for the old rate; SCK continues
-    requesting the configured rate.
-
-These boundaries are why the next correctness work must use exact recorded
-music, per-range rules, differential replay, and a manual verdict after each
-narrow change.
-
-## 18. Suggested reading order
-
-For a first pass:
-
-1. Read sections 1, 3, 6, 8, 9, and 10 here.
-2. Follow `Analyzer::sync_stream_epoch`, then
-   `Analyzer::process_into_impl`, to see reset and handoff order.
-3. Follow `PitchDetector::process_delta_impl`, then split ownership between
-   `FrequencyEstimator` and `OscilloscopePitchController`, without entering
-   diagnostics.
-4. Read `FundamentalScorer::score_fundamental_impl`.
-5. Read the crossing block in `PitchDetector::update_pll_phase`.
-6. Read `OscilloscopeAnalyzer::process_impl`.
-7. Read the UI component last; it cannot repair DSP lock geometry.
-
-For a failing capture, use section 15 and record one row per boundary:
-
-```text
-input chronology → F0 evidence → frequency action → phase action
-→ crossing decision → crop route → delivered waveform → manual verdict
-```
-
-That keeps investigation causal and prevents a successful internal metric from
-being mistaken for a successful oscilloscope result.

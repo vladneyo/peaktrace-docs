@@ -258,7 +258,7 @@ Worker input, ready-slot capacity, and backlog trimming bound the work and
 memory. They are separate from capture-ring headroom. Overload can discard
 audio/work and invalidate nonconsecutive spectral history; a smooth UI alone
 does not prove that every source frame was analyzed. See the
-[spectrogram guide](spectrogram_development_learning_guide.md) for queue,
+[spectrogram guide](spectrogram_lg.md) for queue,
 continuity, and scroll-paced upload contracts.
 
 ## Presentation policy decides whether a held payload is drawn

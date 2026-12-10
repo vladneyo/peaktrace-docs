@@ -547,7 +547,7 @@ reclaimed bytes.
 
 ### Spectrum (`S*`)
 
-Trap ids are listed in `docs/spectrum_development_learning_guide.md#performance-instrumentation`.
+[Spectrum instrumentation](spectrum_lg.md#performance-instrumentation) lists the stage IDs.
 
 | ID | Label | Meaning |
 |---|---|---|
@@ -583,7 +583,7 @@ Interpretation notes:
 
 ### Spectrogram (`G*`)
 
-Trap ids are listed in `docs/spectrogram_development_learning_guide.md#dsp-performance-stage-mapping` and the renderer instrumentation table in Module 17.
+The spectrogram guide lists the [worker and handoff stages](spectrogram_lg.md#dsp-performance-stage-mapping) and [renderer stages](spectrogram_lg.md#renderer-performance-stages).
 
 | ID | Label | Meaning |
 |---|---|---|

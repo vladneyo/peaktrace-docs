@@ -1,38 +1,50 @@
-# Low-End Coherence Development Learning Guide
+# Low-End Coherence learning guide
 
 **Created**: 2026-08-12
-**Updated**: 2026-11-29
 
-This is the living, current-state guide to PeakTrace's Low-End Coherence
-processing path. It explains what the module computes, why the stereo-aware F0
-path is separate from the Oscilloscope Pitch service, how every displayed
-metric is formed, and which state resets at each lifecycle boundary.
+**Updated**: 2026-12-10
 
-**Current state matches the codebase as of 2026-11-29.**
+**Current state matches the codebase as of 2026-12-10.**
 
-This document is not a changelog or a future design. Historical decisions live
-in [`plans/done/2026-08-12-low_end_coherence_concilium.md`](../plans/done/2026-08-12-low_end_coherence_concilium.md)
-and the invoked implementation plan in
-[`plans/done/2026-08-11-low_end_coherence.md`](../plans/done/2026-08-11-low_end_coherence.md).
+Feed both channels a steady 80 Hz sine. Invert the right channel and turn it down to half the left. The mono rail settles at **0%** because the channels move in opposite directions. Cancellation reads **88.9%** because the louder channel leaves a residual when you sum them. Both readings are correct. Raise the right channel to full level and only cancellation changes, to 100%. [Try the phase and level controls.](visual/low-end-coherence.html)
 
-## 1. The shortest useful mental model
+[Trace cancellation](#12-harmonic-cancellation-risk) · [Read the harmonic bars](#13-harmonic-share-and-root-support) · [Find an unavailable reading](#14-validity-is-part-of-every-result)
 
-Low-End Coherence receives the newly arrived interleaved stereo **delta**, then
-runs two parallel analysis branches:
+## Table of contents
 
-1. A stereo frequency-evidence branch finds a Mid-primary, Side-aware F0.
-   When the root has enough power, it measures the share carried by higher
-   harmonics through 450 Hz.
-2. A low-passed comparison branch maps broad low-band correlation to mono
-   compatibility. It projects F0 and its harmonics through 200 Hz for
-   cancellation risk.
+1. [Follow one stereo delta](#1-follow-one-stereo-delta)
+2. [Who owns the pitch estimate?](#2-who-owns-the-pitch-estimate)
+3. [Code and ownership map](#3-code-and-ownership-map)
+4. [Signal and coordinate ledger](#4-signal-and-coordinate-ledger) · [L/R/M/S definitions](#41-lrms-definitions) · [Window and delta](#42-window-versus-delta) · [Source coordinates](#43-three-different-source-coordinates)
+5. [Construction and default geometry](#5-construction-and-default-geometry)
+6. [One process_publish call, step by step](#6-one-process_publish-call-step-by-step)
+7. [Ingest and bounded-history mechanics](#7-ingest-and-bounded-history-mechanics) · [Frequency-evidence histories](#71-frequency-evidence-histories) · [Comparison histories and EMA](#72-comparison-histories-and-ema) · [Oversized deltas](#73-oversized-deltas)
+8. [Stereo-aware F0 evidence](#8-stereo-aware-f0-evidence) · [L/R analysis](#81-why-two-lr-analyses-are-enough) · [Fused magnitude](#82-mid-primary-fused-magnitude) · [View selection](#83-local-maxima-and-view-selection) · [Reassignment](#84-why-fused-magnitude-cannot-be-reassigned-directly) · [Candidate ranking](#85-candidate-ranking-and-fundamentalscorer) · [F0 provenance](#86-final-provenance)
+9. [Phase correlation and mono compatibility](#9-phase-correlation-and-mono-compatibility)
+10. [Exact-frequency complex projection for cancellation](#10-exact-frequency-complex-projection-for-cancellation)
+11. [Relative phase from complex coefficients](#11-relative-phase-from-complex-coefficients)
+12. [Harmonic cancellation risk](#12-harmonic-cancellation-risk)
+13. [Harmonic Share and root support](#13-harmonic-share-and-root-support)
+14. [Validity is part of every result](#14-validity-is-part-of-every-result) · [Fundamental validity](#141-fundamental-validity) · [Scalar metric validity](#142-scalar-metric-validity)
+15. [Worked ideal-signal expectations](#15-worked-ideal-signal-expectations)
+16. [Analyzer dispatch and Pitch isolation](#16-analyzer-dispatch-and-pitch-isolation)
+17. [Data-bus and UI presentation boundary](#17-data-bus-and-ui-presentation-boundary)
+18. [State and reset matrix](#18-state-and-reset-matrix)
+19. [Complexity, allocation pressure, and timing](#19-complexity-allocation-pressure-and-timing)
+20. [Current tunables and non-tunables](#20-current-tunables-and-non-tunables)
+21. [What changes the reading?](#21-what-changes-the-reading)
+22. [Test map and investigation order](#22-test-map-and-investigation-order)
 
-The complete output is one `LowEndCoherenceSnapshot` containing:
+## 1. Follow one stereo delta
 
-- Independent Low-End F0, confidence, and Mid/Side provenance
-- Mono compatibility on a 0–100% scale
-- Harmonic cancellation risk
-- Harmonic Share and the H2-through-H6 contributions
+The analyzer filters each new L/R frame along two paths. The pitch-band path finds a fundamental (F0) even when the bass largely disappears in Mid. The comparison path measures broad low-band correlation and, given a current F0, estimates how much power the stereo sum loses at that note and its harmonics.
+
+| Panel readout | What it uses |
+| --- | --- |
+| Low-End pitch and source | The strongest supported F0 and its winning Mid or Side spectral view |
+| Mono compatibility | L/R correlation below the 200 Hz comparison cutoff. Can update before there is an F0. |
+| Cancellation | L/R level and relative phase at F0 and its harmonics through 200 Hz |
+| Harmonic Share | Higher-harmonic power through 450 Hz relative to the measured root plus its harmonics. Five slots show H2–H6. |
 
 ```mermaid
 flowchart LR
@@ -69,46 +81,14 @@ flowchart LR
     SHARE --> SNAP
 ```
 
-The most important boundary is:
+## 2. Who owns the pitch estimate?
 
-> Low-End F0 is frequency evidence only. It never owns or drives a PLL,
-> crossing, polarity decision, oscilloscope phase, or oscilloscope crop.
+| Owner | Input | State and consumer |
+| --- | --- | --- |
+| Always-on `PitchDetector` | Filtered Mid | Estimates F0 and owns the PLL, crossing and phase handed to the oscilloscope |
+| Optional `LowEndCoherenceAnalyzer` | Independently filtered L and R | Derives Mid/Side spectra, tracks its own F0 and publishes the Low-End readouts |
 
-## 2. What “reusing Pitch” means—and what it does not mean
-
-There are two different F0 owners in the application.
-
-| Owner | Input domain | Purpose | State it may own |
-|---|---|---|---|
-| Always-on `PitchDetector` | filtered Mid | Oscilloscope synchronization | F0 evidence, PLL, crossing, polarity, phase, crop handoff |
-| Optional `LowEndCoherenceAnalyzer` | separately filtered L/R, with derived M/S spectra | Stereo-aware Low-End readouts | Low-End F0 continuity and scalar metrics only |
-
-Low-End Coherence does **not** feed L, R, M, and S through one mutable
-`PitchDetector`, and it does not run four detectors. It reuses the stable DSP
-building blocks:
-
-- `PitchConfig::default()` for the 20–500 Hz analysis geometry;
-- `PitchBandFilter` as the single owner of the 10 Hz high-pass followed by
-  500 Hz low-pass topology;
-- `SpectralReassignment` for the genuine window/derivative complex spectra;
-- `FundamentalScorer` for candidate selection; and
-- `StereoMatrix` for the canonical L/R/M/S definitions.
-
-Each signal path still needs independent mutable filter/history state. The
-always-on Pitch service owns one Mid path. Low-End owns one L path and one R
-path only while the module is enabled. Low-End then derives M and S in the
-frequency domain without adding M and S transforms.
-
-This is code/topology reuse, not output-state reuse. In particular:
-
-- Low-End does not consume the Mid Pitch service's selected F0.
-- Low-End owns a separate `previous_frequency_hz` continuity anchor.
-- Side evidence cannot enter the Oscilloscope Pitch PLL.
-- A valid Low-End Side F0 and a different or missing Oscilloscope Mid F0 may
-  coexist correctly.
-
-For the complementary Mid/PLL path, read the
-[`Oscilloscope Pitch-Sync Development Learning Guide`](oscilloscope_pitch_sync_development_learning_guide.md).
+Both use `PitchConfig`, `PitchBandFilter`, `SpectralReassignment`, `FundamentalScorer` and `StereoMatrix`. Each channel keeps its own filter and history. Linearity gives Low-End the two complex Mid/Side spectra from its L/R transforms. In the 80 Hz example, `M = 0.25L` and `S = 0.75L`. Side supplies the stronger evidence. The oscilloscope continues to use its own Mid estimate. [Oscilloscope pitch sync](oscilloscope_pitch_sync_lg.md)
 
 ## 3. Code and ownership map
 
@@ -192,18 +172,7 @@ head/epoch metadata on the feature lane.
 
 ## 5. Construction and default geometry
 
-`Analyzer` stores Low-End as:
-
-```text
-Option<LowEndCoherenceAnalyzer>
-```
-
-The value is `None` while disabled. Enabling constructs the entire optional
-bank; disabling drops it. There is no dormant L/R FFT owner consuming memory
-or processing samples behind a hidden panel.
-
-Production construction uses `PitchConfig::default()` plus the current audio
-sample rate and `pitch_window_size`.
+Enabling the feature constructs a `LowEndCoherenceAnalyzer` with `PitchConfig::default()`, the current sample rate and `pitch_window_size`. Disabling it drops the L/R histories and FFT plans. The always-on Mid service keeps its own storage.
 
 | Setting | Current value | Role |
 |---|---:|---|
@@ -226,52 +195,17 @@ sample rate and `pitch_window_size`.
 | Harmonic Share root support | 5% | Minimum share of the filtered window's power |
 | Maximum harmonic | H6 | Count limit for cancellation and Harmonic Share |
 
-At the default 48 kHz sample rate:
+At 48 kHz a 4,096-frame FFT gives `48,000 / 4,096 = 11.71875 Hz` between bin centers and needs 85.3 ms of real audio to warm up. Two cycles at 20 Hz take longer, 100 ms, so the cancellation branch reserves 4,800 comparison frames per channel. The evidence branch can refine peak frequencies between its FFT bins.
 
-- the raw FFT-bin spacing is `48000 / 4096 = 11.71875 Hz`;
-- F0 warm-up requires 4096 frames, approximately 85.3 ms;
-- two cycles at the 20 Hz minimum require 4800 frames, or 100 ms; and
-- the comparison histories therefore reserve 4800 frames per channel.
-
-Spectral reassignment refines candidate frequency below the raw bin spacing.
-The comparison branch measures cancellation at the selected frequency and its
-in-band harmonics. The frequency-evidence branch supplies the samples for
-Harmonic Share.
-
-The shared `hop_len = 512` does **not** make Low-End run only every 512 samples.
-After warm-up, every Analyzer cycle containing a non-empty delta runs the
-frequency analysis. The UI updates its numeric readouts at up to 12 Hz and
-eases the mono rail toward the newest valid value on each render frame.
+Once warm, the bank analyzes each nonempty dispatch. The UI samples numeric targets at up to 12 Hz and eases the mono rail each render. A 512-frame `hop_len` in the shared configuration does not pace either operation.
 
 ## 6. One `process_publish` call, step by step
 
-For a non-empty interleaved stereo delta, the current order is:
-
-1. Assert in debug builds that the slice contains complete L/R frames.
-2. Convert sample count to `delta_frames = delta.len() / 2`.
-3. Advance the analyzer-local `source_end_frame` with checked arithmetic.
-4. Ingest every new frame through both Low-End filter branches.
-5. Analyze the bounded L/R Pitch-band histories and produce an independent
-   `LowEndFundamentalSnapshot`.
-6. Read the continually updated EMA accumulators and map their correlation to
-   mono compatibility.
-7. If F0 and history permit, project comparison L/R for cancellation. Use
-   the evidence tail to check the root and measure Harmonic Share.
-8. Save the complete snapshot as `last_snapshot` and publish it `Fresh`.
-
-For an empty delta, the function returns immediately:
-
-```text
-Held(last_snapshot, NoNewAudio)
-```
-
-It does not advance filters, histories, EMA, F0 continuity, projections, or
-`source_end_frame`. If no fresh snapshot has ever existed, the held payload is
-`None`.
+1. **Count and ingest.** The stereo slice must contain complete L/R pairs (debug assertion). Advance local `source_end_frame` by `delta.len() / 2` with checked arithmetic, then filter every new frame through both branches.
+2. **Measure.** Select an F0 from the L/R evidence histories and read the continuously updated correlation. If F0 and history pass their gates, project comparison L/R for cancellation and measure root support and harmonic power from the evidence tail.
+3. **Publish.** Store the complete snapshot as `last_snapshot` and publish it `Fresh`. With an empty delta, return `Held(last_snapshot, NoNewAudio)`. The source cursor, filters, histories and EMA stay at the previous frame.
 
 ## 7. Ingest and bounded-history mechanics
-
-The two branches intentionally use different filters and histories.
 
 ### 7.1 Frequency-evidence histories
 
@@ -512,13 +446,7 @@ amplitude-aware estimate at the detected note and its harmonics.
 
 ## 10. Exact-frequency complex projection for cancellation
 
-Once the module has a current F0, it projects the latest sample count below.
-
-```text
-required_frames = ceil(2 · sample_rate / F0)
-```
-
-from each 200 Hz low-passed comparison history.
+A current F0 sets the observation length. Read the newest `ceil(2 × sample_rate / F0)` frames from each 200 Hz low-passed comparison history. At 48 kHz, an 80 Hz note needs 1,200 frames.
 
 `exact_frequency_projection` evaluates a negative-angle, DFT-like coefficient
 at the requested frequency:
@@ -568,17 +496,7 @@ loss = 2 A_L A_R (1 - cos(delta)) / (A_L + A_R)²
 This is the fraction of the maximum aligned summed power lost to destructive
 interference. It is clamped to `[0, 1]`.
 
-The closed form matters for unequal levels:
-
-```text
-equal, in phase:           loss = 0
-equal, 90 degrees apart:   loss = 0.5
-equal, anti-phase:         loss = 1
-1.0 vs 0.5, anti-phase:    loss = 8/9 ≈ 0.8889
-```
-
-The unequal anti-phase pair cannot cancel completely because one channel has a
-residual amplitude after summation.
+For the opening example, `A_L = 1`, `A_R = 0.5` and `cos(π) = −1`. Aligned, the sum would have amplitude 1.5. In opposition it has amplitude 0.5. The lost fraction is `1 − (0.5 / 1.5)² = 8/9`. Correlation stays at −1 for either channel level. The table in section 15 gives the in-phase, quadrature and one-channel cases.
 
 Each harmonic contributes with weight:
 
@@ -658,7 +576,7 @@ within floating-point rounding. Slots above the admitted range carry zero.
 
 ## 14. Validity is part of every result
 
-No unavailable quantity is encoded as a valid numeric zero.
+A measured 0% is a result. An unavailable metric carries a reason, which tells the UI whether to clear, dim or wait.
 
 ### 14.1 Fundamental validity
 
@@ -689,8 +607,7 @@ The metric-specific routing is:
 | Harmonic Share | F0 warmup or two cycles can fit but have not arrived | `MissingFundamental` | compensated root power at/below `1e-12` or insufficient share of the filtered window |
 
 An unavailable Harmonic Share carries an empty value and range and five zero
-contributions. Each metric
-settles independently, so mono compatibility can be current during warmup
+contributions. Each metric settles independently, so mono compatibility can be current during warmup
 or while a projection is unavailable.
 
 ## 15. Worked ideal-signal expectations
@@ -722,14 +639,7 @@ Each Analyzer cycle currently runs in this relevant order:
 5. optional Low-End Coherence, receiving the same chronological stereo delta
 ```
 
-The Low-End branch never receives `pitch_opt` and the Oscilloscope never
-receives `LowEndFundamentalSnapshot`. The separation is structural in
-`Analyzer::process_into_impl`, not merely a UI convention.
-
-The ordinary Low-End feature lane is `FeatureKind::LowEndCoherence`. The
-always-on Pitch service is out-of-band metadata rather than a `FeatureKind`.
-This keeps Pitch available even when both related panels are hidden while
-allowing the optional L/R bank to disappear when Low-End is disabled.
+`Analyzer::process_into_impl` passes only the Mid service’s `PitchSyncSnapshot` to the oscilloscope. Low-End publishes on its own `FeatureKind::LowEndCoherence` lane. Disabling Low-End drops that analyzer and its L/R history. The Mid service keeps running.
 
 ## 17. Data-bus and UI presentation boundary
 
@@ -754,13 +664,7 @@ The component then applies UI-only continuity:
 | Mono rail smoothing | 160 ms time constant at the render cadence. The percentage samples the fill at each readout update |
 | Dimmed cancellation hold | 1 second after the target becomes `MissingFundamental` |
 
-The component can retain a finite cancellation value when the pitch drops
-out. Subsequent missing targets leave the deadline fixed, and recovery snaps
-to the new value. Warmup, low signal, an epoch change, a regressing local
-source frame, or a presentation resync clears the hold. AccessKit appends
-`held` to the retained cancellation value. A fresh unavailable result
-clears the affected reading immediately. Once unavailable, its reason
-updates on the next readout tick.
+When a current cancellation value loses its F0, the UI dims the last finite value for up to one second. Repeated `MissingFundamental` updates keep the original deadline. AccessKit labels the value `held`. Recovery snaps to the new value. Warmup, low signal, an epoch change, a regressing local frame or a presentation resync clears the hold. Other fresh unavailable readings clear immediately, and their reason updates on the next readout tick.
 
 A tuning fork marks the `LOW-END PITCH` header. The pitch card shows hertz,
 the nearest note, and a `SRC MID` or `SRC SIDE` badge for the winning spectral
@@ -824,7 +728,7 @@ H = usable harmonic count, at most 6
 
 Per non-empty post-warm-up call:
 
-- filter/history ingest and correlation are `O(D)`;
+- filtering and correlation visit all `D` new frames. Bounded histories can also move the retained suffix with `copy_within`, up to their capacity per update;
 - L and R each run window and derivative FFTs: four total `O(F log F)`
   executions;
 - fused spectrum construction and local-maximum scanning are `O(F)`;
@@ -883,35 +787,12 @@ Low-End currently rejects `PitchConfig.enable_decimation = true` at
 construction. Its frequency geometry and source-frame coordinates assume
 source-rate analysis.
 
-## 21. Current limitations and easy misreadings
+## 21. What changes the reading?
 
-1. **Low-End and Oscilloscope may display different F0 values.** This is an
-   intended consequence of stereo-aware versus Mid-only evidence.
-2. **Pitch source and lock strength convey different evidence.** `SRC` names
-   the complex view used to reassign the winning candidate. The lock dots
-   reflect the scorer's confidence in F0.
-3. **The fused spectrum is not literal stereo energy.** It is intentionally
-   biased toward Mid by beta 0.5.
-4. **Correlation is not cancellation loss.** Correlation is normalized,
-   broadband below 200 Hz, and level-insensitive; risk is amplitude-aware and
-   harmonic-specific.
-5. **Harmonic Share describes the current spectrum.** Any sound near an
-   admitted harmonic contributes. A high value can describe a naturally
-   bright instrument or a layered mix. A two-cycle Hann can also admit nearby
-   interharmonic energy because its frequency resolution is limited.
-6. **The measured range depends on F0 and history.** At the default sample
-   rate, H2 through H6 fit through 75 Hz. Higher F0 values progressively lose
-   upper harmonics, and F0 above 225 Hz leaves H2 outside the band. At high
-   sample rates, fewer F0 cycles fit in the same history capacity.
-7. **`hop_len` does not schedule Low-End work.** Analysis runs on each non-empty
-   Analyzer dispatch after warm-up.
-8. **The local source frame is not provider-global.** Pair it with epoch, or
-   use bus metadata for provider-global source position.
-9. **Non-default history sizes can add observation latency.** The evidence
-    history capacity is at least 4096, while `analyze_frequency_frame` consumes
-    the first 4096 retained samples. Production defaults make capacity and FFT
-    length equal; a larger configured pitch window makes the analyzed block
-    trail the newest history tail by the excess length.
+- **Layered bass.** Harmonic Share measures energy near multiples of the selected F0. A second instrument can raise the percentage. A two-cycle Hann also admits nearby energy.
+- **Higher notes.** All six harmonics fit through 75 Hz. Above 225 Hz even H2 exceeds the 450 Hz ceiling. A higher sample rate fits fewer periods in the same frame capacity.
+- **Larger evidence histories.** `analyze_frequency_frame` takes the first 4096 retained samples. With the default capacity of 4096 that is the newest full block. Increasing the configured pitch window makes that block trail the tail by the excess frames.
+- **Different update rates.** A warm bank runs once per nonempty Analyzer dispatch. The configured pitch `hop_len` does not pace it. Use the local frame with its epoch, or the bus head for a provider-global position.
 
 ## 22. Test map and investigation order
 
@@ -981,20 +862,4 @@ For a wrong Low-End reading, inspect in this order:
 8. Only after DSP is correct, inspect bus freshness, epoch, HoldLast, and UI
    target interpolation.
 
-## 23. Suggested reading order
-
-To understand the code without loading the whole workspace:
-
-1. Read the contracts and constants at the top of
-   [`low_end_coherence.rs`](../dsp/src/modules/low_end_coherence.rs).
-2. Read `LowEndCoherenceAnalyzer::process_publish` and `ingest`.
-3. Read `StereoFrequencyEvidenceBank::analyze` from fused spectrum through
-   scorer selection.
-4. Read `mono_compatibility` for the EMA mapping and `projection_metrics`
-   for the availability routing.
-5. Read `cancellation_risk` for comparison-band phase and `harmonic_share`
-   for the windowed evidence-band check and power ratio.
-6. Read the Low-End branch in `Analyzer::process_into_impl` to verify Pitch
-   isolation and optional lifecycle.
-7. Read `LowEndDisplayState` only after the DSP contract is clear; it is
-   presentation smoothing, not analysis.
+For the original design decisions, see the [Low-End comparison](../plans/done/2026-08-12-low_end_coherence_concilium.md) and [implementation plan](../plans/done/2026-08-11-low_end_coherence.md).

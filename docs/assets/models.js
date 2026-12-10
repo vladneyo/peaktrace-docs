@@ -54,43 +54,79 @@
     return output(svg('Independent callback arrivals above app drains and spectrum generations', b), [['Selected drain', `R${selected} · ${current.delta} frames`], ['Spectrum lane', reason], ['Delivered / source head', `${num(current.head, 0)} / ${num(current.source, 0)} frames`]], `At R${selected}, the app drains ${current.delta} stereo frames. ${current.fresh ? 'One newest-window transform advances the lane generation.' : 'The render ID advances while the lane generation stays unchanged.'}`);
   };
   const spectrum = s => {
-    const frequency = Number(s.frequency), reassigned = s.mode === 'reassigned';
-    const x = f => 64 + (Math.log10(f) - Math.log10(20)) / 3 * 690;
-    const points = Array.from({ length: 401 }, (_, i) => {
-      const f = 20 * 1000 ** (i / 400);
-      let power = 0.00000001;
-      for (let h = 1; h <= 6; h++) power += Math.exp(-0.5 * ((Math.log2(f / (frequency * h))) / (reassigned ? 0.025 : 0.065)) ** 2) / h ** 2;
-      return [x(f), 262 - Math.min(80, Math.max(0, 80 + 10 * Math.log10(power))) * 2.5];
-    });
-    let b = '';
-    for (const db of [-80, -40, 0]) b += line(64, 262 - (db + 80) * 2.5, 754, 262 - (db + 80) * 2.5) + text(12, 267 - (db + 80) * 2.5, `${db}`);
-    for (const f of [20, 100, 1000, 10000, 20000]) b += line(x(f), 62, x(f), 262) + text(x(f), 292, f >= 1000 ? `${f / 1000}k` : f, 'plot-label', 'text-anchor="middle"');
-    b += text(14, 30, 'dB · schematic envelope') + text(710, 317, 'Hz · log axis');
-    b += `<path class="signal-area" d="M64 262 ${points.map(p => `L${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join(' ')} L754 262Z"/>` + path(points);
-    b += line(x(frequency), 46, x(frequency), 262, 'guide-line') + text(Math.min(x(frequency) + 8, 640), 38, `${frequency} Hz fundamental`, 'plot-note');
-    return output(svg('Schematic log-frequency harmonic spectrum', b), [['Window', reassigned ? '1024 frames' : '2048 frames'], ['Hop', reassigned ? '256 frames' : '512 frames'], ['At 48 kHz', reassigned ? '187.5 hops/s' : '93.75 hops/s']], 'Only a due hop creates new spectral content. Moving the fundamental shifts its harmonic family.');
+    const rate = 48000;
+    const reassigned = s.mode === 'reassigned';
+    const windowFrames = reassigned ? 1024 : 2048;
+    const hop = reassigned ? 256 : 512;
+    const spacing = rate / windowFrames;
+    const frequency = Number(s.frequency);
+    const bin = frequency / spacing;
+    const nearest = Math.round(bin);
+    const frameX = frame => 132 + frame * 610 / 2560;
+
+    let b = text(40, 30, 'Two windows one hop apart at 48 kHz', 'plot-note');
+    for (const [label, start, y] of [['Previous', 0, 52], ['Newest', hop, 95]]) {
+      b += text(40, y + 20, label);
+      b += rect(frameX(start), y, frameX(windowFrames) - frameX(0), 29, 'crop');
+      b += text(frameX(start) + 10, y + 20, `[${start}, ${start + windowFrames}) frames`);
+    }
+    b += line(frameX(0), 141, frameX(hop), 141, 'dimension');
+    for (const end of [0, hop]) b += line(frameX(end), 135, frameX(end), 147, 'dimension');
+    b += text(frameX(hop) + 10, 146, `one hop = ${hop} frames`, 'plot-note');
+
+    const first = Math.max(0, nearest - 2);
+    const binX = k => 95 + (k - first) * 148;
+    b += text(40, 189, 'Raw bin centers around the selected tone', 'plot-note');
+    b += line(binX(first), 244, binX(first + 4), 244);
+    for (let k = first; k <= first + 4; k++) {
+      const px = binX(k);
+      b += line(px, 238, px, 250, 'sample-stem') + circle(px, 244, 4, 'sample-dot');
+      b += text(px, 269, `bin ${k}`, 'plot-label', 'text-anchor="middle"');
+      b += text(px, 290, `${num(k * spacing, 2)} Hz`, 'plot-label', 'text-anchor="middle"');
+    }
+    const toneX = binX(bin);
+    b += line(toneX, 214, toneX, 244, 'guide-line') + circle(toneX, 244, 4, 'grid-dot');
+    b += text(toneX, 210, `${frequency} Hz`, 'plot-note', 'text-anchor="middle"');
+    return output(svg('Two overlapping source windows and the tone position between nominal FFT bins', b),
+      [['Window', `${windowFrames} frames`], ['Hop', `${hop} frames`], ['Raw bin spacing', `${spacing} Hz`]],
+      `${frequency} Hz lands at bin ${num(bin, 2)}. The nearest center is bin ${nearest} at ${num(nearest * spacing, 2)} Hz. With these defaults a hop is due every ${num(1000 * hop / rate, 2)} ms.`);
   };
   const spectrogram = s => {
-    const head = Number(s.column), layer = s.layer;
-    let b = text(20, 27, 'frequency ↑') + text(600, 27, 'chronological display →');
-    for (let c = 0; c < 24; c++) {
-      const t = head - 23 + c;
+    const columns = Number(s.column);
+    const slots = 24;
+    const next = columns % slots;
+    const newest = columns ? (columns - 1) % slots : null;
+    let b = text(74, 28, 'Display order · oldest at left, newest at right', 'plot-note');
+    b += text(22, 65, 'high') + text(24, 199, 'low');
+    for (let c = 0; c < slots; c++) {
+      const sequence = columns - slots + c + 1;
+      const x = 74 + c * 28;
+      if (sequence < 1) {
+        b += rect(x, 47, 28, 156, 'timing-held');
+        continue;
+      }
+      const ridge = 8 + 4 * Math.sin(sequence * 0.12);
       for (let r = 0; r < 24; r++) {
-        const ridge = 8 + 4 * Math.sin(t * 0.12);
         const body = Math.exp(-(((r - ridge) / 0.95) ** 2)) * 0.9 + Math.exp(-(((r - ridge - 6) / 1.2) ** 2)) * 0.44;
-        const attack = ((t % 13 + 13) % 13 < 2) ? 0.6 * (0.4 + r / 40) : 0;
-        const energy = Math.min(1, layer === 'body' ? body : layer === 'attack' ? attack : body + Math.min(attack, 0.35));
-        b += `<rect x="${74 + c * 28}" y="${48 + (23 - r) * 6.5}" width="28" height="6.6" fill="rgb(${Math.round(238 - energy * 202)},${Math.round(240 - energy * 133)},${Math.round(227 - energy * 139)})"/>`;
+        const attack = sequence % 13 < 2 ? 0.6 * (0.4 + r / 40) : 0;
+        const energy = Math.min(1, s.layer === 'body' ? body : s.layer === 'attack' ? attack : body + Math.min(attack, 0.35));
+        b += `<rect x="${x}" y="${47 + (23 - r) * 6.5}" width="28" height="6.6" fill="rgb(${Math.round(238 - energy * 202)},${Math.round(240 - energy * 133)},${Math.round(227 - energy * 139)})"/>`;
       }
     }
-    b += text(20, 75, 'high') + text(23, 201, 'low') + text(74, 230, 'Fixed ring storage · 24 illustrative slots');
-    const active = ((head % 24) + 24) % 24;
-    for (let i = 0; i < 24; i++) {
-      b += rect(74 + i * 28, 247, 23, 29, i === active ? 'slot-active' : 'slot');
-      if (i % 4 === 0 || i === active) b += text(85 + i * 28, 269, i, 'slot-label', 'text-anchor="middle"');
+    b += text(74, 230, 'Physical slots · 24 in this example', 'plot-note');
+    for (let i = 0; i < slots; i++) {
+      const style = i === newest ? 'slot-active' : i < columns ? 'slot' : 'timing-held';
+      b += rect(74 + i * 28, 244, 25, 30, style);
+      b += text(86.5 + i * 28, 265, i, 'slot-label', 'text-anchor="middle"');
     }
-    b += line(85 + active * 28, 280, 85 + active * 28, 293, 'guide-line') + text(74, 314, `write head = ${active} · new columns replace oldest slots`, 'plot-note');
-    return output(svg('Synthetic waterfall above its fixed circular storage', b), [['Internal hop', '256 frames'], ['At 48 kHz', '187.5 columns/s'], ['Focused clock', '120 frames/s']], 'The display orders columns in time while physical storage wraps. The animation is deliberately slowed.');
+    const pointerX = 86.5 + next * 28;
+    b += line(pointerX, 276, pointerX, 291, 'dimension') + circle(pointerX, 278, 3, 'sample-dot');
+    b += text(pointerX, 312, 'next write', 'plot-note', 'text-anchor="middle"');
+    const caption = columns === 0
+      ? 'The ring is empty. The first column will go into slot 0.'
+      : `The display shows column${columns === 1 ? '' : 's'} ${columns === 1 ? '1' : `${Math.max(1, columns - slots + 1)}–${columns}`}. Column ${columns} is in slot ${newest}. The next column goes into slot ${next}.`;
+    return output(svg('Waterfall in time order above physical ring slots and the next write position', b),
+      [['Applied columns', String(columns)], ['Newest slot', newest === null ? 'Empty' : String(newest)], ['Next write slot', String(next)]], caption);
   };
   const pitch = s => {
     const frequency = Number(s.frequency), phase = Number(s.phase), rate = Number(s.rate), N = 4096;
@@ -104,7 +140,7 @@
     if (z >= 0) b += line(x(z), 52, x(z), 234, 'guide-line') + text(Math.min(x(z) + 8, 650), 48, 'phase zero z', 'plot-note');
     b += line(x(cropStart), 290, x(cropEnd), 290, 'dimension') + line(x(cropStart), 284, x(cropStart), 296, 'dimension') + line(x(cropEnd), 284, x(cropEnd), 296, 'dimension');
     b += text((x(cropStart) + x(cropEnd)) / 2, 316, fits ? 'previous full period' : 'window-start prefix · not phase aligned', 'plot-note', 'text-anchor="middle"');
-    return output(svg('A period crop inside the raw rolling waveform', b), [['Period T', `${num(T, 0)} frames`], ['Window length', `${num(N / T, 2)} periods`], ['Current route', fits ? 'Previous cycle' : 'Prefix fallback']], fits ? 'The previous full cycle fits in the window at this phase.' : 'The previous full cycle starts before the window. The prefix fallback follows a moving edge.');
+    return output(svg('A period crop inside the raw rolling waveform', b), [['Period T', `${num(T, 0)} frames`], ['Window length', `${num(N / T, 2)} periods`], ['Baseline route', fits ? 'Previous cycle' : 'Prefix fallback']], fits ? `The previous cycle fits between source frames ${num(start, 0)} and ${num(z, 0)} (rounded).` : `The previous cycle would start ${num(-start, 0)} frames before the window. The baseline uses the prefix [0, ${Math.round(cropEnd)}) instead.`);
   };
   const coherence = s => {
     const angle = Number(s.phase) * Math.PI / 180, gain = Number(s.gain);
@@ -125,11 +161,11 @@
       ['Correlation r', correlation === null ? 'Unavailable' : num(correlation, 2)],
       ['Mono compatibility', correlation === null ? 'Unavailable' : `${num(50 * (correlation + 1), 0)} %`],
       ['Cancellation risk', cancellation === null ? 'Unavailable' : `${num(cancellation, 1)} %`]
-    ], 'The Mid bar shows the amplitude after summing to mono. Unequal channel levels can change cancellation risk at the same correlation.');
+    ], gain === 0 ? 'With R silent, Mid and Side have equal amplitude. Both two-channel readouts are unavailable.' : `Mid retains ${num(M, 2)} of the left-channel amplitude. The stereo sum loses ${num(cancellation, 1)}% of the power it would have if the two tones were aligned.`);
   };
   const truePeak = s => {
     const M = Number(s.quality), phase = Number(s.phase) * Math.PI / 180;
-    const value = t => 1.05 * Math.sin(TAU * 0.25 * t + phase), x = t => 65 + t * 82;
+    const value = t => Math.sin(TAU * 0.25 * t + phase), x = t => 65 + t * 82;
     const points = Array.from({ length: 501 }, (_, i) => [x(i * 8 / 500), 158 - value(i * 8 / 500) * 90]);
     let b = line(65, 158, 721, 158) + text(65, 28, 'analytic sine · grid-density illustration');
     for (const v of [-1, 1]) b += line(65, 158 - v * 90, 721, 158 - v * 90) + text(20, 163 - v * 90, `${v > 0 ? '+' : '−'}1`);
@@ -144,8 +180,9 @@
       tp = Math.max(tp, Math.abs(value(p / M)));
       if (p % M !== 0) b += circle(x(p / M), 158 - value(p / M) * 90, M === 16 ? 2 : 3, 'grid-dot');
     }
-    b += text(65, 316, '● captured PCM     · fractional reconstruction grid', 'plot-note');
-    return output(svg('Captured sample positions and a denser reconstruction grid', b), [['Illustrative SP', `${num(20 * Math.log10(sp), 2)} dBFS`], ['Illustrative grid peak', `${num(20 * Math.log10(tp), 2)} dB`], ['Production FIR work', `${2 * 29 * (M - 1)} multiplies/frame`]], 'Fractional grid points can approach peaks between source samples. More points increase the production work budget.');
+    b += circle(70, 309, 5, 'sample-dot') + text(83, 314, 'captured PCM', 'plot-note');
+    b += circle(245, 309, 3, 'grid-dot') + text(257, 314, 'fractional grid point', 'plot-note');
+    return output(svg('Captured sample positions and a denser reconstruction grid', b), [['Source sample peak', `${num(20 * Math.log10(sp), 2)} dBFS`], ['Analytic grid peak', `${num(20 * Math.log10(tp), 2)} dB`], ['Production FIR work', `${2 * 29 * (M - 1)} multiplies/frame`]], `The captured samples reach ${num(sp, 3)} of full scale. At X${M} the largest value sampled on this grid is ${num(tp, 3)}. The work count is for the production FIR.`);
   };
   const gpu = s => {
     const columns = Number(s.columns), gpuRoute = s.route === 'gpu';

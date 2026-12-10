@@ -1,200 +1,82 @@
-# True-Peak Metering Learning Guide
+# True-peak metering learning guide
 
 **Created**: 2026-08-09
-**Updated**: 2026-11-26
 
-**Current state matches the codebase as of:** 2026-11-26
-**Implementation:** [true_peak.rs](../dsp/src/utils/true_peak.rs), [true_peak_coeffs.rs](../dsp/src/utils/true_peak_coeffs.rs), and [loudness.rs](../dsp/src/modules/loudness.rs)
+**Updated**: 2026-12-10
 
-This guide describes the meter PeakTrace actually ships: a causal cardinal
-reconstruction grid. It is deliberately not a post-hoc maximum of a raw sample
-meter and an unrelated interpolation filter.
+**Current state matches the codebase as of 2026-12-10.**
 
-## 1. What true peak means here
+A 12 kHz sine at 48 kHz gives the sampler four points per cycle. Start it at 45° and the four values are +0.707, +0.707, −0.707, −0.707. The sample meter reads **−3.01 dBFS**. Halfway between those first two samples the sine reaches **1.0**. That is the peak a denser grid can see. Move the phase to 0° and a source sample lands on the crest itself. [Try both phases in the visual guide.](visual/true-peak.html)
 
-Sample peak asks only for the largest captured PCM number:
+## Table of contents
 
-    SP = max |x[n]|
+- [What each meter measures](#what-each-meter-measures)
+- [One grid, including the original samples](#one-grid-including-the-original-samples)
+- [What X4, X8 and X16 change](#what-x4-x8-and-x16-change)
+- [What the detector does per sample](#what-the-detector-does-per-sample)
+- [From detector emissions to meter labels](#from-detector-emissions-to-meter-labels)
+- [Verification](#verification)
+- [Performance and replay](#performance-and-replay)
+- [References](#references)
 
-True peak asks for the largest point on a denser, explicitly defined
-reconstruction grid. Its answer can be larger because a smooth waveform can
-reach its maximum between captured PCM positions.
+## What each meter measures
 
-    input PCM -> cardinal interpolation grid -> absolute value -> maximum -> dBTP
-
-No finite meter can determine an arbitrary analogue waveform without an
-assumption. PeakTrace's assumption is the fixed, windowed-sinc reconstruction
-documented below. dBTP is therefore an estimate relative to that model.
-
-## 2. The two paths are independent
-
-| Meter | Signal path | Output |
+| Readout | Input and operation | Unit |
 | --- | --- | --- |
-| Sample peak | raw normalized PCM, absolute value, maximum | dBFS |
-| True peak | raw normalized PCM, cardinal reconstruction, absolute value, maximum | dBTP |
-| Loudness | raw PCM, K-weighting shelf plus high-pass, energy windows | LUFS |
+| Sample peak | Largest absolute L or R sample in the delivered audio | dBFS |
+| True peak | Largest absolute point emitted by either channel’s reconstruction grid | dBTP |
+| Loudness | K-weight each channel, then integrate energy over the loudness windows | LUFS |
 
-K-weighting is a loudness filter. It is never used for true peak. The
-true-peak detector runs separately on the same chronological interleaved
-stereo frames.
+The example uses a known sine. With recorded PCM we have only the samples, so PeakTrace estimates the intervening waveform with a fixed windowed-sinc filter. Each channel has its own history. The detector compares magnitudes across channels after reconstruction. [Detector](../dsp/src/utils/true_peak.rs) · [Loudness analyzer](../dsp/src/modules/loudness.rs)
 
-    L0 R0, L1 R1, ...
-           |
-           +- raw absolute value ----------------------------> sample peak
-           +- per-channel cardinal reconstruction -----------> true peak
-           +- per-channel K-weighting, energy windows -------> LUFS
+## One grid, including the original samples
 
-Left and right have separate rings. They are combined only by taking the
-larger reconstructed-frame magnitude.
+Take source frame `n` and a delay of `D = 14` frames. The first point on the grid is the original `f32` sample at `n − D`, read bit-for-bit from the ring. The other points estimate fractional positions in the same interval. For quality factor `M` the computation per channel is
 
-## 3. Quality modes and filter shape
+```text
+y[0] = x[n − D]
+y[p] = Σₖ h[16p/M][k] · x[n − k]       p = 1 … M−1, k = 0 … 28
+peak at this interval = maxₚ abs(y[p])
+```
 
-AudioConfig chooses exactly one TruePeakQuality mode for a stream. The default
-is X4. Settings > Loudness exposes the mutually exclusive True Peak OS choices
-X4, X8, and X16; changing the choice persists through the audio-config
-snapshot and starts a fresh true-peak reconstruction history.
+A source sample can win on its own interval. Comparing the newest input directly with these fractional points would mix two source times. The first 14 input frames produce no emission. At 48 kHz that delay is about 0.29 ms, so the two live labels can peak on different updates.
 
-| Quality | Grid points per source interval | Fractional FIR phases evaluated | Multiplications per stereo frame |
-| --- | ---: | ---: | ---: |
-| X4 | 4 | 3 | 174 |
-| X8 | 8 | 7 | 406 |
-| X16 | 16 | 15 | 870 |
+## What X4, X8 and X16 change
 
-All qualities use selected phases from one committed 16x design, so lower
-qualities do not run discarded phases. The fractional branches are:
+Settings → Loudness → True Peak OS selects the grid. X4 is the default. All three qualities select phases from one 16-phase design. Phase zero costs a ring read. Every fractional point uses 29 coefficient/sample products per channel.
 
-- 29 source-rate taps, with 14 source-frame group delay;
-- fractional-delay sinc kernels at p/16, p = 1 through 15;
-- Kaiser window, beta = 5.5;
-- each branch normalized to unity DC gain;
-- stored as fixed f32 coefficients after offline f64 design.
+| Quality | Fractional positions in sixteenths of a frame | Products per emitted stereo frame | Tested passband error limit |
+| --- | --- | ---: | ---: |
+| X4 | 4, 8, 12 | 174 | 0.05 dB |
+| X8 | 2, 4, …, 14 | 406 | 0.02 dB |
+| X16 | 1, 2, …, 15 | 870 | 0.01 dB |
 
-The multiplication counts are an enforced logical coefficient/sample-product
-contract, including all SIMD lanes. The CI test counts 174/406/870 products per
-emitted stereo frame and rejects evaluation of another quality's phases. They
-are not CPU instruction counts: X8/X16 calculate independent phases together.
-X4 remains the default; X8 and X16 run only when selected.
+Each fractional branch is a sinc shifted by its phase, tapered by a Kaiser window (β = 5.5) and normalized to unity DC gain. The coefficients are designed offline in `f64` and stored as `f32`. Alternating sidelobes help place the fractional estimate and can ring around a clip edge, sudden onset or padded end. [Coefficient bank](../dsp/src/utils/true_peak_coeffs.rs)
 
-The time-domain shape is a central sinc lobe surrounded by alternating,
-decaying sidelobes. That is expected interpolation behaviour: the sidelobes
-improve fractional placement but can ring around an abrupt start, clip edge,
-or forced end-of-stream zero padding. The main lobe is centred near the
-delayed source sample; it is not a smoothing or loudness curve.
+The passband test covers 128 frequencies from DC through 45% of **source Nyquist**, with 256 input phases. A separate 48 kHz test checks 18, 21.6, 23.4 and 23.95 kHz. A pass at those points establishes a property of this finite filter on those signals. The original analogue crest remains unknown.
 
-The frequency response is intentionally close to a fractional delay throughout
-the tested passband, not a broad fixed gain boost. The deterministic sweep
-checks 128 frequencies through 45% of source Nyquist and 256 input phases:
+## What the detector does per sample
 
-| Quality | Maximum allowed passband error |
-| --- | ---: |
-| X4 | 0.05 dB |
-| X8 | 0.02 dB |
-| X16 | 0.01 dB |
+1. Write the channel sample into its 29-value ring. Once the delay is covered, read phase zero.
+2. Walk the ring once. Each selected fractional phase accumulates its own 29 taps in order.
+3. Return the largest absolute phase value. The loudness analyzer combines the emissions from L and R.
 
-Very close to Nyquist, no finite interpolation meter has a unique analogue
-answer for all possible source phases. PeakTrace consequently treats its
-output as a specified reconstruction estimate, tests 18 kHz through 23.95 kHz
-at 48 kHz, and does not promise exact continuous-time recovery.
+X4 has three scalar accumulators. X8 adds one group of four SIMD phases and X16 adds three such groups. SIMD works across independent phases. Each lane keeps the scalar order and separate multiply/add rounding. The transposed coefficients add 1,856 bytes of shared read-only storage. The steady path uses fixed storage and takes no locks. A scalar oracle checks output bits at every ring position.
 
-## 4. Why phase zero fixes the old semantic error
+## From detector emissions to meter labels
 
-For a factor M, input frame n, group delay D = 14, and fractional phase p:
+| Boundary | What advances |
+| --- | --- |
+| Nonempty live delta | Sample peak takes the maximum of the new raw samples. True peak takes the maximum of the grid points emitted during this delta. During startup its value is `-inf` until the first emission. |
+| Empty live delta | The bus holds the metrics. The rings stay at the same source frame. |
+| Infinite peak | The affected path reports `-inf` during its invalid interval. Sample peak counts one second of input frames from its latest infinity. True peak counts reconstruction emissions, including an explicit tail drain. |
+| UI label refresh | Two independent maximum latches collect incoming sample and true peaks. The UI presents both every 0.125 s at most, so a short burst survives a quiet update. The peak EMA blend is zero. LUFS has its own smoothing. |
+| Session `MAX` | The selected path retains its maximum until reset or the configured continuous-silence timeout. A quality change starts fresh true-peak history, validity and maximum for the new grid. |
+| End of offline input | `finalize_true_peak` feeds the 28-frame zero tail once so the last real samples can contribute. A repeated finalize leaves the result in place. Subsequent real input starts new detector history. |
 
-    y0[n - D]     = x[n - D]                         exact source-grid phase
-    yp[n - D]     = sum h[p][k] x[n - k], p = 1..M-1
-    TP[n - D]     = maxp |yp[n - D]|
+The 14-frame delay belongs to the filter. The 125 ms interval belongs to the UI. To compare a recording across block sizes, feed all real frames and finalize once after the last block.
 
-Phase zero is read from the same ring as the FIR phases and is bit-identical
-to the delayed input f32 sample. It is not inserted into a later maximum as a
-separate sample-peak result. A source sample can therefore win the true-peak
-maximum, but only as a legitimate point on the selected reconstruction grid.
-
-    old, rejected: maximum(raw sample peak, unrelated FIR peak)
-    current:       maximum(exact cardinal phase zero, fractional phases of that grid)
-
-Because the FIR needs future context to produce a causal result, the detector
-does not emit for the first 14 source frames. The UI true-peak reading can
-therefore lag the sample-peak reading by 14 frames, about 0.29 ms at 48 kHz.
-That delay preserves one coherent waveform rather than claiming the current
-raw sample belongs to a reconstruction centred in the past.
-
-## 5. What process_sample does
-
-TruePeakDetector processes one channel sample at a time and returns either no
-emission during startup or a delayed TruePeakEmission:
-
-    write x[channel][n] into its 29-value ring
-    if n < 14: return no emission
-
-    phase_zero = x[channel][n - 14]                 exact
-    for each selected fractional phase:
-        value = sum coefficient[k] * ring[n - k]
-
-    return maximum(absolute phase_zero, absolute each value)
-
-The kernel walks the chronological 29-value ring once and updates independent
-phase accumulators. Four selected phases share each `f32x4` group; X8 uses one
-group, X16 uses three, and every quality has three remaining scalar phases.
-X4 uses only those three scalar accumulators. Compile-time transposed banks add
-1856 bytes of shared read-only coefficients, not per-detector storage. Each lane
-keeps the original 29-tap accumulation order with separate multiply and add;
-there is no fused operation or reduction across tap positions. A scalar reference
-checks exact output bits across every ring position, impulses, finite noise,
-subnormal magnitudes, and non-finite inputs. Phase selection, coefficients,
-startup delay, cardinal phase zero and explicit finalization are unchanged.
-
-The detector has no allocation, lock, logging, I/O, runtime coefficient
-design, or channel mixing in its steady audio path. The ring is fixed at
-29 f32 values per channel. The configuration field changes the selected
-quality only at Analyzer configuration synchronization. A quality change starts
-fresh detector history, validity state, and true-peak session maximum for the
-selected grid.
-
-## 6. Current readings, infinite peaks, maxima, empty deltas, and the tail
-
-`sample_peak_dbfs` and `true_peak_dbfs` are **current-delta** values. Every
-nonempty chronological delta is processed once, and the primary label receives
-the maximum from only that delta:
-
-    current sample peak = max raw |PCM| in this delta
-    current true peak   = max emitted reconstruction-grid |value| in this delta
-
-This makes the values supplied to the UI update with the AnalysisDataBus frame
-clock rather than following a one-second DSP peak hold. True peak remains
-causally delayed by the detector's 14 source frames (about 0.29 ms at 48 kHz);
-that is reconstruction latency, not visual smoothing. If a very short initial
-delta has no detector emission yet, its current true-peak value is `-inf`
-until the first delayed grid point exists.
-
-An infinite peak makes the current reading `-inf`. Each path keeps a scalar
-countdown for one second of frames after its latest infinite peak. Sample peak
-counts input stereo frames, and true peak counts stereo reconstruction emissions,
-including the finite FIR tail. Finite peaks need only the maximum of the
-current delta. Peak tracking uses constant storage with no heap allocation.
-
-`MAX` is the separate session maximum of the selected sample or true-peak
-path. It resets on request or after the configured continuous-silence timeout.
-
-The UI retains its former peak EMA code behind
-`PEAK_SMOOTHING_BLEND = 0.0`; its effective alpha is exactly `1.0`. A shared
-UI-only maximum latch accumulates Sample Peak and True Peak separately from
-every incoming metrics frame, then presents the pair together no more often
-than every 0.125 seconds (8 Hz). A short burst is therefore not lost between
-refreshes. This is for readability only: it does not slow DSP publication,
-alter the selected reconstruction, or throttle `MAX`. LUFS readings retain
-their independent EMA smoothing.
-
-An empty live delta is a no-op:
-
-    process_publish([]) -> held metrics; no PCM, no FIR advance, no zero padding
-
-For offline/end-of-stream use, LoudnessAnalyzer::finalize_true_peak explicitly
-feeds the finite FIR tail with zero stereo frames. It can be called only once;
-a later real sample begins a fresh detector history. The normal live Analyzer
-does not call it for an ordinary empty dispatch, because an empty dispatch is
-not evidence that audio ended.
-
-## 7. Verification
+## Verification
 
 | Test | What it verifies |
 | --- | --- |
@@ -216,18 +98,9 @@ not evidence that audio ended.
 | captured_firestarter_material_has_positive_true_peak_for_each_quality | the first 1.37 seconds of checked-in lossless Firestarter PCM pins a -0.110256 dBFS sample peak and X4/X8/X16 true peaks of -0.080120/-0.057815/-0.049069 dBTP (±0.00001 dB) |
 | true_peak_perf_smoke_records_every_quality_on_every_measured_update | the CI perf manifest executes deterministic X4/X8/X16 white-noise blocks and records exactly one loudness stage sample per measured update |
 
-Use deterministic tones, phases, impulses, finite bursts, and published
-vectors. Random noise is useful as supplementary stress coverage but cannot
-prove fractional phase placement or a known dBTP value.
+## Performance and replay
 
-## 8. Performance contract and replay evidence
-
-CI protects the non-flaky portions of the realtime contract: the selected
-phase count, fixed FIR work, stable quality matrix, steady-state hold capacity,
-and the existence of a loudness-stage measurement on every deterministic
-fixture update. It intentionally does not gate an absolute nanosecond number:
-that number varies with the CI machine, compiler, thermal state, and concurrent
-load, and would create false failures instead of a useful regression signal.
+The work bound is `2 × 29 × (M − 1)` products per emitted stereo frame. CI checks the chosen phases, fixed storage and one timing sample per measured update. Wall time needs a matched build, fixture, machine and workload.
 
 For a comparable native measurement, replay the exact checked-in Firestarter
 session once for each quality:
@@ -252,32 +125,17 @@ loudness-stage exclusive times:
 | X8 | 6.039 ms | 3.488 ms | -42.2% |
 | X16 | 9.874 ms | 4.049 ms | -59.0% |
 
-These totals measure the complete loudness stage on that fixed matrix, not a
-native CPU percentage or combined stage percentile. The control is `f1bd0d3`;
+Each total is exclusive time for the complete loudness stage across the fixed matrix. The control is `f1bd0d3`;
 identity is `5ad2282240d3651451a5f9a48236d6dd`. Commands, exact artifacts and
 matched native evidence are recorded in the [CPU review](../audits/spectrogram-cpu25-review.md).
 
 Replay restores the recorded audio configuration. Explicitly pass the intended
-quality when comparing with a user's live settings; a recording made before
+quality when comparing with live settings. A recording made before
 quality persistence can restore default X4 despite a saved X16 preference.
 Keep geometry, source, quality, focus/target cadence and diagnostics fixed, and
 reject a background 60 Hz capture as evidence for a focused 120 Hz target.
 
-## 9. Maintenance rules
-
-1. Never reintroduce a raw-sample maximum at the loudness-meter boundary.
-2. Keep phase zero exact and delayed with the fractional phases; do not inject
-   the current input sample early.
-3. Treat coefficient changes as DSP design changes: regenerate, compare with
-   the f64 generator, run the complete sweep, EBU vectors, and high-frequency
-   tests.
-4. Preserve per-channel chronological state and the no-op meaning of empty
-   live deltas.
-5. Keep end-of-stream draining explicit and test it separately from live
-   dispatch behaviour.
-6. When changing true-peak hot-path work, update the fixed-work test and quality
-   matrix together, then repeat the same per-quality replay diagnostic before
-   making a performance claim.
+When changing the coefficient bank, regenerate from the `f64` design and repeat the sweep, EBU vectors, near-Nyquist cases and tail tests. For a kernel change, compare the emitted bits and fixed-work counts first, then repeat the same replay at each quality.
 
 ## References
 

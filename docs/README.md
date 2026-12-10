@@ -28,6 +28,14 @@ For initial setup, create the public repo with a `main` branch. Add a dedicated 
 
 The home page expands the provider → analyzer → data bus → renderer path from [the DSP README](../../dsp/README.md). It shows the window/delta split, the always-on Pitch handoff, all nine feature lanes, and the publish/consume/report cycle. Its complete, searchable DSP source is bundled locally. Nine linked guides cover audio/render cadence, spectrum, spectrogram, oscilloscope pitch sync, Low-End Coherence, true peak, wgpu rendering, optimization patterns, and performance evidence.
 
+| Try the visual guide | Read the matching DSP guide |
+| --- | --- |
+| [Find 440 Hz between FFT bins](spectrum.html) | [Spectrum](assets/spectrum.source.md) |
+| [Advance a waterfall column through the ring](spectrogram.html) | [Spectrogram](assets/spectrogram.source.md) |
+| [Fit a 20 Hz cycle inside the raw window](pitch-sync.html) | [Oscilloscope pitch sync](assets/pitch-sync.source.md) |
+| [Compare two levels at the same stereo phase](low-end-coherence.html) | [Low-End Coherence](assets/low-end-coherence.source.md) |
+| [Move a crest between source samples](true-peak.html) | [True-peak metering](assets/true-peak.source.md) |
+
 Start with **[Audio & render cadence](audio-render-cadence.html)** to explore independent callback arrivals, bounded app drains, and spectrum generations at 120/60 Hz. Its complete reference is [Audio delivery, analysis bus, and render cadence](../audio_render_cadence_architecture.md).
 
 Open **[GPU rendering with wgpu](gpu-rendering.html)** to follow a waveform
@@ -70,14 +78,14 @@ npm run check
 
 They check local links/fragments, runtime assets, source hashes, meaningful model boundaries, and extreme control settings. They do not replace visual inspection or validate production Rust algorithms.
 
-To validate the DSP README's Mermaid syntax, install optional parser tooling in the ignored authoring directory, then run the diagram check:
+To check the Mermaid diagrams in the DSP README and the five learning guides, install the optional parser in the ignored authoring directory and run the diagram check.
 
 ```sh
 npm install --prefix .tools --cache .tools/npm-cache --no-audit --no-fund --ignore-scripts mermaid@11.17.2 jsdom@29.1.1
 npm run check:diagrams
 ```
 
-This uses Mermaid's parser with DOM support and checks every fenced diagram in `dsp/README.md`. The source labels use quotes around punctuation, including `StreamSamples::window` and parenthesized text. Finished visual pages use local SVG and do not load Mermaid or this tooling at runtime.
+The check parses every Mermaid block in those sources and reports the filename and line of a syntax error. The finished pages use local SVG and open offline.
 
 Only refreshing the generated pages needs optional authoring tools. Install them inside the ignored `.tools/` directory:
 
