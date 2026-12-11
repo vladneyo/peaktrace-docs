@@ -65,7 +65,8 @@ The site uses [visual-explainer](https://github.com/nicobailon/visual-explainer/
 - `scripts/signal-path.mjs`: the home-page signal path, input/dependency figures, and bus-cycle scenes, sourced from the DSP README.
 - `assets/models.js`: deterministic illustrative geometry and readouts, shared by generation and the browser.
 - `assets/atlas.js`: controls, navigation filtering, reference search, and playback lifecycle.
-- `assets/atlas.css`: responsive visual layout and print rules.
+- `assets/atlas.css` holds the screen palette and print rules. The navy background (`#0C1333`) comes from `themes/purple.json` with the 327° hue shift in `appconfig.json`. The orange accent (`#F0641D`) comes from the star in the app icon.
+- Refresh copies the master artwork from `resources/app_icon/peaktrace-icon.svg` to `assets/peaktrace-icon.svg` for the navigation and browser tab.
 - `scripts/generate.mjs`: reads the DSP README and parent guides, resolves links relative to their source folders, snapshots their exact text, renders HTML, and writes source provenance.
 - `*.src.html`: generated visual-explainer inputs. Edit the authoring files above, then regenerate.
 - `*.html`: ready-to-open outputs. No authoring tools are needed to view them.

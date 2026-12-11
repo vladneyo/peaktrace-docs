@@ -110,7 +110,8 @@
         const body = Math.exp(-(((r - ridge) / 0.95) ** 2)) * 0.9 + Math.exp(-(((r - ridge - 6) / 1.2) ** 2)) * 0.44;
         const attack = sequence % 13 < 2 ? 0.6 * (0.4 + r / 40) : 0;
         const energy = Math.min(1, s.layer === 'body' ? body : s.layer === 'attack' ? attack : body + Math.min(attack, 0.35));
-        b += `<rect x="${x}" y="${47 + (23 - r) * 6.5}" width="28" height="6.6" fill="rgb(${Math.round(238 - energy * 202)},${Math.round(240 - energy * 133)},${Math.round(227 - energy * 139)})"/>`;
+        const strength = (energy * 100).toFixed(1);
+        b += `<rect x="${x}" y="${47 + (23 - r) * 6.5}" width="28" height="6.6" fill="color-mix(in srgb, var(--inset), var(--accent) ${strength}%)"/>`;
       }
     }
     b += text(74, 230, 'Physical slots · 24 in this example', 'plot-note');
