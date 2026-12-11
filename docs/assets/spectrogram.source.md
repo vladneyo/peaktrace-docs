@@ -2,9 +2,9 @@
 
 **Created**: 2026-04-08
 
-**Updated**: 2026-12-10
+**Updated**: 2026-12-11
 
-Current state matches the codebase as of **2026-12-10**.
+Current state matches the codebase as of **2026-12-11**.
 
 One vertical column describes a moment in the audio. The worker centers three
 different windows on that moment so a bass note and a drum hit share a time
@@ -61,7 +61,7 @@ epoch-0 position. The app supplies real provider coordinates.
 [Worker and analyzer implementation](../dsp/src/modules/spectrogram.rs)
 
 ```mermaid
-flowchart LR
+flowchart TD
     Q["App queues Mid + clip flags"] --> W["Worker aligns three windows"]
     W --> C["One ready slot per hop"]
     C --> A["Analyzer checks epoch and source head"]

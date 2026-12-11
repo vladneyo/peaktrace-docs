@@ -146,16 +146,21 @@ h2 { margin: 0; font-family: var(--atlas-serif); font-size: 29px; line-height: 1
 .case-value { font-family: var(--atlas-serif); font-size: 21px; line-height: 1.3; margin: 0 0 12px; }
 .atlas-case p:last-child { font-size: 12px; color: var(--text-dim); margin: 0; }
 .reference-intro { font-size: 13px; color: var(--text-dim); margin: 0 0 18px; }
+[data-reference] { --source-section-gap: 22px; grid-template-columns: minmax(0, 1fr); }
 .reference-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 17px; }
 .reference-tools input { flex: 1; min-width: 200px; padding: 9px 12px; font-size: 12px; }
 .reference-tools button { font-size: 11px; }
 .source-count { font: 10px var(--atlas-mono); color: var(--text-dim); align-self: center; }
 .source-section { border: 1px solid var(--border); margin: 0 0 -1px; background: var(--surface); }
-.source-section summary { padding: 14px 17px; cursor: pointer; font-size: 13px; }
-.source-section summary:hover { color: var(--accent); }
-.source-section[open] summary { border-bottom: 1px solid var(--border); }
-.source-section .source-body { padding: 8px 24px 22px; font-size: 14px; color: #3d4a42; overflow-wrap: anywhere; }
-.source-body h2, .source-body h3, .source-body h4 { font-family: var(--atlas-sans); font-size: 16px; font-weight: 650; margin: 25px 0 10px; letter-spacing: 0; }
+.source-section > summary { padding: 14px 17px; cursor: pointer; font-size: 13px; }
+.source-section > summary > :is(h3, h4) { display: inline; margin: 0; color: inherit; font: inherit; letter-spacing: normal; }
+.source-section > summary:hover { color: var(--accent); }
+.source-section[open] > summary { border-bottom: 1px solid var(--border); }
+.source-section > .source-section { margin: 0 0 0 clamp(12px, 2vw, 24px); border-width: 1px 0 0 1px; }
+.source-section > :nth-last-child(1 of .source-section:not([hidden])) { margin-bottom: var(--source-section-gap); border-bottom-width: 1px; }
+.source-section .source-body { padding: 8px 24px var(--source-section-gap); font-size: 14px; color: #3d4a42; overflow-wrap: anywhere; }
+.source-body :is(h2, h3, h4, h5, h6) { font-family: var(--atlas-sans); font-size: 16px; font-weight: 650; margin: 25px 0 10px; letter-spacing: 0; }
+.source-body :is(h5, h6) { font-size: 14px; }
 .source-body p, .source-body ul, .source-body ol { max-width: 85ch; font-size: 13px; line-height: 1.85; }
 .source-body pre { margin: 14px 0; padding: 15px; max-width: 100%; overflow: auto; background: #eef0e7; font: 11px/1.8 var(--atlas-mono); white-space: pre; border: 1px solid var(--border); border-radius: 2px; }
 .source-body :not(pre) > code { font-family: var(--atlas-mono); font-size: .88em; background: #ecede3; padding: 1px 3px; overflow-wrap: anywhere; }
@@ -164,7 +169,22 @@ h2 { margin: 0; font-family: var(--atlas-serif); font-size: 29px; line-height: 1
 .source-table table { border-collapse: collapse; font-size: 11px; width: 100%; }
 .source-table td, .source-table th { padding: 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; min-width: 105px; }
 .source-table th { background: #ecf0e5; }
-.diagram-source { font: 10px var(--atlas-mono); color: var(--text-dim); }
+.source-diagram { position: relative; width: fit-content; max-width: 100%; margin: 14px auto; padding: clamp(8px, 2vw, 16px); }
+.source-diagram:has(.diagram-open:not([hidden])) { padding-bottom: 32px; }
+/* The authoring renderer sets each SVG's minimum width inline. */
+.source-diagram svg { min-width: 0 !important; max-height: min(70vh, 46rem); margin-inline: auto; }
+.diagram-open { display: flex; align-items: flex-end; justify-content: flex-end; position: absolute; inset: 0; width: 100%; padding: 5px 12px; border: 0; background: transparent; color: var(--green); font-size: 12px; cursor: zoom-in; }
+.diagram-open:hover span, .diagram-open:focus-visible span { text-decoration: underline; }
+.diagram-open:focus-visible { outline-offset: -3px; }
+.diagram-preview { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--surface); color: var(--text); }
+.diagram-preview[open] { display: flex; flex-direction: column; }
+html:has(.diagram-preview[open]) { overflow: hidden; }
+.diagram-preview header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.diagram-preview h2 { flex: 1 1 240px; font: 600 16px/1.35 var(--atlas-sans); overflow-wrap: anywhere; }
+.diagram-actions { display: flex; align-items: center; gap: 6px; }
+.diagram-actions output { min-width: 4ch; text-align: center; font: 12px var(--atlas-mono); }
+.diagram-canvas { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.diagram-drawing { display: grid; width: max-content; min-width: 100%; min-height: 100%; place-items: center; }
 .page-turn { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 25px; margin-top: 52px; padding: 26px 0; border-top: 1px solid var(--border-bright); }
 .page-turn a { display: grid; gap: 6px; text-decoration: none; font-size: 15px; }
 .page-turn small { font: 10px var(--atlas-mono); color: var(--text-dim); }
@@ -234,7 +254,8 @@ h2 { margin: 0; font-family: var(--atlas-serif); font-size: 29px; line-height: 1
   .readout dd { font-size: 11px; }
   .reading-routes { grid-template-columns: 1fr; gap: 10px; }
   .pipeline { padding: 15px; }
-  .source-section .source-body { padding: 8px 15px 20px; }
+  [data-reference] { --source-section-gap: 20px; }
+  .source-section .source-body { padding-inline: 15px; }
   .page-footer { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {

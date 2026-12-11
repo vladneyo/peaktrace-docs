@@ -1,7 +1,7 @@
 # PeakTrace visual guides
 
 Created: 2026-11-19
-Updated: 2026-12-10
+Updated: 2026-12-11
 
 Open **[index.html](index.html)** in a browser. No installation, compilation, network connection, or server is needed. Keep the `assets/` directory beside the HTML files. The complete folder can be copied elsewhere.
 
@@ -43,9 +43,9 @@ lane from Rust spans through a reusable upload slot and WGSL draw.
 Change the draw condition to see where the CPU coverage mesh rejoins the
 same native render pass.
 
-Each guide provides an interactive SVG study, a replayable pipeline, mechanism notes, comparison cases, and its complete source reference. Reference search matches whole sections; “Expand matches” opens the results. Raw Markdown snapshots are bundled in `assets/*.source.md`. Repository code and supplementary document links go to GitHub and require a connection; the nine guides and their references stay local.
+Each guide provides an interactive SVG study, a replayable pipeline, mechanism notes, comparison cases, and its complete source reference. In the source reference, open a category to see its subsections. A search for a pattern shows its parent category. A search for the category title shows its patterns. “Expand matches” opens the results, and contents links open the full path to their target. Raw Markdown snapshots are bundled in `assets/*.source.md`. Repository code and supplementary document links go to GitHub and require a connection; the nine guides and their references stay local.
 
-Animations start only on request. Sliders and selects also work without playback. “Motion off” stops local playback and suppresses transitions; the operating system’s reduced-motion preference starts the site in that mode. Clicking a play control deliberately enables playback. Animated studies stop when hidden or scrolled out of view. Static figures, summaries, navigation, and expandable source sections remain available without JavaScript. On narrow screens, large diagrams scroll horizontally to keep their labels legible.
+Animations start only on request. Sliders and selects also work without playback. “Motion off” stops local playback and suppresses transitions; the operating system’s reduced-motion preference starts the site in that mode. Clicking a play control deliberately enables playback. Animated studies stop when hidden or scrolled out of view. Static figures, summaries, navigation, and expandable source sections remain available without JavaScript. Mermaid diagrams fit the reading column. Click a diagram or focus **Enlarge** and press Enter to open its full-screen preview. Use **+** and **−** to zoom, **Fit** to see the whole diagram, and **Close** or Escape to return to the same section.
 
 ## Content and limits
 
@@ -76,16 +76,16 @@ Run the dependency-free checks:
 npm run check
 ```
 
-They check local links/fragments, runtime assets, source hashes, meaningful model boundaries, and extreme control settings. They do not replace visual inspection or validate production Rust algorithms.
+They check local links and fragments, runtime assets, source hashes, model boundaries and extreme control settings. Each HTML reference must preserve its Markdown section hierarchy and include a labeled SVG for every Mermaid fence.
 
-To check the Mermaid diagrams in the DSP README and the five learning guides, install the optional parser in the ignored authoring directory and run the diagram check.
+To check Mermaid syntax in the DSP README and all nine guide sources, install the optional parser in the ignored authoring directory and run the diagram check.
 
 ```sh
 npm install --prefix .tools --cache .tools/npm-cache --no-audit --no-fund --ignore-scripts mermaid@11.17.2 jsdom@29.1.1
 npm run check:diagrams
 ```
 
-The check parses every Mermaid block in those sources and reports the filename and line of a syntax error. The finished pages use local SVG and open offline.
+The syntax check reports the source filename and line for each diagram. During refresh, visual-explainer compiles Mermaid fences into inline SVG. The diagrams open offline with JavaScript disabled, and the bundled Markdown keeps the editable notation.
 
 Only refreshing the generated pages needs optional authoring tools. Install them inside the ignored `.tools/` directory:
 
@@ -95,6 +95,8 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.tools/browsers" node .tools/node_modules/playwri
 npm run refresh
 ```
 
-The generator runs visual-explainer’s rendering and browser checks. Inspect the emitted contact sheets and address reported errors. Logs live in ignored `.validation/`; downloaded tooling stays ignored in `.tools/`. No repository files outside `docs/visual` are written. Run the site checks and visual checks for documentation changes, and also run `./scripts/ci_local.sh` before committing, as required by the repository guidelines.
+Refresh runs visual-explainer’s renderer and browser checks, then opens the Markdown diagrams at 390 px and 1,280 px. It checks column fit, preview zoom and keyboard focus after closing. A separate mobile pass checks the fitted diagrams with JavaScript disabled. Run `npm run check:diagram-layout` to repeat those browser checks on an existing build.
+
+Inspect the emitted contact sheets and address reported errors. Logs live in ignored `.validation/` and downloaded tooling stays in `.tools/`. Run `./scripts/ci_local.sh` before committing.
 
 The project entrypoint is [`.agents/skills/visual-explainer/SKILL.md`](../../.agents/skills/visual-explainer/SKILL.md). It preserves a local subset of the upstream 0.15.0 instructions and references, with the offline atlas workflow and upstream links for other formats.

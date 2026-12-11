@@ -1,7 +1,7 @@
 # GPU rendering architecture with wgpu and WGSL
 
 Created: 2026-11-19
-Updated: 2026-11-28
+Updated: 2026-12-11
 
 ## Scope and implementation status
 
@@ -52,18 +52,15 @@ evaluates independent fragment coverage.
 ## Processing flow
 
 ```mermaid
-flowchart LR
-    A[Borrowed WaveformSnapshot] --> B[Rust chronological presentation]
-    V[Physical viewport and DPI] --> B
-    B --> C[Coverage spans and colour intent]
-    C --> D{Pipeline ready and packet accepted?}
-    D -->|accepted| E[Newest packed RGBA8 packet]
-    E --> F[prepare encodes reusable buffer copies]
-    F --> G[paint encodes WGSL quad]
-    D -->|fallback| H[Reusable CPU coverage mesh]
-    G --> I[egui-wgpu render pass]
+flowchart TD
+    A["Borrowed WaveformSnapshot<br/>plus physical viewport and DPI"] --> B["Rust orders the spans<br/>and assigns colour"]
+    B --> D{"GPU pipeline ready<br/>and packet accepted?"}
+    D -->|Yes| E["Pack latest RGBA8 spans<br/>prepare encodes buffer copies"]
+    E --> G["paint encodes the WGSL quad"]
+    D -->|Fallback| H["Reusable CPU coverage mesh"]
+    G --> I["Shared egui-wgpu render pass"]
     H --> I
-    I --> J[wgpu submits and presents]
+    I --> J["wgpu submits and presents"]
 ```
 
 DSP remains in `dsp/`; no GPU operation enters an audio callback. Waveform presentation in `app/src/components/waveform_component.rs` owns ring chronology, source discontinuities, fractional scrolling, aggregation and colour intent. Backend encoding is private to `waveform_component/gpu.rs`. The renderer consumes its data-bus lane once; choosing a GPU or CPU draw must not request another analysis payload.

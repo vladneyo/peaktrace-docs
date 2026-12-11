@@ -88,21 +88,93 @@
     }
   }
   const reference = document.querySelector('[data-reference]');
+  const preview = document.querySelector('.diagram-preview');
+  if (preview && typeof preview.showModal === 'function') {
+    const canvas = preview.querySelector('.diagram-canvas');
+    const drawing = preview.querySelector('.diagram-drawing');
+    const zoomOut = preview.querySelector('[data-zoom="out"]');
+    const zoomIn = preview.querySelector('[data-zoom="in"]');
+    const zoomLevel = preview.querySelector('output');
+    let diagram, opener, zoom, fitted;
+    function fitScale() {
+      const { width, height } = diagram.viewBox.baseVal;
+      return Math.min(4, canvas.clientWidth / width, canvas.clientHeight / height);
+    }
+    function setZoom(value) {
+      const { width, height } = diagram.viewBox.baseVal;
+      const min = Math.min(1, fitScale());
+      const centerX = (canvas.scrollLeft + canvas.clientWidth / 2) / canvas.scrollWidth;
+      const centerY = (canvas.scrollTop + canvas.clientHeight / 2) / canvas.scrollHeight;
+      zoom = Math.max(min, Math.min(4, value));
+      diagram.style.width = `${width * zoom}px`;
+      diagram.style.height = `${height * zoom}px`;
+      canvas.scrollLeft = centerX * canvas.scrollWidth - canvas.clientWidth / 2;
+      canvas.scrollTop = centerY * canvas.scrollHeight - canvas.clientHeight / 2;
+      zoomLevel.value = `${Math.round(zoom * 100)}%`;
+      zoomOut.disabled = zoom <= min;
+      zoomIn.disabled = zoom >= 4;
+    }
+    function fit() {
+      fitted = true;
+      setZoom(fitScale());
+    }
+    for (const button of reference.querySelectorAll('.diagram-open')) {
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        const visible = [...button.parentElement.querySelectorAll('.ve-mermaid svg')].find(svg => svg.getBoundingClientRect().width > 0);
+        if (!visible) return;
+        opener = button;
+        diagram = visible.cloneNode(true);
+        diagram.classList.remove('is-wide', 'is-narrow');
+        diagram.style.minWidth = '0';
+        diagram.style.maxWidth = 'none';
+        drawing.replaceChildren(diagram);
+        preview.querySelector('h2').textContent = diagram.getAttribute('aria-label');
+        preview.showModal();
+        fit();
+      });
+    }
+    for (const button of [zoomOut, zoomIn]) {
+      button.addEventListener('click', () => {
+        fitted = false;
+        setZoom(zoom * (button === zoomIn ? 1.5 : 1 / 1.5));
+      });
+    }
+    preview.querySelector('[data-fit]').addEventListener('click', fit);
+    preview.querySelector('[data-close]').addEventListener('click', () => preview.close());
+    preview.addEventListener('close', () => {
+      drawing.replaceChildren();
+      opener.focus({ preventScroll: true });
+    });
+    window.addEventListener('resize', () => { if (preview.open && fitted) fit(); });
+  }
   if (reference) {
     const details = [...reference.querySelectorAll('.source-section')];
     const search = reference.querySelector('[data-source-search]');
     const count = reference.querySelector('[data-source-count]');
-    const searchable = details.map(detail => detail.textContent.toLowerCase());
-    search.addEventListener('input', () => {
+    const index = new Map(details.map(detail => {
+      const title = detail.querySelector(':scope > summary').textContent.toLowerCase();
+      const body = detail.querySelector(':scope > .source-body')?.textContent ?? '';
+      return [detail, { title, text: `${title}\n${body.toLowerCase()}`, parent: detail.parentElement.closest('.source-section') }];
+    }));
+    function openPath(detail) {
+      for (let section = detail; section; section = index.get(section).parent) {
+        section.hidden = false;
+        section.open = true;
+      }
+    }
+    function filterSections() {
       const query = search.value.trim().toLowerCase();
-      let visible = 0;
-      details.forEach((detail, index) => {
-        const match = searchable[index].includes(query);
-        detail.hidden = !match;
-        if (match) visible++;
-      });
+      const matchingBranches = new Set();
+      for (const [detail, { title, text, parent }] of index) {
+        if (query && (title.includes(query) || matchingBranches.has(parent))) matchingBranches.add(detail);
+        detail.hidden = !matchingBranches.has(detail) && !text.includes(query);
+        if (query && !detail.hidden) openPath(parent);
+      }
+      const visible = details.filter(detail => !detail.hidden).length;
       count.textContent = `${visible} of ${details.length} sections`;
-    });
+    }
+    search.addEventListener('input', filterSections);
     reference.querySelector('[data-collapse]').addEventListener('click', () => details.forEach(detail => { detail.open = false; }));
     reference.querySelector('[data-expand]').addEventListener('click', () => details.filter(detail => !detail.hidden).forEach(detail => { detail.open = true; }));
     const reveal = () => {
@@ -110,13 +182,16 @@
       const target = document.getElementById(id);
       const detail = target?.closest('.source-section');
       if (detail) {
-        if (detail.hidden) { search.value = ''; search.dispatchEvent(new Event('input')); }
-        detail.open = true;
+        if (target.closest('.source-section[hidden]')) { search.value = ''; filterSections(); }
+        openPath(detail);
         requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
       }
     };
     window.addEventListener('hashchange', reveal);
-    document.querySelectorAll('.source-jump').forEach(link => link.addEventListener('click', () => setTimeout(reveal, 0)));
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="#ref-"]');
+      if (link && link.hash === location.hash) reveal();
+    });
     reveal();
   }
   document.addEventListener('click', event => {

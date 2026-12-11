@@ -1,7 +1,7 @@
 # Optimization Patterns Catalog
 
 **Created**: 2026-04-17
-**Updated**: 2026-11-28
+**Updated**: 2026-12-11
 
 A case-by-case dictionary of performance optimization patterns proven on
 measured rendering and DSP hot paths. Most entries come from the spectrogram
@@ -199,7 +199,7 @@ wall time by more than expected parent/child overlap, there is likely a nested
 scope somewhere.
 
 ```mermaid
-flowchart LR
+flowchart TD
   subgraph Bad["Nested — double counts"]
     B1[G4 scope opens] --> B2[downsample] --> B3[G5.1 opens inside G4] --> B4[upload] --> B5[G5.1 closes] --> B6[G4 closes]
   end
@@ -1036,7 +1036,7 @@ sequenceDiagram
   participant R as Renderer
   participant P as Pool
   participant E as egui
-  Note over P: slots: [Arc#1, Arc#2, Arc#3] all strong_count=1
+  Note over P: Slots 0–2 each start at strong_count=1
   R->>P: acquire_with(size, write_fn)
   P->>P: pick slots[0] (strong_count=1)
   P->>P: Arc::get_mut → write_fn(img)

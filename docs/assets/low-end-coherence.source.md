@@ -2,9 +2,9 @@
 
 **Created**: 2026-08-12
 
-**Updated**: 2026-12-10
+**Updated**: 2026-12-11
 
-**Current state matches the codebase as of 2026-12-10.**
+**Current state matches the codebase as of 2026-12-11.**
 
 Feed both channels a steady 80 Hz sine. Invert the right channel and turn it down to half the left. The mono rail settles at **0%** because the channels move in opposite directions. Cancellation reads **88.9%** because the louder channel leaves a residual when you sum them. Both readings are correct. Raise the right channel to full level and only cancellation changes, to 100%. [Try the phase and level controls.](visual/low-end-coherence.html)
 
@@ -12,7 +12,7 @@ Feed both channels a steady 80 Hz sine. Invert the right channel and turn it dow
 
 ## Table of contents
 
-1. [Follow one stereo delta](#1-follow-one-stereo-delta)
+1. [Follow one stereo delta](#1-follow-one-stereo-delta) · [Estimate F0](#estimate-the-low-end-fundamental) · [Compare channels](#compare-the-two-channels)
 2. [Who owns the pitch estimate?](#2-who-owns-the-pitch-estimate)
 3. [Code and ownership map](#3-code-and-ownership-map)
 4. [Signal and coordinate ledger](#4-signal-and-coordinate-ledger) · [L/R/M/S definitions](#41-lrms-definitions) · [Window and delta](#42-window-versus-delta) · [Source coordinates](#43-three-different-source-coordinates)
@@ -46,40 +46,29 @@ The analyzer filters each new L/R frame along two paths. The pitch-band path fin
 | Cancellation | L/R level and relative phase at F0 and its harmonics through 200 Hz |
 | Harmonic Share | Higher-harmonic power through 450 Hz relative to the measured root plus its harmonics. Five slots show H2–H6. |
 
+### Estimate the Low-End fundamental
+
 ```mermaid
-flowchart LR
-    DELTA["chronological delta<br/>interleaved L / R"]
-
-    subgraph f0["frequency-evidence branch"]
-        LR_FILTER["independent L and R<br/>10 Hz HP → 500 Hz LP"]
-        LR_FFT["L: Hann + derivative FFT<br/>R: Hann + derivative FFT"]
-        MS_SPEC["derive genuine complex<br/>M and S spectra by linearity"]
-        FUSED["A_fused = sqrt(P_M + 0.5 P_S)<br/>local maxima + harmonic scorer"]
-        LE_F0["LowEndFundamentalSnapshot<br/>Hz + confidence + Mid/Side source"]
-    end
-
-    subgraph compare["comparison branch"]
-        LR_LP["independent L and R<br/>200 Hz low-pass"]
-        EMA["300 ms EMA<br/>L² / R² / LR"]
-        PROJ["two-cycle exact-frequency<br/>complex projections"]
-        MONO["mono compatibility<br/>50(r + 1)"]
-        RISK["harmonic cancellation<br/>L/R amplitude and phase"]
-    end
-
-    SHARE["Hann on the evidence tail<br/>root support + harmonic share"]
-    SNAP["LowEndCoherenceSnapshot"]
-
-    DELTA --> LR_FILTER --> LR_FFT --> MS_SPEC --> FUSED --> LE_F0
-    DELTA --> LR_LP --> EMA --> MONO
-    LR_LP --> PROJ --> RISK
-    LE_F0 --> PROJ
-    LR_FILTER --> SHARE
-    LE_F0 --> SHARE
-    LE_F0 --> SNAP
-    MONO --> SNAP
-    RISK --> SNAP
-    SHARE --> SNAP
+flowchart TD
+    D["New interleaved L/R frames"] --> F["Per-channel 10 Hz high-pass<br/>and 500 Hz low-pass"]
+    F --> FFT["Hann and derivative FFTs<br/>for each channel"]
+    FFT --> MS["Derive complex Mid and Side spectra"]
+    MS --> P["Find peaks of sqrt(P_M + 0.5 P_S)<br/>and score their harmonics"]
+    P --> S["LowEndFundamentalSnapshot<br/>Hz, confidence and Mid/Side source"]
 ```
+
+### Compare the two channels
+
+```mermaid
+flowchart TD
+    L["L/R through separate<br/>200 Hz low-pass filters"] --> E["300 ms EMA of L², R² and LR"]
+    E --> M["Mono compatibility<br/>50(r + 1)"]
+    L --> P["Two-cycle complex projections<br/>at F0 and its harmonics"]
+    F["Low-End F0"] --> P
+    P --> R["Harmonic cancellation<br/>from L/R amplitude and phase"]
+```
+
+Harmonic Share applies a Hann window to the 10–500 Hz evidence tail and measures root and harmonic support at the selected F0. `LowEndCoherenceSnapshot` carries those results alongside mono compatibility, cancellation and the fundamental estimate.
 
 ## 2. Who owns the pitch estimate?
 

@@ -1,7 +1,7 @@
 # DSP Logic & Algorithms
 
 **Created**: 2025-12-22
-**Updated**: 2026-11-28
+**Updated**: 2026-12-11
 
 This document outlines the signal processing models used in the `dsp` crate, focusing on accuracy and standards compliance.
 
@@ -321,66 +321,27 @@ a bounded channel, so the per-cycle path never performs file I/O.
 -   **Causal Ledgers**: Provider and module ledgers use fixed atomics, arrays, counters, and histogram buckets. They add bounded resident state but no callback-time allocation, blocking I/O, or per-cycle growth.
 -   **Critical Path Focus**: Heavy DSP loops (FFT/filter/reassignment) stay in tight pre-allocated paths.
 
+#### Analyzer dispatch
+
 ```mermaid
-flowchart TB
-    subgraph buffers["Inputs each app cycle"]
-        direction LR
-        IN["StreamSamples::window<br/>input: overlapping stereo context"]
-        DEL["StreamSamples::delta<br/>spectrogram_input: new chronological frames"]
-    end
+flowchart TD
+    I["Rolling window + new stereo delta"] --> A["Analyzer::process_into"]
+    A --> P["Always-on Mid Pitch service"]
+    P -->|PitchSyncSnapshot| O["Oscilloscope"]
+    A -->|raw audio| O
+    A --> L["Independent feature lanes"]
+```
 
-    B["Analyzer process_into"]
+Spectrum, Loudness, Volume, Waveform and both stereo-field analyzers run independently. Low-End Coherence uses its own L/R evidence bank when enabled. The analyzer queues Spectrogram input and collects ready worker columns.
 
-    IN --> B
-    DEL --> B
+#### Lane publication and consumption
 
-    SG["Spectrogram worker ingest<br/>+ ready-column snapshot"]
-
-    subgraph pitch_osc["Pitch to oscilloscope"]
-        direction LR
-        PD["Always-on Mid Pitch service"]
-        OSC["Oscilloscope"]
-        PD -->|PitchSyncSnapshot direct handoff| OSC
-    end
-
-    subgraph same_input["Independent feature lanes"]
-        direction LR
-        SP["Spectrum"]
-        LD["Loudness"]
-        LE["Optional Low-End Coherence<br/>separate L/R bank"]
-        VM["Volume"]
-        WF["Waveform"]
-        SF["Stereo field"]
-        MB["Multiband stereo"]
-    end
-
-    B --> PD
-    B --> OSC
-    B --> SP
-    B --> LD
-    B -. "enabled only" .-> LE
-    B --> VM
-    B --> WF
-    B --> SF
-    B --> MB
-    B --> SG
-
-    BUS["AnalysisDataBus lanes<br/>payload + freshness + source + timing"]
-    AR["Borrowed AnalysisResults<br/>compatibility view"]
-    UI["Renderer pop + missing-data policy"]
-
-    PD -. "scalar service metadata" .-> AR
-    OSC --> BUS
-    SP --> BUS
-    LD --> BUS
-    LE --> BUS
-    VM --> BUS
-    WF --> BUS
-    SF --> BUS
-    MB --> BUS
-    SG --> BUS
-    BUS --> AR
-    BUS --> UI
+```mermaid
+flowchart TD
+    L["Settled feature lanes<br/>including the Spectrogram snapshot"] --> B["AnalysisDataBus<br/>payload, freshness, source and timing"]
+    B --> R["Renderer pops each mounted lane<br/>and applies its missing-data policy"]
+    B --> V["Borrowed AnalysisResults view"]
+    P["Mid Pitch service"] -. "scalar metadata" .-> V
 ```
 
 - **Buffers:** the legacy `process` wrapper forwards the same slice as window
@@ -497,119 +458,56 @@ stateful filters and FFT ingest once, including catch-up deltas larger than the
 rolling window. `input` remains the raw source for oscilloscope extraction.
 An empty delta performs no pitch DSP and returns the last pitch snapshot, when
 one exists, with the one-shot `cycle_start` edge cleared.
-The evidence-to-frequency transition is explicit below; phase advance,
-crossing/polarity handling, Analyzer handoff, and oscilloscope rendering remain
-the existing flow.
+The handoffs below follow one nonempty delta through measurement, frequency transfer, phase correction and raw display extraction.
+
+#### Measure F0 from new frames
 
 ```mermaid
-flowchart TB
-    W["input<br/>full overlapping stereo window"]
-    D["spectrogram_input<br/>chronological delta"]
-
-    subgraph pitch["always-on PitchDetector facade"]
-        NEW{"Complete delta<br/>frames present?"}
-        CACHED["Return cached snapshot<br/>cycle_start = false<br/>no state mutation"]
-        PM["Each new L/R frame → Mid<br/>(L + R) / 2"]
-        PF["Stateful 10 Hz HP → 500 Hz LP<br/>each frame exactly once"]
-        HISTORY["Append bounded filtered-Mid history<br/>advance local end-exclusive frame cursor"]
-        FFT["Optional decimation<br/>batch-append bounded 4096-sample FFT history"]
-        REASSIGN["Spectral reassignment<br/>up to 12 source peaks"]
-        CANDIDATES["Attributed replay only<br/>fixed candidate evidence set<br/>no winner or DSP feedback"]
-        SCORE["FundamentalScorer<br/>peak / m candidates; default m = 1<br/>inverse-harmonic magnitude sum<br/>h1/h2 gate − linear-Hz continuity penalty"]
-        LOW_TDE["Selected ≤60 Hz and confidence ≤0.55 only:<br/>two polarity-validated filtered-Mid rises;<br/>replace only when ≥100 cents apart"]
-        EVIDENCE{"Typed F0 evidence"}
-        HISTORY_SIGNAL{"For no-peaks / rejected:<br/>retained filtered history has signal?"}
-        PRESENT["Present(F0)<br/>authoritative measurement"]
-        HOLD["Warm-up or active missing evidence<br/>hold frequency; reset absence-frame counter<br/>preserve an already armed re-lock"]
-        ABSENCE["Qualified signal absence<br/>credit min(delta, retained history)<br/>in source frames"]
-        POLICY["Pitch transfer policy fixed at construction<br/>threshold = 0 → fixed P2A re-lock alpha<br/>app default α = 1 (direct)<br/>threshold &gt; 0 → configured"]
-        UPDATE["PLL::commit_pitch_frequency(F0, policy)"]
-        MODE["Initialize / Normal / causal Re-lock<br/>re-lock requires prior positive absence credit"]
-        ADVANCE["PLL::advance_phase(actual delta frames)"]
-        SIGNAL{"Retained filtered history<br/>has signal?"}
-        SCAN["Search last ≈2T of filtered Mid<br/>resolve prior absolute crossing frame first<br/>then scan newest rising crossings"]
-        POLARITY["Validate ≈T/2 after crossing<br/>positive occupancy + mean + peak"]
-        ACCEPT{"Crossing accepted?"}
-        SNAP["PLL::set_phase()<br/>crossing → phase at current source end"]
-        PREDICT["Keep predicted PLL phase"]
-        PRESULT["PitchResult<br/>PLL frequency<br/>latest measurement confidence<br/>phase at source end<br/>cycle_start"]
-        SNAPSHOT["PitchSyncSnapshot<br/>measurement + PLL owner<br/>unverified raw/display lock<br/>detector source end"]
-    end
-
-    D --> NEW
-    NEW -- no --> CACHED
-    NEW -- yes --> PM --> PF --> HISTORY --> FFT --> REASSIGN --> SCORE --> LOW_TDE --> EVIDENCE
-    REASSIGN -. offline diagnostics .-> CANDIDATES
-    EVIDENCE -- Present --> PRESENT --> UPDATE --> MODE --> ADVANCE
-    EVIDENCE -- Warm-up --> HOLD --> ADVANCE
-    EVIDENCE -- No peaks / rejected --> HISTORY_SIGNAL
-    HISTORY_SIGNAL -- yes --> HOLD
-    HISTORY_SIGNAL -- no --> ABSENCE --> ADVANCE
-    POLICY -. fixed for detector lifetime .-> UPDATE
-    ABSENCE -. may arm the next Present .-> UPDATE
-    ADVANCE --> SIGNAL
-    HISTORY -. filtered history .-> SIGNAL
-    SIGNAL -- no --> PREDICT
-    SIGNAL -- yes --> SCAN --> POLARITY --> ACCEPT
-    ACCEPT -- yes --> SNAP --> PRESULT --> SNAPSHOT
-    ACCEPT -- no --> PREDICT --> PRESULT
-
-    subgraph handoff["Analyzer / data-bus handoff"]
-        LABEL["Out-of-band AnalysisResults metadata<br/>optional frequency label"]
-        DIRECT["Same Option&lt;PitchSyncSnapshot&gt;<br/>passed to oscilloscope"]
-    end
-
-    PRESULT --> LABEL
-    SNAPSHOT --> DIRECT
-    CACHED --> LABEL
-    CACHED --> DIRECT
-
-    subgraph osc["OscilloscopeAnalyzer::process"]
-        OMS["Same full window L/R →<br/>unfiltered weighted Mid/Side"]
-        VALID{"PitchSyncSnapshot present<br/>and period usable?"}
-        ANCHOR["T = sample rate / PLL frequency<br/>window-end phase → declared<br/>sub-sample crossing position"]
-        CROP["P5A baseline crop → guarded<br/>raw-Mid Template crop;<br/>then round bounds to integer samples"]
-        FULL["Use full rolling window"]
-        RESAMPLE["Linear resample<br/>2048 points per channel"]
-        TUKEY["Tukey edge taper"]
-        EMA["Frame-to-frame EMA"]
-        WAVE["Borrowed interleaved<br/>Mid/Side waveform"]
-    end
-
-    W --> OMS --> VALID
-    DIRECT --> VALID
-    VALID -- yes --> ANCHOR --> CROP --> RESAMPLE
-    VALID -- no --> FULL --> RESAMPLE
-    RESAMPLE --> TUKEY --> EMA --> WAVE
-
-    subgraph diagnostics["Opt-in observation only"]
-        EVENTS["Typed branch facts<br/>F0 evidence / PLL hold, absence, mode+wrap<br/>polarity snap / osc route"]
-        TIMES["Pitch and oscilloscope<br/>dispatch elapsed ns"]
-        SIDECAR["observations.json<br/>writer v5; reader v1/v3/v4/v5<br/>exact capture binding"]
-        ATTR["Attributed replay API only<br/>fixed 12-candidate scorer trace<br/>not serialized"]
-        EVENTS --> SIDECAR
-        TIMES --> SIDECAR
-    end
-
-    EVIDENCE -.-> EVENTS
-    SCORE -.-> ATTR
-    HOLD -.-> EVENTS
-    ABSENCE -.-> EVENTS
-    MODE -.-> EVENTS
-    ADVANCE -.-> EVENTS
-    SNAP -.-> EVENTS
-    PREDICT -.-> EVENTS
-    CACHED -.-> EVENTS
-    CROP -.-> EVENTS
-    FULL -.-> EVENTS
-
-    DOMAIN["Signal-domain boundary<br/>phase is observed on filtered Mid;<br/>display is extracted from unfiltered Mid/Side"]
-    HISTORY -.-> DOMAIN
-    DOMAIN -.-> OMS
-
-    classDef boundary fill:#fff3cd,stroke:#9a6700,color:#222;
-    class DOMAIN boundary;
+flowchart TD
+    F["Filter each new Mid frame<br/>10 Hz HP → 500 Hz LP"] --> H["Optional decimation<br/>4,096-sample FFT history"]
+    H --> S["Reassign up to 12 spectral peaks<br/>and score fundamental candidates"]
+    S --> T["Check two filtered-Mid rises<br/>for a qualifying low F0"]
+    T --> E["F0 evidence for this dispatch"]
 ```
+
+`FundamentalScorer` considers peak frequency divided by each allowed divisor (default `m = 1`). It applies the H1/H2 gate, inverse-harmonic weighting and a linear-Hz continuity penalty. The low-F0 check applies only to a selected frequency ≤60 Hz with confidence ≤0.55. A validated rise pair must differ from the spectral estimate by at least 100 cents to replace it.
+
+#### Apply the frequency evidence
+
+```mermaid
+flowchart TD
+    E{"Current F0?"} -->|Present| P["Commit F0"]
+    E -->|Missing| H["Hold frequency"]
+    H --> A["Check retained signal<br/>and update absence credit"]
+```
+
+Warm-up and missing evidence with signal both take the hold path. A hold preserves an already armed re-lock. A no-peaks or rejected result qualifies for absence credit only when the retained filtered history also lacks signal. Credit is bounded by the smaller of the new delta and retained history in source frames. On a present measurement, the PLL initializes, transfers normally, or re-locks after prior positive absence credit. The policy is fixed at construction. A zero threshold selects the fixed re-lock coefficient (app default α = 1), and a positive threshold selects the configured policy.
+
+#### Locate phase on filtered Mid
+
+```mermaid
+flowchart TD
+    A["Advance PLL phase by<br/>the actual delta frames"] --> C{"Validated rise<br/>in filtered Mid?"}
+    C -->|Yes| S["Snap phase"]
+    C -->|No| P["Keep prediction"]
+    S --> R["PitchResult at source end"]
+    P --> R
+```
+
+The scan covers roughly the last two periods. It tries the previous absolute crossing first, then the newest rising crossings. About half a period of positive occupancy, mean and peak must support the crossing. `PitchResult` carries PLL frequency, measurement confidence, phase and the one-shot `cycle_start` flag. Its frequency supplies the optional `AnalysisResults` label. The same-cycle `PitchSyncSnapshot` carries the measurement, phase owner and detector source end to the oscilloscope.
+
+#### Crop unfiltered Mid/Side for display
+
+```mermaid
+flowchart TD
+    S{"Usable snapshot<br/>and period?"} -->|Yes| C["P5A or guarded<br/>Template crop"]
+    S -->|No| W["Full window"]
+    C --> R["Resample raw weighted Mid/Side<br/>to 2,048 points per channel"]
+    W --> R
+    R --> O["Tukey taper → frame EMA<br/>borrowed interleaved waveform"]
+```
+
+The period is the sample rate divided by PLL frequency. The oscilloscope maps window-end phase to a sub-sample crossing and rounds the chosen crop bounds before resampling. Diagnostics observe these decisions separately. The optional sidecar records evidence, PLL and crop branches plus dispatch times. Attributed replay exposes the fixed 12-candidate trace separately from that file. [Analyzer-boundary diagnostics](#analyzer-boundary-diagnostics) gives the capture and sidecar contracts.
 
 P6A wraps the legacy result in a same-cycle `PitchSyncSnapshot` before the
 oscilloscope handoff. It identifies the detector-local source end, current or
@@ -1307,26 +1205,13 @@ Ingest passes **`delta`** (new samples only) into the spectrogram worker so hop 
 ### Mermaid Diagram
 
 ```mermaid
-flowchart LR
-    A[Stereo Input] --> B[Mid Extraction]
-    B --> C[Incremental Sample Queue]
-    C --> D[Worker / Hop Scheduler]
-    D --> E[Aligned 4096 Frame]
-    D --> F[Aligned 1024 Frame]
-    D --> G[Aligned 512 Frame]
-    E --> H[Low Band Analyzer]
-    F --> I[Mid Band Analyzer]
-    G --> J[High Band Analyzer]
-    H --> K[Body Layer]
-    I --> K
-    J --> K
-    H --> L[Attack Layer]
-    I --> L
-    J --> L
-    K --> M[Merge Policy]
-    L --> M
-    M --> N["Display Mapping + Temporal Hold (display-domain)"]
-    N --> P["Display-Unit Grid Snapshot"]
+flowchart TD
+    A["Stereo delta → Mid queue"] --> W["Worker schedules one hop"]
+    W --> B["Aligned windows<br/>4,096 low · 1,024 mid · 512 high"]
+    B --> F["Each band measures body and attack"]
+    F --> M["Merge the three bands<br/>under the crossover policy"]
+    M --> D["Map to display units<br/>and apply temporal hold"]
+    D --> S["Publish the display grid snapshot"]
 ```
 
 ### Module boundaries

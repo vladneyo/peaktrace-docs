@@ -2,9 +2,9 @@
 
 **Created**: 2026-07-26
 
-**Updated**: 2026-12-10
+**Updated**: 2026-12-11
 
-**Current state matches the codebase as of 2026-12-10.**
+**Current state matches the codebase as of 2026-12-11.**
 
 The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle takes 2,400 frames. The default raw window holds 4,096. If the phase at its end is 0.80 cycles, the previous complete cycle would have to start **224 frames before the window**. The baseline crop falls back to the oldest 2,400 frames. At phase 0.50 it starts at frame 496 and fits. Same frequency, different picture. [Move the phase slider.](visual/pitch-sync.html)
 
@@ -12,7 +12,7 @@ The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle t
 
 ## Table of contents
 
-1. [From delivered audio to a displayed cycle](#1-from-delivered-audio-to-a-displayed-cycle)
+1. [From delivered audio to a displayed cycle](#1-from-delivered-audio-to-a-displayed-cycle) · [Filtered Mid](#measure-pitch-on-filtered-mid) · [Raw window](#crop-the-raw-window)
 2. [Code and ownership map](#2-code-and-ownership-map)
 3. [Signal and coordinate ledger](#3-signal-and-coordinate-ledger) · [Mid and Side definitions](#mid-and-side-definitions)
 4. [Provider and Analyzer chronology](#4-provider-and-analyzer-chronology)
@@ -40,47 +40,32 @@ The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle t
 
 The render clock has its own identity. A cycle can draw with no new audio. Restoring a hidden window resyncs presentation while preserving the audio epoch and histories. The optional [Low-End Coherence](low_end_coherence_lg.md) analyzer owns the stereo evidence behind its own pitch readout. The scrolling Waveform lane retains raw extrema independently.
 
+The backend writes interleaved L/R to the provider ring. One `get_samples` call returns the new `delta` and the rolling `window`. They take different routes to the same displayed cycle.
+
+### Measure pitch on filtered Mid
+
 ```mermaid
-flowchart LR
-    DRIVER["Audio backend<br/>interleaved L/R"]
-    RING["StreamProvider ring"]
-    DRAIN["get_samples"]
-    DELTA["delta<br/>new chronological frames"]
-    WINDOW["window<br/>latest rolling frames"]
-
-    MATRIX["StereoFrame view<br/>L / R / M / S"]
-
-    subgraph pitch["always-on PitchDetector facade"]
-        subgraph estimator["FrequencyEstimator"]
-            FILTER["Mid → 10 Hz high-pass<br/>→ 500 Hz low-pass"]
-            HISTORY["bounded filtered-Mid histories"]
-            F0["spectral peaks → FundamentalScorer<br/>low-confidence ≤60 Hz: filtered-Mid<br/>two-rise corroboration, or typed missing evidence"]
-        end
-        subgraph controller["OscilloscopePitchController"]
-            PLL["commit or hold frequency<br/>+ phase advance"]
-            CROSS["rising-crossing scan<br/>+ positive-half gate"]
-            RESULT["PitchSyncSnapshot<br/>measurement + PLL owner<br/>unverified raw/display lock<br/>phase + source end"]
-        end
-    end
-
-    LOWEND["optional Low-End Coherence<br/>separate L/R spectra → derived M/S F0<br/>never a PLL/crop source"]
-
-    subgraph display["Oscilloscope"]
-        RAW["raw L/R → Mid/Side"]
-        CROP["phase-derived one-period crop<br/>cold gate → Template or P5A<br/>or prefix/full-window fallback"]
-        SHAPE["2048-point resample<br/>Tukey taper + EMA"]
-        UI["pixel-width min/max buckets<br/>fixed-scale drawing"]
-    end
-
-    DRIVER --> RING --> DRAIN
-    DRAIN --> DELTA --> MATRIX --> FILTER --> HISTORY --> F0 --> PLL --> CROSS --> RESULT
-    MATRIX -. "only while Low-End is enabled" .-> LOWEND
-    DRAIN --> WINDOW --> RAW --> CROP --> SHAPE --> UI
-    RESULT --> CROP
-
-    FILTER -. "phase-reference domain" .-> CROSS
-    RAW -. "rendered signal domain" .-> CROP
+flowchart TD
+    F["Filter new Mid frames<br/>10 Hz HP → 500 Hz LP"] --> E["Score reassigned peaks<br/>in filtered history"]
+    E --> P["Commit or hold F0<br/>then advance PLL phase"]
+    P --> C["Check a rising crossing<br/>in stored filtered Mid"]
+    C --> S["PitchSyncSnapshot<br/>predicted or snapped phase"]
 ```
+
+A selected F0 at or below 60 Hz with confidence at or below 0.55 can use two validated filtered-Mid rises for corroboration. Missing evidence holds the previous frequency. Confirmed absence can arm a later re-lock.
+
+### Crop the raw window
+
+```mermaid
+flowchart TD
+    W["Raw Mid/Side<br/>from rolling L/R"] --> C["Choose the raw crop"]
+    S["PLL frequency<br/>and phase"] --> C
+    C --> R["Resample each channel<br/>to 2,048 points"]
+    R --> T["Apply Tukey taper<br/>and frame-to-frame EMA"]
+    T --> U["Bucket min/max at pixel width<br/>and draw at fixed scale"]
+```
+
+The P5A baseline uses the latest or previous complete period when one fits. A guarded raw-Mid template can refine that interval after cold acquisition. The prefix and full-window routes cover the fallback cases. The snapshot reports raw display lock as `Unverified`.
 
 For a drifting display, inspect the measurement state, the selected crop interval and then the delivered waveform. A stable label only tells you the frequency the PLL supplied.
 
@@ -997,7 +982,7 @@ For example, fewer F0 transitions do not prove a steadier rendered waveform.
 ### Recommended trace order for one problematic range
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["1. provider delta<br/>frames + cadence"]
     B["2. filtered-Mid signal<br/>and reassigned peaks"]
     C["3. attributed offline replay<br/>every F0 candidate + sum/mean"]
