@@ -6,7 +6,7 @@
 
 **Current state matches the codebase as of 2026-12-11.**
 
-The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle takes 2,400 frames. The default raw window holds 4,096. If the phase at its end is 0.80 cycles, the previous complete cycle would have to start **224 frames before the window**. The baseline crop falls back to the oldest 2,400 frames. At phase 0.50 it starts at frame 496 and fits. Same frequency, different picture. [Move the phase slider.](visual/pitch-sync.html)
+The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle takes 2,400 frames. The default raw window holds 4,096. If the phase at its end is 0.80 cycles, the previous complete cycle would have to start **224 frames before the window**. The baseline crop falls back to the oldest 2,400 frames. At phase 0.50 it starts at frame 496 and fits. Same frequency, different picture. [Move the phase slider.](../pitch-sync.html)
 
 [Trace pitch and phase](#7-evidence-classification-and-frequency-transfer) · [Calculate the crop](#10-oscilloscope-crop-geometry) · [Diagnose a moving waveform](#15-investigation-map)
 
@@ -38,7 +38,7 @@ The label can read **20 Hz** while the waveform still moves. At 48 kHz a cycle t
 | Which crossing supplied phase? | The controller predicts and can snap phase on filtered Mid. The handoff identifies the PLL as phase owner. |
 | Which samples were drawn? | The oscilloscope applies that phase to the raw Mid/Side window, chooses a crop and resamples it. Raw display lock remains `Unverified`. |
 
-The render clock has its own identity. A cycle can draw with no new audio. Restoring a hidden window resyncs presentation while preserving the audio epoch and histories. The optional [Low-End Coherence](low_end_coherence_lg.md) analyzer owns the stereo evidence behind its own pitch readout. The scrolling Waveform lane retains raw extrema independently.
+The render clock has its own identity. A cycle can draw with no new audio. Restoring a hidden window resyncs presentation while preserving the audio epoch and histories. The optional [Low-End Coherence](../low-end-coherence.html) analyzer owns the stereo evidence behind its own pitch readout. The scrolling Waveform lane retains raw extrema independently.
 
 The backend writes interleaved L/R to the provider ring. One `get_samples` call returns the new `delta` and the rolling `window`. They take different routes to the same displayed cycle.
 
@@ -73,28 +73,28 @@ For a drifting display, inspect the measurement state, the selected crop interva
 
 | Responsibility | Current owner |
 |---|---|
-| Audio ring, rolling window, chronological delta, source head/epoch | [`app/src/stream/stream_provider.rs`](../app/src/stream/stream_provider.rs) |
-| Provider discontinuity generation shared with HAL/SCK | [`app/src/stream/stream_utils.rs`](../app/src/stream/stream_utils.rs) |
-| App dispatch cadence and visible/hidden repaint ownership | [`app/src/frame_clock.rs`](../app/src/frame_clock.rs), [`app/src/lib.rs`](../app/src/lib.rs) |
-| Fixed lane storage, render/source identity, freshness, settlement | [`dsp/src/data_bus.rs`](../dsp/src/data_bus.rs) |
-| Module order and pitch-to-oscilloscope handoff | [`dsp/src/analyzer.rs`](../dsp/src/analyzer.rs) |
-| Shared runtime audio configuration | [`dsp/src/audio_config.rs`](../dsp/src/audio_config.rs) |
-| Pitch facade and stable oscilloscope-facing API | [`dsp/src/modules/pitch.rs`](../dsp/src/modules/pitch.rs) |
-| Filtered-Mid histories, reassignment, and F0 scoring | [`dsp/src/modules/pitch/frequency_estimator.rs`](../dsp/src/modules/pitch/frequency_estimator.rs) |
-| PLL, phase, crossing, polarity, and cached handoff | [`dsp/src/modules/pitch/oscilloscope_pitch_controller.rs`](../dsp/src/modules/pitch/oscilloscope_pitch_controller.rs) |
-| Canonical allocation-free L/R/M/S frame equations | [`dsp/src/utils/stereo_matrix.rs`](../dsp/src/utils/stereo_matrix.rs) |
-| Separate optional stereo-aware low-end evidence | [`dsp/src/modules/low_end_coherence.rs`](../dsp/src/modules/low_end_coherence.rs) |
-| Spectral peak estimation | [`dsp/src/utils/spectral_reassignment.rs`](../dsp/src/utils/spectral_reassignment.rs) |
-| Production F0 selection | [`dsp/src/utils/fundamental_scorer.rs`](../dsp/src/utils/fundamental_scorer.rs) |
-| Passive sum/mean candidate evidence | [`dsp/src/utils/harmonic_candidates.rs`](../dsp/src/utils/harmonic_candidates.rs) |
-| Frequency and phase accumulator | [`dsp/src/utils/pll.rs`](../dsp/src/utils/pll.rs) |
-| Post-crossing positive-half validation | [`dsp/src/utils/polarity_scorer.rs`](../dsp/src/utils/polarity_scorer.rs) |
-| Raw Mid/Side cycle extraction | [`dsp/src/modules/oscilloscope.rs`](../dsp/src/modules/oscilloscope.rs) |
-| UI downsampling, fixed full-scale mapping, and drawing | [`app/src/components/oscilloscope_component.rs`](../app/src/components/oscilloscope_component.rs) |
-| Scrolling L/R/M/S extrema and linear waveform presentation | [`dsp/src/modules/waveform.rs`](../dsp/src/modules/waveform.rs), [`app/src/components/waveform_component.rs`](../app/src/components/waveform_component.rs) |
-| Typed passive observations | [`dsp/src/pitch_sync_diagnostics.rs`](../dsp/src/pitch_sync_diagnostics.rs) |
-| Bounded live capture and replay support | [`app/src/pitch_sync_diagnostics.rs`](../app/src/pitch_sync_diagnostics.rs) |
-| Missing-data policy and bus-health aggregation | [`app/src/data_policy.rs`](../app/src/data_policy.rs), [`app/src/bus_telemetry.rs`](../app/src/bus_telemetry.rs) |
+| Audio ring, rolling window, chronological delta, source head/epoch | `StreamProvider` |
+| Provider discontinuity generation shared with HAL/SCK | stream discontinuity tracking |
+| App dispatch cadence and visible/hidden repaint ownership | `FrameClock`, `PeakTraceApp` |
+| Fixed lane storage, render/source identity, freshness, settlement | `AnalysisDataBus` |
+| Module order and pitch-to-oscilloscope handoff | `Analyzer` |
+| Shared runtime audio configuration | `AudioConfig` |
+| Pitch facade and stable oscilloscope-facing API | `PitchDetector` |
+| Filtered-Mid histories, reassignment, and F0 scoring | pitch frequency estimator |
+| PLL, phase, crossing, polarity, and cached handoff | oscilloscope pitch controller |
+| Canonical allocation-free L/R/M/S frame equations | `StereoMatrix` |
+| Separate optional stereo-aware low-end evidence | `LowEndCoherenceAnalyzer` |
+| Spectral peak estimation | `SpectralReassignment` |
+| Production F0 selection | `FundamentalScorer` |
+| Passive sum/mean candidate evidence | `HarmonicCandidateExtractor` |
+| Frequency and phase accumulator | `PLL` |
+| Post-crossing positive-half validation | `PolarityScorer` |
+| Raw Mid/Side cycle extraction | `OscilloscopeAnalyzer` |
+| UI downsampling, fixed full-scale mapping, and drawing | `OscilloscopeComponent` |
+| Scrolling L/R/M/S extrema and linear waveform presentation | `WaveformAnalyzer`, `WaveformComponent` |
+| Typed passive observations | pitch-sync diagnostics |
+| Bounded live capture and replay support | pitch-sync diagnostics |
+| Missing-data policy and bus-health aggregation | presentation policy, `BusTelemetry` |
 
 `Analyzer` is the orchestration boundary. It runs pitch before the oscilloscope
 and passes the same-cycle `Option<PitchSyncSnapshot>` directly to it. The
@@ -470,7 +470,7 @@ can even be false when the final modulo phase is not below the old phase.
 
 The utility contract test
 `pll_advances_multiple_cycles_and_reports_the_documented_modulo_order_flag`
-in `dsp/tests/utils/pitch_helpers.rs` checks both the full phase advance and this
+in pitch contract tests checks both the full phase advance and this
 compatibility flag. Do not reinterpret the flag as an elapsed-cycle count;
 Pitch's same-note large-correction deferral relies on the current behavior.
 
@@ -736,7 +736,7 @@ The UI then:
   full-scale display range; it applies no peak-based vertical gain;
 - draws Side stroke first (when visible);
 - fills Mid only toward the true polarity zero (`data_y = 0` → plot midline),
-  using shared `app/src/components/area_fill.rs::AreaFill` triangle strips and
+  using shared `AreaFill` triangle strips and
   legacy fill alpha (`0.05`). Three `Arc<Mesh>` slots retain their vertex/index
   buffers; only `Arc::get_mut`-accessible slots are rewritten, with independent
   temporary storage if all are retained. Direct vector clears and exact
@@ -846,13 +846,13 @@ window rule to retain stored hashes. The current writer emits only schema v3
 and rejects attempts to re-emit older captures.
 
 The separate app-level session recorder preserves whole normalized provider
-callbacks in `artifacts/recordings/<session-id>/` without retaining the
+callbacks in the local recording without retaining the
 session in RAM. Its bounded callback handoff streams PCM and event chunks to a
 writer thread, records provider epochs plus app analyzer-input boundaries, and
 restores the captured configuration and feature map for replay. Numbered names
 are the recorder's default. The five Git-tracked phase-lock fixtures
 (`Drown`, `WeirdOdd`, `Firestarter`, `Grown`, and `BackItUp`) live in
-`artifacts/captured-sessions/`, where each capture has a strict replay gate.
+the reviewed replay corpus, where each capture has a strict replay gate.
 The pitch-specific bounded capture retains richer pitch and oscilloscope
 observation rows for analysis at the Analyzer boundary.
 
@@ -942,15 +942,14 @@ pass. Because this gate evaluates the delivered buffer, its current limits are
 calibrated to both production Tukey defaults (`alpha = 0.03`, `strength =
 0.35`). A taper change must be replayed and reviewed even when Pitch, PLL, and
 crop behavior are bit-identical. See
-[Agent Loop and Evidence Selection](agent_loop.md).
+Agent Loop and Evidence Selection.
 
 ## 15. Investigation map
 
-Primitive math contracts are also exercised by `dsp/tests/utils_contracts.rs` and
-its `dsp/tests/utils/` modules: DC-aware display-cycle phase/coherence/polarity,
+The public math contracts cover DC-aware display-cycle phase/coherence/polarity,
 decimator sample selection and configuration-preserving reset, window and
 interpolation oracles, explicit polarity thresholds, and reassigned peaks.
-`dsp/src/utils/contract_tests.rs` checks private scorer/projection/PLL state
+Internal tests check private scorer/projection/PLL state
 interfaces; adjacent solver and adapter tests cover pivoting and absolute
 complex magnitudes. Boundary fixtures check unsaturated polarity scores,
 relock completion strictly within one hertz, exact candidate storage capacity,

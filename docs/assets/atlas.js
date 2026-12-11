@@ -4,32 +4,116 @@
   root.dataset.js = 'true';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const motionButton = document.querySelector('[data-motion-toggle]');
-  let motionEnabled = !reducedMotion.matches;
-  let stopPlayback = () => {};
-  try { motionEnabled = !reducedMotion.matches && localStorage.getItem('peaktrace-atlas-motion') !== 'off'; } catch {}
+  const playback = new Set();
+  let preference;
+  try { preference = localStorage.getItem('peaktrace-atlas-motion'); } catch {}
+  let motionEnabled;
   function setMotion(value) {
     motionEnabled = value;
     root.dataset.motion = value ? 'on' : 'off';
     motionButton.textContent = `Motion ${value ? 'on' : 'off'}`;
     motionButton.setAttribute('aria-pressed', String(value));
-    if (!value) {
-      stopPlayback();
-      document.querySelectorAll('.ve-steps [data-play]').forEach(button => {
-        if (button.getAttribute('aria-pressed') === 'true' || /pause/i.test(button.textContent)) button.click();
-      });
-    }
+    playback.forEach(sync => sync());
   }
-  setMotion(motionEnabled);
+  setMotion(!reducedMotion.matches && preference !== 'off');
   motionButton.addEventListener('click', () => {
     setMotion(!motionEnabled);
-    try { localStorage.setItem('peaktrace-atlas-motion', motionEnabled ? 'on' : 'off'); } catch {}
+    preference = motionEnabled ? 'on' : 'off';
+    try { localStorage.setItem('peaktrace-atlas-motion', preference); } catch {}
   });
-  reducedMotion.addEventListener('change', event => { if (event.matches) setMotion(false); });
+  reducedMotion.addEventListener('change', () => setMotion(!reducedMotion.matches && preference !== 'off'));
+  document.addEventListener('visibilitychange', () => playback.forEach(sync => sync()));
+
+  function connectPlayback(figure, button, interval, advance, onStart, onStop) {
+    const idleText = button.textContent;
+    let visible = false, paused = false, timer = null;
+    function sync() {
+      const playing = motionEnabled && visible && !document.hidden && !paused;
+      if (playing === (timer !== null)) return;
+      if (playing) {
+        onStart?.();
+        timer = setInterval(advance, interval);
+      } else {
+        clearInterval(timer);
+        timer = null;
+        onStop?.();
+      }
+      button.textContent = playing ? 'Pause' : idleText;
+      button.setAttribute('aria-pressed', String(playing));
+    }
+    playback.add(sync);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(figure);
+    button.addEventListener('click', () => {
+      paused = timer !== null;
+      if (!paused && !motionEnabled) setMotion(true);
+      sync();
+    });
+    return () => { paused = true; sync(); };
+  }
+
+  function connectSequence(figure) {
+    const range = figure.querySelector('input[type="range"]');
+    const captions = [...figure.querySelectorAll('.ve-cap li')];
+    const parts = [...figure.querySelectorAll('[data-s]')];
+    const edges = new Map([...figure.querySelectorAll('line.ve-e')].map(line => [Number(line.dataset.s), {
+      line, x1: line.x1.baseVal.value, y1: line.y1.baseVal.value, x2: line.x2.baseVal.value, y2: line.y2.baseVal.value,
+    }]));
+    let current = captions.length, frame = 0, firstPlay = true;
+    function drawEdge(edge, progress) {
+      edge.line.setAttribute('x2', edge.x1 + (edge.x2 - edge.x1) * progress);
+      edge.line.setAttribute('y2', edge.y1 + (edge.y2 - edge.y1) * progress);
+    }
+    function finishEdge() {
+      cancelAnimationFrame(frame);
+      if (edges.has(current)) drawEdge(edges.get(current), 1);
+    }
+    function show(step, animate) {
+      finishEdge();
+      current = step;
+      range.value = step;
+      parts.forEach(part => {
+        const n = Number(part.dataset.s);
+        part.dataset.stage = n > step ? 'future' : n === step ? 'current' : 'past';
+      });
+      captions.forEach((caption, i) => caption.toggleAttribute('data-current', i + 1 === step));
+      const edge = edges.get(step);
+      if (!animate || !edge || !motionEnabled) return;
+      // The SVG marker follows the actual endpoint, including on leftward and vertical edges.
+      drawEdge(edge, 0);
+      const started = performance.now();
+      function draw(now) {
+        if (!motionEnabled || document.hidden) { finishEdge(); return; }
+        const progress = Math.min(1, (now - started) / 240);
+        drawEdge(edge, progress);
+        if (progress < 1) frame = requestAnimationFrame(draw);
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    if (motionEnabled) show(1, false);
+    const advance = () => show(current % captions.length + 1, true);
+    const pause = connectPlayback(figure, figure.querySelector('[data-scene-play]'), 1500, advance, () => {
+      if (firstPlay) show(1, false);
+      firstPlay = false;
+    }, finishEdge);
+    range.addEventListener('input', () => { pause(); firstPlay = false; show(Number(range.value), false); });
+    figure.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
+      pause(); firstPlay = false;
+      show(Math.max(1, Math.min(captions.length, current + Number(button.dataset.go))), true);
+    }));
+  }
+  document.querySelectorAll('.atlas-sequence').forEach(connectSequence);
   const menu = document.querySelector('[data-menu-toggle]');
-  menu.addEventListener('click', () => {
-    const open = menu.getAttribute('aria-expanded') !== 'true';
+  const sidebar = document.querySelector('.sidebar');
+  function setMenu(open) {
     menu.setAttribute('aria-expanded', String(open));
-    document.querySelector('.sidebar').dataset.open = String(open);
+    sidebar.dataset.open = String(open);
+  }
+  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  sidebar.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menu.focus();
+    }
   });
   const navSearch = document.querySelector('[data-nav-search]');
   navSearch.addEventListener('input', () => {
@@ -61,30 +145,20 @@
       });
     };
     controls.forEach(control => control.addEventListener('input', render));
-    let timer = null;
     const play = demo.querySelector('[data-demo-play]');
-    stopPlayback = () => {
-      if (timer) clearInterval(timer);
-      timer = null;
-      if (play) { play.textContent = play.dataset.label; play.setAttribute('aria-pressed', 'false'); }
-    };
     if (play) {
-      play.addEventListener('click', () => {
-        if (timer) { stopPlayback(); return; }
-        if (!motionEnabled) setMotion(true);
-        const key = topic === 'pitch-sync' ? 'phase' : topic === 'spectrogram' ? 'column' : 'frame';
-        const control = controls.find(item => item.dataset.setting === key);
-        play.textContent = 'Pause animation';
-        play.setAttribute('aria-pressed', 'true');
-        timer = setInterval(() => {
-          const next = Number(control.value) + Number(control.step);
-          control.value = next > Number(control.max) ? control.min : next;
-          render();
-        }, topic === 'optimizations' ? 1100 : topic === 'spectrogram' ? 150 : 100);
+      const key = topic === 'pitch-sync' ? 'phase' : topic === 'spectrogram' ? 'column' : 'frame';
+      const control = controls.find(item => item.dataset.setting === key);
+      const interval = topic === 'optimizations' ? 550 : topic === 'spectrogram' ? 75 : 50;
+      const pause = connectPlayback(demo, play, interval, () => {
+        const next = Number(control.value) + Number(control.step);
+        control.value = next > Number(control.max) ? control.min : next;
+        render();
       });
-      controls.forEach(control => control.addEventListener('pointerdown', stopPlayback));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlayback(); });
-      new IntersectionObserver(entries => { if (!entries[0].isIntersecting) stopPlayback(); }, { threshold: 0 }).observe(demo);
+      controls.forEach(control => {
+        control.addEventListener('pointerdown', pause);
+        control.addEventListener('input', pause);
+      });
     }
   }
   const reference = document.querySelector('[data-reference]');
@@ -194,8 +268,4 @@
     });
     reveal();
   }
-  document.addEventListener('click', event => {
-    const button = event.target.closest('.ve-steps [data-play]');
-    if (button && !motionEnabled) setMotion(true);
-  });
 }());

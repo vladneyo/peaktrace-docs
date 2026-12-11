@@ -1,13 +1,11 @@
 # Audio delivery, analysis bus, and render cadence
 
 Created: 2026-11-21
-Updated: 2026-11-28
+Updated: 2026-12-11
 
 Current state matches the codebase as of 2026-11-28.
 
-This is a developer architecture reference, traced from
-[`data_bus.rs`](../dsp/src/data_bus.rs) upstream to native capture and downstream
-to presentation. Open the [interactive visual guide](visual/audio-render-cadence.html)
+Follow a block of audio from native capture through the analysis bus to presentation. Open the [interactive visual guide](../audio-render-cadence.html)
 to compare callback block sizes and visual cadences. The examples below are
 calculated illustrations, not measurements of a running device.
 
@@ -24,35 +22,24 @@ additional worker, and individual analyzers have audio-driven hop gates. There
 are several meaningful rates even though capture and display are the two
 external pacing domains.
 
-```text
-CoreAudio callback thread           App / UI thread                  Worker
-────────────────────────           ───────────────                  ──────
-validate + normalize stereo
-          │ writes
-          ▼
-     bounded PCM ring ── drains ──> StreamSamples
-                                   window + delta + position
-                                            │ attaches to FrameClockOpen
-                                            ▼
-                                   FrameClockSnapshot
-                                            │ begins
-                                            ▼
-                                   AnalysisDataBus
-                                            │ Analyzer processes delta
-                                            ├──── queues Mid + source ──> spectrogram
-                                            │ <── applies ready columns ─ worker
-                                            │ publishes each lane
-                                            ▼
-                                   Renderer pops mounted lanes
-                                            │ submits shapes / textures
-                                            ▼
-                                   bus.finish() → FrameReport
-                                            │ closes / schedules
-                                            ▼
-                                   eframe tessellates egui shapes
-                                            │ stages / encodes
-                                            ▼
-                                   egui-wgpu submits and presents
+```mermaid
+sequenceDiagram
+  participant C as CoreAudio
+  participant R as PCM ring
+  participant A as App cycle
+  participant W as Spectrogram worker
+  C->>R: Write normalized stereo
+  A->>A: Open FrameClock
+  A->>R: Drain available frames
+  R-->>A: Newly drained stereo frames
+  A->>A: Attach window, delta and position to the cycle
+  opt Spectrogram enabled
+    A->>W: Queue Mid audio and its source
+    W-->>A: Ready columns, if any
+  end
+  A->>A: Publish lanes and draw mounted views if visible
+  A->>A: Finish bus, report and schedule repaint
+  A->>A: On drawable frames, tessellate, submit and present
 ```
 
 The bus is a synchronous, per-cycle exchange on the app thread. It is separate
@@ -62,7 +49,7 @@ device or make callback boundaries line up with repaint boundaries.
 
 ## Capture writes blocks; acquisition drains chronological audio
 
-The HAL [`audio_input_callback`](../app/src/stream/hal_stream_provider.rs#L856)
+The HAL `audio_input_callback`
 validates native buffers, normalizes supported layouts to interleaved stereo,
 and pushes converted chunks. HAL uses unity gain. Callback scratch storage is
 reused; optional recording and telemetry observe this transport. The callback
@@ -72,12 +59,12 @@ The callback's producer and scratch are protected by mutexes. The transport
 uses `ringbuf::HeapRb` with split producer/consumer ownership, but describing
 the whole callback as lock-free would be inaccurate.
 
-[`StreamProvider::new_with_session_recorder`](../app/src/stream/stream_provider.rs#L305)
+`StreamProvider::new_with_session_recorder`
 allocates `sample_rate × 4` floating-point sample slots. With two samples per
 stereo frame, this is about two seconds of audio: 96,000 frames at 48 kHz.
 It also allocates a persistent 16,384-sample acquisition scratch buffer.
 
-[`get_samples()`](../app/src/stream/stream_provider.rs#L508) performs one bounded
+`get_samples()` performs one bounded
 `pop_slice` per app cycle. It drains up to 16,384 samples / 8,192 stereo frames,
 not necessarily the entire ring. Anything beyond that remains queued. It then
 appends the drained samples to the rolling window and trims its oldest prefix
@@ -104,7 +91,7 @@ the latest context while using `delta` to advance their scheduling.
 
 ## A visible cycle freezes routing before publishing
 
-[`PeakTraceApp::ui()`](../app/src/lib.rs#L1146) establishes this order:
+`PeakTraceApp::ui()` establishes this order:
 
 1. Open `FrameClock` before acquisition. This allocates a new `RenderFrameId`
    and records the opening timestamp, mode, and budget.
@@ -129,7 +116,7 @@ processing cycle, including hidden cycles; it is not a display swap identifier.
 
 ## Three identities keep different kinds of progress separate
 
-The structures in [`data_bus.rs`](../dsp/src/data_bus.rs#L20) carry three
+The structures in `AnalysisDataBus` carry three
 independent identities:
 
 | Identity | Advances when | Can stay unchanged while |
@@ -193,7 +180,7 @@ The always-on Mid Pitch service runs first and supplies same-cycle evidence to
 Oscilloscope. It contributes out-of-band pitch metadata and processing time;
 there is no Pitch `FeatureKind` lane or separate Pitch consumer. Low-End
 Coherence owns its independent L/R evidence bank. The full dispatch is in
-[`Analyzer::process_into_impl()`](../dsp/src/analyzer.rs#L428).
+`Analyzer::process_into_impl()`.
 
 ## Hop gates make publication cadence different from render cadence
 
@@ -215,7 +202,7 @@ arrival and can contain zero, one, or several blocks.
 For a warm default FFT spectrum, the 512-frame hop allows at most 93.75
 transforms/s at 48 kHz. A UI cycle can arrive before the next hop, producing
 `Held(GateNotReady)`. An empty drain produces `Held(NoNewAudio)`.
-[`SpectrumAnalyzer::process_with_delta_publish_observed()`](../dsp/src/modules/spectrum.rs#L300)
+`SpectrumAnalyzer::process_with_delta_publish_observed()`
 coalesces several due hops into one transform of the newest window and retains
 the hop remainder. It does not replay every missed spectrum image after a stall.
 
@@ -243,13 +230,13 @@ stereo clip flags and source position, and queues bounded work. Its default
 produce multiple columns between app cycles; the facade can apply multiple
 ready columns while publishing one bus generation.
 
-[`process_with_stream_position_publish_observed()`](../dsp/src/modules/spectrogram.rs#L3256)
+`process_with_stream_position_publish_observed()`
 both enqueues input and drains ready columns. It can publish `Fresh` with an
 empty delta if earlier worker work completes. New input can instead yield
 `Held(GateNotReady)` when no column is ready. No blanket rule equates an empty
 provider drain with held output from every asynchronous module.
 
-[`drain_ready_columns()`](../dsp/src/modules/spectrogram.rs#L3416) rejects old-epoch
+`drain_ready_columns()` rejects old-epoch
 and future-head outputs, copies accepted columns into the DSP display ring,
 and returns worker slots for reuse. `fresh_from()` stamps the newest accepted
 column's source, which can lag the current delivered head.
@@ -258,13 +245,13 @@ Worker input, ready-slot capacity, and backlog trimming bound the work and
 memory. They are separate from capture-ring headroom. Overload can discard
 audio/work and invalidate nonconsecutive spectral history; a smooth UI alone
 does not prove that every source frame was analyzed. See the
-[spectrogram guide](spectrogram_lg.md) for queue,
+[spectrogram guide](../spectrogram.html) for queue,
 continuity, and scroll-paced upload contracts.
 
 ## Presentation policy decides whether a held payload is drawn
 
-[`Renderer::render_from()`](../app/src/renderer.rs#L2473) pops each mounted lane
-and calls [`ViewComponent::render_from_slot()`](../app/src/components/view_component.rs#L66).
+`Renderer::render_from()` pops each mounted lane
+and calls `ViewComponent::render_from_slot()`.
 Consumption and drawing are separate: a dropped or skipped draw still counts
 as a consumed bus lane.
 
@@ -274,7 +261,7 @@ as a consumed bus lane.
 | `HoldLast` | Render. | Render only with a payload and generation greater than zero. | Skip. |
 | `Blank` | Render. | Draw the “No data” state. | Draw the “No data” state. |
 
-Defaults in [`data_policy.rs`](../app/src/data_policy.rs#L68) use `HoldLast` for
+Defaults in presentation policy use `HoldLast` for
 Waveform and Low-End Coherence, and `DropFrame` for the other components.
 `DropFrame` does not replay a cached panel image. `HoldLast` relies on the module
 supplying its retained payload again; the bus does not own a cross-frame payload
@@ -291,7 +278,7 @@ instead of animating an entire hidden interval.
 
 ## FrameClock budgets work and requests the next app cycle
 
-[`FrameClockMode`](../app/src/frame_clock.rs#L9) selects:
+`FrameClockMode` selects:
 
 | Mode | Selection | Target | Integer nanosecond budget | Renderer consumers |
 | --- | --- | --- | --- | --- |
@@ -299,13 +286,13 @@ instead of animating an entire hidden interval.
 | `Unfocused` | Visible viewport; focus explicitly false. | 60 Hz | 16,666,666 ns | Mounted components. |
 | `Hidden` | Hidden logic path. | 60 Hz | 16,666,666 ns | None; expected mask zero. |
 
-[`PeakTraceApp::logic()`](../app/src/lib.rs#L1034) runs the hidden acquire →
+`PeakTraceApp::logic()` runs the hidden acquire →
 analyze → finish path without calling the renderer. Audio acquisition and DSP
 continue. The visible logic path does not run another analysis pass before
 `ui()`. On a mode change, the clock resets its prior-open timestamp and rolling
 health so a hidden interval does not become the first visible frame interval.
 
-The accounting in [`FrameClock::end_frame_at()`](../app/src/frame_clock.rs#L324) is:
+The accounting in `FrameClock::end_frame_at()` is:
 
 ```text
 budget_ns       = floor(1,000,000,000 / target_hz)
@@ -327,7 +314,7 @@ work span too. Neither field alone is GPU time or input-to-photon latency.
 ### Foreground prediction and background idle use different requests
 
 Egui 0.34.1 subtracts `predicted_dt` internally from a delayed repaint request.
-PeakTrace's [`schedule_repaint()`](../app/src/frame_clock.rs#L406) accounts for that:
+PeakTrace's `schedule_repaint()` accounts for that:
 
 ```text
 focused:             request_repaint_after(remaining)
@@ -355,13 +342,12 @@ stages mesh buffers and the waveform callback encodes full lane copies
 from its reusable staging pool. Egui-wgpu acquires a surface texture,
 encodes the render pass, submits it, and calls `present`. On macOS wgpu
 uses Metal.
-See the [GPU rendering architecture](gpu-rendering-architecture.md).
+See the [GPU rendering architecture](../gpu-rendering.html).
 
 Use `work_ns` for work up to `FrameClock` close and `interval_ns` for app
 cycle cadence. GPU command intervals and display events come from native
 traces. Presentation events show when a submitted frame reached the display.
-See the [wgpu attribution
-audit](../audits/wgpu-cpu-attribution.md#display-and-direct-gpu-measurements).
+See the wgpu attribution audit.
 
 ## Discontinuity, starvation, and overload describe different events
 
@@ -418,32 +404,7 @@ provider/analyzer accounting. Use these together to distinguish pacing,
 publication gates, processing loss, source age, and display lag; 120 Hz alone
 does not establish fresh analysis or lossless transport.
 
-## Source map and verification
-
-| Start here | Follow for |
-| --- | --- |
-| [`dsp/src/data_bus.rs`](../dsp/src/data_bus.rs) | Identities, publication metadata, lane history, push/pop/finish contracts. |
-| [`app/src/frame_clock.rs`](../app/src/frame_clock.rs) | Mode selection, frame timing, repaint requests, rolling health. |
-| [`app/src/lib.rs`](../app/src/lib.rs#L1034) | Hidden/visible orchestration and telemetry boundaries. |
-| [`app/src/stream/hal_stream_provider.rs`](../app/src/stream/hal_stream_provider.rs#L856) | CoreAudio callback and normalized producer transport. |
-| [`app/src/stream/stream_provider.rs`](../app/src/stream/stream_provider.rs#L508) | Bounded drain, window/delta, delivered position, epoch synchronization. |
-| [`dsp/src/analyzer.rs`](../dsp/src/analyzer.rs#L428) | Dispatch, always-on Pitch, disabled settlement, epoch reset. |
-| [`app/src/renderer.rs`](../app/src/renderer.rs#L2473) | Mounted consumers and component outcome reporting. |
-| [`app/src/components/view_component.rs`](../app/src/components/view_component.rs#L66) and [`app/src/data_policy.rs`](../app/src/data_policy.rs) | Held/drop/blank behavior and defaults. |
-| [`app/src/bus_telemetry.rs`](../app/src/bus_telemetry.rs) | Frame/module/transport health aggregation. |
-
-Existing deterministic coverage checks these contracts:
-
-```sh
-cargo test -p dsp --lib data_bus::tests
-cargo test -p app --lib frame_clock::tests
-cargo test -p app --lib stream::stream_provider::tests
-cargo test -p app --lib data_policy::tests
-cargo test -p app --lib components::view_component::tests
-cargo test --test data_render_sync
-cd docs/visual
-npm run check
-```
+## Verification
 
 The tests cover settlement, source validation, generation retention, epoch
 invalidation, bounded-provider chronology, routing policy, mode transitions,

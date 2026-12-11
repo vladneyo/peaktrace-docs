@@ -5,29 +5,21 @@ Updated: 2026-12-11
 
 ## Scope and implementation status
 
-PeakTrace's standalone uses stock eframe and egui-wgpu 0.34.1 with wgpu 29.0.1
-from [Cargo.lock](../Cargo.lock). On macOS, wgpu renders and presents through
+PeakTrace's standalone uses stock eframe and egui-wgpu 0.34.1 with wgpu 29.0.1. On macOS, wgpu renders and presents through
 Metal. The waveform uses a WGSL fragment shader to compute pixel coverage and
 color. Rust prepares the chronological waveform spans and supplies a CPU mesh
-fallback. The [interactive guide](visual/gpu-rendering.html) shows both routes.
-
-Commit `65fb657` replaced the native Glow/OpenGL renderer, its GLSL waveform
-shader, and the vendored pacing fork. The [three-way replay
-comparison](../audits/async-glow-cpu-investigation.md#three-way-replay-comparison-with-wgpu-2026-11-24)
-records the migration evidence. The [wgpu CPU
-attribution audit](../audits/wgpu-cpu-attribution.md) records the later live
-HAL and replay measurements with the original wgpu upload path.
+fallback. The [interactive guide](../gpu-rendering.html) shows both routes.
 
 ## Native frame and surface ownership
 
-The [standalone launcher](../standalone/src/main.rs) selects
+The standalone launcher selects
 `eframe::Renderer::Wgpu` and inherits egui-wgpu's `AutoVsync` present mode.
 It creates an alpha-capable surface at startup so Strip and Fullscreen
 background opacity can change at runtime. On Metal, egui-wgpu uses the
 surface's postmultiplied alpha mode for the transparent window.
 
 PeakTrace's UI thread drains audio, runs synchronous DSP, prepares egui shapes
-and waveform packets, and closes the app's [frame clock](audio_render_cadence_architecture.md).
+and waveform packets, and closes the app's [frame clock](../audio-render-cadence.html).
 On a drawable frame, eframe then tessellates the shapes. egui-wgpu applies
 egui texture deltas, stages the vertex and index data, and runs the
 waveform callback's `prepare` before acquiring the surface texture. It
@@ -44,9 +36,9 @@ boundary row. The custom fragment shader computes pixel coverage and color
 composition on the GPU, using bounded column data and one quad per lane.
 
 WGSL is wgpu's shading language. wgpu translates it through Naga for the
-selected graphics backend. [`gpu.rs`](../app/src/components/waveform_component/gpu.rs)
+selected graphics backend. waveform GPU callback
 owns encoding, the image handoff, pipeline creation, callbacks, upload and
-teardown. [`coverage.wgsl`](../app/src/components/waveform_component/coverage.wgsl)
+teardown. waveform fragment shader
 evaluates independent fragment coverage.
 
 ## Processing flow
@@ -63,7 +55,7 @@ flowchart TD
     I --> J["wgpu submits and presents"]
 ```
 
-DSP remains in `dsp/`; no GPU operation enters an audio callback. Waveform presentation in `app/src/components/waveform_component.rs` owns ring chronology, source discontinuities, fractional scrolling, aggregation and colour intent. Backend encoding is private to `waveform_component/gpu.rs`. The renderer consumes its data-bus lane once; choosing a GPU or CPU draw must not request another analysis payload.
+Audio callbacks and DSP run independently of GPU rendering. Waveform presentation in `WaveformComponent` owns ring chronology, source discontinuities, fractional scrolling, aggregation and colour intent. Backend encoding is private to waveform GPU callback. The renderer consumes its data-bus lane once; choosing a GPU or CPU draw must not request another analysis payload.
 
 ## Physical coordinate contract
 
@@ -178,8 +170,7 @@ Compare runs at matched source, modules, physical dimensions, achieved
 cadence, visibility, and hardware. Report app processing cadence and
 displayed cadence separately. Use process counters and main-thread samples
 for host work, and Metal command intervals and display events for GPU
-execution and presentation. The [wgpu CPU attribution
-audit](../audits/wgpu-cpu-attribution.md) documents those measurements and
+execution and presentation. The wgpu CPU attribution audit documents those measurements and
 their sampling windows.
 
 Useful bounded diagnostics are upload bytes/count, submission/reuse, fallback reason, column-cap/coarsening and live pipeline/texture counts. egui's own texture statistics omit callback uploads and draws. Keep counters in existing diagnostics and avoid per-frame logging.
@@ -190,11 +181,7 @@ The existing `egui_render_stats` line includes `waveform_uploads`, `waveform_byt
 
 ## Verification and platform boundaries
 
-The opt-in native shader check is built from existing dependencies:
-
-```sh
-cargo run -p app --example waveform_gpu_check --features perf-test-support
-```
+The native shader check compares framebuffer pixels with a numerical reference.
 
 The original wgpu path's recorded Metal run checked 264,544 pixels with zero
 byte error, one pipeline, two textures, and a maximum actual height of
@@ -210,7 +197,7 @@ It opens a temporary visible window, renders 21 scale/height cases through the p
 - Native evidence verifies visible/hidden pacing, resize/DPI, shutdown and reopen. Readback is test/diagnostic work; no per-frame production readback. A once-per-context production probe remains optional and requires a safe offscreen target and justified cost.
 - Run focused contract tests before and after presentation or ownership refactors, then full local CI and optional-feature clippy before the mandatory Rust review. The native shader check supplements those gates. No remote workflows or pushes are authorized by this document.
 
-`plugin/` is a placeholder. A future editor using egui-wgpu could install the
+The plugin target is a placeholder. A future editor using egui-wgpu could install the
 pipeline through an egui-wgpu `RenderState`. Embedded windows, DPI,
 hide/show, and multi-instance lifecycle need separate validation. Native
 shader evidence currently covers Metal on macOS. DX12 and Vulkan each need

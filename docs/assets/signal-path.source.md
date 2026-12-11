@@ -5,9 +5,9 @@
 
 This document outlines the signal processing models used in the `dsp` crate, focusing on accuracy and standards compliance.
 
-**Module guides** (deep dives aligned to one analyzer/renderer path): [oscilloscope guide](../docs/oscilloscope_pitch_sync_lg.md) (audio delta → pitch/phase → raw oscilloscope crop → UI), [Low-End Coherence guide](../docs/low_end_coherence_lg.md) (stereo-aware F0, mono compatibility, cancellation, and Harmonic Share), [spectrogram guide](../docs/spectrogram_lg.md) (spectrogram.rs / spectrogram UI), [spectrum guide](../docs/spectrum_lg.md) (spectrum.rs / spectrum UI), [true-peak guide](../docs/true_peak_metering_lg.md) (cardinal reconstruction grid → dBTP).
+**Module guides** (deep dives aligned to one analyzer/renderer path): [oscilloscope guide](../pitch-sync.html) (audio delta → pitch/phase → raw oscilloscope crop → UI), [Low-End Coherence guide](../low-end-coherence.html) (stereo-aware F0, mono compatibility, cancellation, and Harmonic Share), [spectrogram guide](../spectrogram.html) (spectrogram analysis / spectrogram UI), [spectrum guide](../spectrum.html) (`SpectrumAnalyzer` / spectrum UI), [true-peak guide](../true-peak.html) (cardinal reconstruction grid → dBTP).
 
-**Shared docs** (apply across multiple features — spectrum, spectrogram, and others as instrumentation grows): [audio/render cadence](../docs/audio_render_cadence_architecture.md) (callback ring → app cycle → bus → renderer), [`docs/performance.md`](../docs/performance.md) (`perf` harness, stage maps, artifacts), [`docs/optimizations.md`](../docs/optimizations.md) (measured patterns — SIMD, pooling, scroll pacing, stage layout, etc.). The [visual signal path](../docs/visual/index.html) illustrates the architecture and bundles this README as its source reference.
+**Shared docs** (apply across multiple features — spectrum, spectrogram, and others as instrumentation grows): [audio/render cadence](../audio-render-cadence.html) (callback ring → app cycle → bus → renderer), [performance guide](../performance.html) (`perf` harness, stage maps, artifacts), [optimization patterns](../optimizations.html) (measured patterns — SIMD, pooling, scroll pacing, stage layout, etc.). The [visual signal path](../index.html) illustrates the architecture.
 
 ## Table of Contents
 
@@ -17,7 +17,7 @@ This document outlines the signal processing models used in the `dsp` crate, foc
 - [3.1 Low-End Coherence](#31-low-end-coherence)
 - [4. Oscilloscope Visualization](#4-oscilloscope-visualization)
 - [5. FFT Spectrum Analysis](#5-fft-spectrum-analysis)
-- [6. Loudness (EBU R128 / ITU-R BS.1770-4)](#6-loudness-ebu-r128--itu-r-bs17704)
+- [6. Loudness (EBU R128 / ITU-R BS.1770-4)](#6-loudness-ebu-r128--itu-r-bs1770-4)
 - [7. Volume Metering](#7-volume-metering)
 - [8. Stereo Field Analysis](#8-stereo-field-analysis)
 - [9. Multi-Band Stereo Analysis](#9-multi-band-stereo-analysis)
@@ -40,7 +40,7 @@ The `Analyzer` uses a **Feature Extraction** pattern to separate expensive DSP l
 ### System Audio & DRM
 The `Analyzer` accepts normalized PCM from any source. PeakTrace uses CoreAudio
 HAL device taps for its preferred audio-only capture path. ScreenCaptureKit is
-the fallback. See the [capture architecture](../app/src/stream/README.md).
+the fallback. See the capture architecture.
 
 ### Usage
 
@@ -142,12 +142,12 @@ The app uses a strict per-cycle **pull → push → pop** architecture. Module s
 is persistent; `AnalysisDataBus` and its `AnalysisResults` compatibility view
 borrow module-owned outputs for one cycle.
 
-Instrumented timings for spectrum and spectrogram use the shared `perf` harness described in [`docs/performance.md`](../docs/performance.md). It documents stage interpretation and the explicit `perf-test-support` artifact-only component setting; the pattern catalog in [`docs/optimizations.md`](../docs/optimizations.md) explains which optimizations were measured and how.
+Instrumented timings for spectrum and spectrogram use the shared `perf` harness described in [performance guide](../performance.html). It documents stage interpretation and the explicit `perf-test-support` artifact-only component setting; the pattern catalog in [optimization patterns](../optimizations.html) explains which optimizations were measured and how.
 
 ### Per-Cycle Data-Bus Contract
 
-The identity and bus types live in [`dsp/src/data_bus.rs`](src/data_bus.rs); the
-egui pacer lives in `app/src/frame_clock.rs`.
+The identity and bus types live in `AnalysisDataBus`; the
+egui pacer lives in `FrameClock`.
 
 1. `FrameClock::open_frame()` creates one monotonic `RenderFrameId` and records
    the cycle budget before provider acquisition. Focused or unknown-focus
@@ -242,7 +242,7 @@ late old results; `ready.rejected_epoch` makes that rejection observable.
 The handoff probe is armed only for explicit perf recording, and the causal
 telemetry schema is unchanged. Production and tests use the normal process
 path plus the generic harness finalizer; there is no spectrogram worker wait or
-receive API. The [spectrogram learning guide](../docs/spectrogram_lg.md#publishing-a-column)
+receive API. The [spectrogram learning guide](../spectrogram.html#ref-publishing-a-column)
 contains the detailed state, fence, probe, and telemetry accounting.
 
 Staleness is therefore:
@@ -355,7 +355,7 @@ flowchart TD
 - **Independence:** **Low-End Coherence, spectrum, loudness, volume, stereo,
   multiband** are not fed by spectrum/oscilloscope/etc. outputs. Low-End uses
   the same canonical L/R input, not the Mid Pitch result.
-- **Call order in `analyzer.rs`:** ① always-on Pitch service → ② oscilloscope
+- **Call order in `Analyzer`:** ① always-on Pitch service → ② oscilloscope
   → ③ spectrum → ④ loudness → ⑤ Low-End Coherence → ⑥ volume → ⑦ waveform
   → ⑧ stereo field → ⑨ multiband → ⑩ spectrogram. Every user-facing lane settles even
   when disabled or gated; only ①→② is a direct DSP handoff.
@@ -384,42 +384,42 @@ Internal signal path **inside** each module (orthogonal to the dispatch order ab
 ### Modular DSP Components
 The DSP crate includes reusable, well-tested primitives for common signal processing operations:
 
-#### Interpolator ([`dsp/src/utils/interpolator.rs`](src/utils/interpolator.rs))
+#### Interpolator
 - **`Interpolator::linear(y0, y1, t)`**: Linear interpolation for resampling
 - **`Interpolator::cubic(y0, y1, y2, y3, t)`**: Catmull-Rom spline for smooth curve generation
 - **`Interpolator::parabolic_peak(prev, curr, next)`**: Parabolic peak refinement for sub-bin frequency accuracy
 - **`Interpolator::resample_linear(input, output_len)`**: Full array resampling
-- **Tests**: module tests plus `dsp/tests/utils/interpolation.rs` verify signed and non-affine inputs, cubic curvature, near-flat parabolic peaks, complete resampled output, and caller-owned storage.
+- **Tests**: module tests plus interpolation contracts verify signed and non-affine inputs, cubic curvature, near-flat parabolic peaks, complete resampled output, and caller-owned storage.
 
-#### Window ([`dsp/src/utils/window.rs`](src/utils/window.rs))
+#### Window
 - **`Window::create_hann(size)`**: Hann window generation for FFT spectral leakage reduction [5]
 - **`Window::apply_tukey(buffer, alpha)`**: Tukey window (cosine-tapered rectangle) for edge tapering
 - **`Window::apply_tukey_with_strength(buffer, alpha, strength)`**: same taper width, with `gain = (1 - strength) + strength * tukey` so ends can approximate toward zero instead of landing on it
 - **`Window::create_tukey(size, alpha)`**: Pre-generated Tukey window
-- **Tests**: module tests plus `dsp/tests/utils/windows.rs` verify Blackman-Harris anchors and an independent numerical derivative, Gaussian width/centering, time ramps, finite differences, and Tukey strength/clamping.
+- **Tests**: module tests plus window contracts verify Blackman-Harris anchors and an independent numerical derivative, Gaussian width/centering, time ramps, finite differences, and Tukey strength/clamping.
 
-#### Decimator ([`dsp/src/utils/decimator.rs`](src/utils/decimator.rs))
+#### Decimator
 - **`Decimator::process(input, output)`**: Filter each chronological mono sample and emit every Nth sample; counter/filter history persists across calls. Output storage must be sufficient for the selected samples. Disabled mode and factors normalized to one preserve input values.
 - **`Decimator::reset()`**: Clear sampling phase and existing filter history while preserving the construction-time sample rate, cutoff, and coefficients.
 - **`Decimator::output_rate(input_rate)`**: Report the configured effective sample rate.
 - **`dsp_helper::decimation_step(frame_len, point_budget)`**: Compute a minimum-one display step. `peak_hold_decimate` independently treats zero step as unit stride, so an invalid budget cannot stall its window loop.
-- **Tests**: module tests and `dsp/tests/utils/preprocessing.rs` compare fixed independently evaluated filtered samples, variable partitions, exact output capacity, passthrough values, and reset-versus-fresh responses across sample rates/cutoffs.
+- **Tests**: module tests and preprocessing contracts compare fixed independently evaluated filtered samples, variable partitions, exact output capacity, passthrough values, and reset-versus-fresh responses across sample rates/cutoffs.
 
 #### Utility contract tests
 
-`dsp/tests/utils_contracts.rs` groups the public contracts under `dsp/tests/utils/`:
+The public utility contracts cover these cases:
 amplitude/power units and floors, frequency mappings, ring and peak-hold
 selection, filter impulse/frequency responses, signal-generator continuity,
 windowing, interpolation, note names, stereo weighting, harmonic evidence,
 polarity, PLL phase, and reassigned spectral peaks. Private math/transport
-contracts are tested in `dsp/src/utils/contract_tests.rs` and adjacent module
+contracts are tested in internal utility tests and adjacent module
 test sections, including exact complex projection, scorer magnitude adapters,
 the 3x3 solver, and true-peak reset/finalization. Boundary fixtures also cover
 unsaturated polarity scores, strict PLL relock completion, the exact stereo
 energy floor, harmonic peak competition and full storage, zero-score scorer
 confidence, three-bin spectral maxima, oversized-frame prefix semantics, and
 the finite 28-frame true-peak tail. Mutation results and residual numerical
-cases are recorded in [the survivor follow-up](../audits/utils-mutation-survivors.md).
+cases are recorded in the survivor follow-up.
 
 Exact ties are deterministic: note snapping chooses the higher note, equal
 fundamental scores keep the lower frequency, and harmonic matches with equal
@@ -429,7 +429,7 @@ maximum for strict spectral peaks, protecting their construction-time budgets.
 Private display-cycle decision tests include exact amplitude floors and f64
 rounding cases where sum and mean support disagree; both checks are retained.
 Mutation policy and reviewed exclusions are documented in
-[the policy audit](../audits/utils-mutation-policy.md).
+the policy audit.
 
 `NoteQuantizer` includes the lowest MIDI table note when snapping. Nonfinite
 frequencies return no note (`0.0` for snapping and `"---"` for names); finite
@@ -444,7 +444,7 @@ its existing returned `String` allocation.
 For the current algorithms, signal/coordinate domains, state ownership, reset
 matrix, effective versus dormant tunables, failure boundaries, and an
 investigation workflow, see the
-[`Oscilloscope Pitch-Sync Learning Guide`](../docs/oscilloscope_pitch_sync_lg.md).
+[`Oscilloscope Pitch-Sync Learning Guide`](../pitch-sync.html).
 
 ### Complete pitch-to-oscilloscope flow
 
@@ -806,7 +806,7 @@ no feature gate or re-enable transition: it ingests all chronological deltas.
 
 ### Modular Components
 
-#### PLL ([`dsp/src/utils/pll.rs`](src/utils/pll.rs))
+#### PLL
 - **`Pll::new(initial_freq, smooth_factor, relock_factor, absence_threshold_frames)`**: Create a PLL whose absence threshold is measured in source frames
 - **`Pll::update_freq(measured_freq)`**: Use the general configured smoothing/re-lock policy
 - **Pitch integration**: `PitchDetector` uses crate-private `commit_pitch_frequency` with a transfer policy fixed at construction
@@ -815,7 +815,7 @@ no feature gate or re-enable transition: it ingests all chronological deltas.
 - **`Pll::set_phase(phase)`**: Overwrite phase after an accepted filtered-Mid crossing
 - **Tests**: 15 tests covering initialization, configured/fixed transfer, causal re-lock, source-frame accounting, saturation, phase, and clamping
 
-#### FundamentalScorer ([`dsp/src/utils/fundamental_scorer.rs`](src/utils/fundamental_scorer.rs))
+#### FundamentalScorer
 - **`FundamentalScorer::score_fundamental(peaks, spectrum, ...)`**: Score and select best F0
 - **`harmonic_score(f0, spectrum, bin_resolution)`**: Weighted harmonic magnitude sum
 - **H1/H2 gate**: Reject a candidate when its fundamental-bin magnitude is less than 30% of its second-harmonic-bin magnitude
@@ -823,16 +823,16 @@ no feature gate or re-enable transition: it ingests all chronological deltas.
 - **Attributed replay**: A crate-private call shares the exact production scoring implementation and copies candidate frequency, the exact H1/H2 rejection branch, raw score, continuity penalty, final score, threshold result, and winner into a fixed 12-candidate trace. The trace value is passive, allocation-free, and not persisted.
 - **Tests**: 12 tests covering empty inputs, single peaks, averaging, H1/H2 rejection branches, terminal outcomes, continuity ranking, result-bit identity, the production candidate bound, and bounded attribution
 
-#### HarmonicCandidateExtractor ([`dsp/src/utils/harmonic_candidates.rs`](src/utils/harmonic_candidates.rs))
+#### HarmonicCandidateExtractor
 - **Scope**: Hidden attributed replay only; production F0 remains `FundamentalScorer`
 - **Contract**: Up to 12 reassigned peaks produce at most 24 recorded direct-H1 and explicit distinct-H2+H3 candidates, deduplicated with cents tolerances
 - **Evidence**: Frequency, origin flags, distinct peak/harmonic masks, H1/H2/H3 indices, gain-invariant normalized support sum and mean, and mean cents error
 - **Ownership**: No threshold, winner, previous F0, continuity, PLL, phase, polarity, or renderer input
 - **Tests**: 6 tests covering anti-halving, missing-F0 mechanics, origin merging, gain invariance, distinct masks, and fixed-capacity reporting
 
-#### PolarityScorer ([`dsp/src/utils/polarity_scorer.rs`](src/utils/polarity_scorer.rs))
+#### PolarityScorer
 - **`PolarityScorer::evaluate_half_cycle(win, min_linear)`**: Score sustained positive polarity in `win` (samples **after** a candidate rising crossing).
-- **Pitch integration**: `pitch.rs` passes a window of length ≈ **period/2** (half-cycle, at least 2 samples), requires `win.len() >= ceil(0.875 * look)`, and maps `last_polarity_cross_frame` into retained history before reverse-scan fallback.
+- **Pitch integration**: `PitchDetector` passes a window of length ≈ **period/2** (half-cycle, at least 2 samples), requires `win.len() >= ceil(0.875 * look)`, and maps `last_polarity_cross_frame` into retained history before reverse-scan fallback.
 - Thresholds (`pos_ratio_min`, `mean_pos_factor`, `peak_factor`, `eps_scale` in `PolarityScorerConfig`) are scaled from the window’s absolute mean, so the gate behaves across levels.
 - One window pass accumulates signed sum, absolute sum, and signed peak in
   sample order. A second pass counts samples strictly above the resulting
@@ -844,14 +844,14 @@ no feature gate or re-enable transition: it ingests all chronological deltas.
 ## 3.1 Low-End Coherence
 
 Low-End Coherence is a user-toggleable stereo analysis lane implemented in
-[`dsp/src/modules/low_end_coherence.rs`](src/modules/low_end_coherence.rs). It
+`LowEndCoherenceAnalyzer`. It
 does not reuse `PitchDetector` as a stateful four-channel object. Instead, the
-allocation-free [`StereoMatrix`](src/utils/stereo_matrix.rs) frame view owns the
+allocation-free `StereoMatrix` frame view owns the
 canonical equations, and the module owns a separate stereo evidence bank:
 
 For the complete step-by-step processing path, equations, validity routing,
 reset matrix, and worked signal examples, see the
-[`Low-End Coherence Learning Guide`](../docs/low_end_coherence_lg.md).
+[`Low-End Coherence Learning Guide`](../low-end-coherence.html).
 
 ```text
 L/R chronological delta
@@ -951,7 +951,6 @@ a runtime contract. Native performance artifacts can separate
 also exposed as `FrameReport::pitch_service_process_ns`, while the Low-End cost
 belongs to its ordinary feature-lane report.
 
-
 ## 4. Oscilloscope Visualization
 
 ### Data Flow
@@ -971,7 +970,7 @@ belongs to its ordinary feature-lane report.
 - **Output**: borrowed interleaved Mid/Side display slice.
 
 ### Technical Details
-- **Implementation**: `dsp/src/modules/oscilloscope.rs`.
+- **Implementation**: `OscilloscopeAnalyzer`.
 - **State:** the oscilloscope owns the previous smoothed display buffer plus
   reusable Mid/Side conversion and resample scratch. It also owns a fixed
   two-measurement cold-acquisition gate for P5B `Template` admission; this is
@@ -1037,7 +1036,7 @@ reconstruction estimate; see the linked guide for its model and limits.
     Sample peak counts input frames and true peak counts detector emissions.
     One countdown per path preserves this behavior. Finite peaks are reduced
     directly into the current delta maximum without allocating peak history.
--   **True Peak**: `TruePeakDetector` (`dsp/src/utils/true_peak.rs`) evaluates
+-   **True Peak**: `TruePeakDetector` (`TruePeakDetector`) evaluates
     one selected cardinal reconstruction grid (`X4` default, `X8`, or `X16`)
     independently of the K-weighted loudness path. Its 29-tap fixed
     fractional-delay FIR has an exact source-sample phase delayed by 14 source
@@ -1053,7 +1052,7 @@ reconstruction estimate; see the linked guide for its model and limits.
     128-frequency × 256-phase passband sweep, upper-band regression,
     partition invariance, tail draining, the X4/X8/X16 fixed-work budget,
     captured-recording positive inter-sample peaks, and the typed per-quality
-    performance matrix. See the [true-peak metering learning guide](../docs/true_peak_metering_lg.md) for filter shape, timing, and verification details.
+    performance matrix. See the [true-peak metering learning guide](../true-peak.html) for filter shape, timing, and verification details.
 ## 7. Volume Metering
 
 ### Data Flow
@@ -1090,7 +1089,7 @@ reconstruction estimate; see the linked guide for its model and limits.
     -   $x = -Scale \cdot Side$
     -   $y = Mid$
     -   If $y < 0$: $(x, y) \leftarrow (-x, -y)$
--   **Regression Coverage**: `tests/stereo_channel_distribution.rs` uses `tests/audio/Sine L channel -12dbfs.wav` + metadata to assert right-channel silence across `VolumeMeter`, `StereoFieldAnalyzer`, and `MultiBandStereoFieldAnalyzer`.
+-   **Regression Coverage**: stereo channel test uses a left-only sine at −12 dBFS + metadata to assert right-channel silence across `VolumeMeter`, `StereoFieldAnalyzer`, and `MultiBandStereoFieldAnalyzer`.
 
 ## 9. Multi-Band Stereo Analysis
 
@@ -1112,7 +1111,7 @@ Splits the stereo audio into three frequency bands (Low, Mid, High) and provides
 
 ## 10. Spectrogram Analysis
 
-Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, bands **4096 / 1024 / 512** samples with **common-center alignment** to the same frame end. Bin energy is **reassigned** from phase deltas, **merged** into body/attack layers with tunable weights, deposited with **`accumulate_gaussian`**, then **mapped to display units** with temporal hold. For line-level detail, constants, and renderer behavior, see the [learning guide](../docs/spectrogram_lg.md).
+Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, bands **4096 / 1024 / 512** samples with **common-center alignment** to the same frame end. Bin energy is **reassigned** from phase deltas, **merged** into body/attack layers with tunable weights, deposited with **`accumulate_gaussian`**, then **mapped to display units** with temporal hold. For line-level detail, constants, and renderer behavior, see the [learning guide](../spectrogram.html).
 
 ### Data Flow
 - **Input**: Interleaved stereo audio blocks (`&[f32]`).
@@ -1132,8 +1131,8 @@ Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, ban
     10. **Clip Marker Side-Channel**: During pre-commit bin analysis (`BandAnalyzer::process_bins`), each band records the rounded display row of its strongest active `MergePolicy`-weighted contribution using the same unswapped reassigned/interpolated frequency as heatmap deposition. For a column whose `common_center`-aligned `hop_size` slice clipped, `SpectrogramEngine::clip_marker()` retains band rows within `CLIP_MARKER_BAND_SALIENCE_RATIO` (`-18 dB`) of the column's dominant band score. The three optional rows travel beside, never inside, the heatmap column.
 - **Output**: `SpectrogramSnapshot { grid, clip_markers, grid_domain, width, height, head_col, ... }`, where `grid` stores display-ready normalized values (`0.0..1.0`), `clip_markers` mirrors its circular-column index, and `grid_domain = DisplayUnit`.
 
-### Architecture (`spectrogram.rs`)
-- **Implementation**: `dsp/src/modules/spectrogram.rs` (see also tuning structs and constants in the [learning guide](../docs/spectrogram_lg.md#constants-reference)).
+### Architecture (spectrogram analysis)
+- **Implementation**: spectrogram analysis (see also tuning structs and constants in the [learning guide](../spectrogram.html#ref-constants-reference)).
 - **Facade**: `Spectrogram` owns the circular display grid, its index-aligned clip-marker ring, stereo-to-mid/clip ingest scratch, worker lifecycle, and snapshot metadata.
 - **Worker Transport**: `SpectrogramWorker` isolates the blocking ingest queue and ready-slot handoff from the DSP engine. The ready/free slot depth is fixed at 48 slots.
 - **Epoch Fence**: On a changed `StreamPosition.epoch`, the facade clears its
@@ -1178,14 +1177,14 @@ Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, ban
 
 ### Deposition and soft peaks
 
-- **Rasterization**: reassigned energy is written with **`accumulate_gaussian`** (fixed width, sub-pixel placement via LUT; `DepositionTunables`, `DEPOSITION_GAUSSIAN_WINDOW_SIZE` in `spectrogram.rs`).
+- **Rasterization**: reassigned energy is written with **`accumulate_gaussian`** (fixed width, sub-pixel placement via LUT; `DepositionTunables`, `DEPOSITION_GAUSSIAN_WINDOW_SIZE` in spectrogram analysis).
 - **Soft peaks**: strict local peaks use full weight; near-peak bins get a reduced weight band (`PeakTunables`: `soft_peak_ratio_start`, `soft_peak_min_weight`, `soft_peak_max_weight`, etc.) so broadband transients stay continuous without depositing raw leakage bins.
 
 ### Display pipeline
 
-- **Linear column** energy is converted to display units using `SpectrogramDisplayConfig` and constants such as `SPECTROGRAM_DISPLAY_FLOOR_DB` / `SPECTROGRAM_DISPLAY_CEILING_DB` in `dsp_consts.rs` (LUT-backed mapping in the column path).
-- **Temporal hold** (display domain): `max(current, previous * decay)` with `decay = SPECTROGRAM_TEMPORAL_DECAY * decay_shape`, where `decay_shape` comes from `PersistenceTunables` (`temporal_decay_*` fields) — see `spectrogram.rs` near column finalize.
-- **Snapshot**: `SpectrogramSnapshot` exposes display-ready `grid` values in **`DisplayUnit`**; UI uses them for downsample, color, and upload ([learning guide](../docs/spectrogram_lg.md#drawing-the-waterfall) for renderer).
+- **Linear column** energy is converted to display units using `SpectrogramDisplayConfig` and constants such as `SPECTROGRAM_DISPLAY_FLOOR_DB` / `SPECTROGRAM_DISPLAY_CEILING_DB` in DSP constants (LUT-backed mapping in the column path).
+- **Temporal hold** (display domain): `max(current, previous * decay)` with `decay = SPECTROGRAM_TEMPORAL_DECAY * decay_shape`, where `decay_shape` comes from `PersistenceTunables` (`temporal_decay_*` fields) — see spectrogram analysis near column finalize.
+- **Snapshot**: `SpectrogramSnapshot` exposes display-ready `grid` values in **`DisplayUnit`**; UI uses them for downsample, color, and upload ([learning guide](../spectrogram.html#ref-drawing-the-waterfall) for renderer).
 
 ### Performance (DSP)
 
@@ -1195,12 +1194,11 @@ Worker-backed **three-band** STFT on a rolling grid: **one column per hop**, ban
 - Fresh lane timing is `analyzer_handoff_ns + sum(ColumnSlot.process_ns)` for
   accepted current-epoch columns applied in that call. It is CPU attribution,
   not cross-thread wall-clock latency; rejected slots are not charged.
-- Short-band windows are taken from the **newest** segment of the aligned long frame. End-to-end profiling and UI-stage naming: [`docs/performance.md`](../docs/performance.md); optimization patterns: [`docs/optimizations.md`](../docs/optimizations.md).
+- Short-band windows are taken from the **newest** segment of the aligned long frame. End-to-end profiling and UI-stage naming: [performance guide](../performance.html); optimization patterns: [optimization patterns](../optimizations.html).
 
 ### `StreamSamples`: `window` vs `delta`
 
 Ingest passes **`delta`** (new samples only) into the spectrogram worker so hop timing stays chronological. The full **`window`** is used elsewhere in the analyzer. Feeding overlapped or repeated samples as **`delta`** would break hop alignment and must not be done without changing ingest design.
-
 
 ### Mermaid Diagram
 

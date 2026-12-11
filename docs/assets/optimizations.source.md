@@ -5,8 +5,7 @@
 
 A case-by-case dictionary of performance optimization patterns proven on
 measured rendering and DSP hot paths. Most entries come from the spectrogram
-renderer in `app/src/components/spectrogram_component.rs` and worker in
-`dsp/src/modules/spectrogram.rs`; bounded-batch scratch sizing also covers the
+renderer and its DSP worker; bounded-batch scratch sizing also covers the
 multiband vectorscope. Each entry is self-contained so it can be applied to
 other modules (spectrum, oscilloscope, loudness, pitch, or future components)
 whenever a similar problem class is encountered.
@@ -29,7 +28,7 @@ landed only after it was justified by a measurement.
 
 Most measurements quoted in individual entries are historical darwin-aarch64
 release results from the spectrogram overhaul (phases 0–7 of
-`plans/done/2026-04-17-spectrogram_performance_overhaul.md`) and its artifact
+spectrogram performance study) and its artifact
 layout. Preserve them as evidence of those patterns, but use the current
 workflow below for new runs.
 
@@ -37,34 +36,9 @@ workflow below for new runs.
 
 ## Brief: the performance harness used to validate each pattern
 
-Every optimization below was validated using a small, deterministic
-performance harness located under `app/tests/`:
+The spectrogram harness covers 40 scenarios across sample rate, hop size, block size, viewport, profile and fixture. A separate pixel comparison checks the SIMD and parallel paths against a scalar reference within one lookup-table index.
 
-- `app/tests/perf_support/` — shared scaffolding for perf harness runs.
-- `perf/matrix/spectrogram.toml` — 40 scenarios across sample rate, hop
-  size, block size, viewport, profile, and fixture signal.
-- `app/tests/spectrogram_perf.rs` — typed binder from manifest axes to the
-  spectrogram app scenario.
-- `app/tests/spectrogram_downsample_regression.rs` — per-pixel correctness
-  regression that guards the SIMD and parallel paths with a ±1 LUT index
-  bound against a naive scalar reference.
-
-Each current run is stored under
-`artifacts/runs/<series>/<run-id>/`. Compact mode is the default and writes a
-bounded `summary.json`/`report.md`, exact aggregate `metrics.json`, complete
-`metadata.json`, and terminal `run.json`. Full mode adds
-`detail/matrix.csv`, `detail/folded.stacks`, and one streamed
-`detail/spans.json`; use it only when aggregate evidence cannot answer the
-question.
-
-The `perf` crate also owns optional macOS diagnostics behind the
-`macos-diagnostics` feature: egui render-stat log parsing, WindowServer CPU
-sampling, Quartz surface audit, powermetrics GPU sampling, Core Animation
-trace capture, Metal System Trace capture, and visibility-delta evidence.
-Normalized results belong in `diagnostics/`; raw streams and trace bundles
-belong in `collector_raw/`. These are run-level sidecars, not per-stage probes.
-Use them when a finding needs GPU/compositor attribution; CPU trap totals alone
-cannot prove a GPU bottleneck.
+Each run records exact aggregate metrics and metadata. Full detail adds individual spans and folded stacks. Native diagnostics can capture GPU activity, compositor CPU and presentation timing.
 
 Stages are named `G0..G5.4`:
 
@@ -137,7 +111,6 @@ promotion.
 
 ---
 
-
 # Measurement patterns
 
 Everything below this section depends on having good measurement first. If
@@ -172,7 +145,7 @@ to more than 100%.
 3. Use `::perf::trap!("stage.id", { ... })` block scopes so the guard always
    ends at the correct brace.
 
-See `app/src/components/spectrogram_component.rs` for the disjoint trap
+See `SpectrogramComponent` for the disjoint trap
 placement in `render()`.
 
 ### How it works
@@ -229,7 +202,7 @@ than any real micro-optimization.
    the cold start path stays measurable — just in its own scenario row,
    not inside a warmed scenario's tail.
 
-See `perf/src/scenario.rs` and the `SpectrogramPerfScenario::warmup_iters`
+See scenario runner and the `SpectrogramPerfScenario::warmup_iters`
 field.
 
 ### How it works
@@ -290,7 +263,7 @@ The `+ 0.5) as u32` is algebraically `floor(u * 255 + 0.5)` which equals
 `round(u * 255)` for `u ∈ [0, 1]`; the pre-cast `clamp` keeps us in-range,
 so the `as u32` cast cannot wrap. No call, no branches.
 
-See `app/src/components/spectrogram_component.rs::display_unit_to_lut_index`.
+See `SpectrogramComponent::display_unit_to_lut_index`.
 
 ### How it works
 
@@ -343,7 +316,7 @@ if is_single_col && is_single_row {
 }
 ```
 
-See `app/src/components/spectrogram_component.rs::fill_row` and
+See `SpectrogramComponent::fill_row` and
 `::rebuild_source_ranges`.
 
 ### How it works
@@ -365,7 +338,7 @@ Any loop that has a "degenerate case" it can short-circuit on. Examples in
 this codebase we have not yet fully exploited:
 
 - Spectrum component: `lod_target_points_scales_with_viewport_width` at
-  `app/src/components/spectrum_component.rs:1058` — the "one source point
+  `SpectrumComponent` — the "one source point
   per dest pixel" case.
 - Oscilloscope: triggered / untriggered downsample when the ring is 1:1
   with screen width.
@@ -407,7 +380,7 @@ let x_ranges = &source_x_ranges[dst_x0..x_end];
 The optimizer then treats each local as an SSA value and keeps it in a
 register for the entire loop.
 
-See `app/src/components/spectrogram_component.rs::downsample_snapshot_span_to_buffer`.
+See `SpectrogramComponent::downsample_snapshot_span_to_buffer`.
 
 ### How it works
 
@@ -448,7 +421,7 @@ row_pixels[dx] = lut_u32[lut_idx];
 The LUT itself is pre-baked as `Vec<u32>` (see
 [H-5](#h-5--pre-baked-u32-lut-reused-across-frames)) so the write is a
 single 32-bit store. See
-`app/src/components/spectrogram_component.rs:605` and
+`SpectrogramComponent` and
 `new()::color_lut_u32`.
 
 ### How it works
@@ -489,7 +462,7 @@ let lut_u32 = bytemuck::cast_slice::<Color32, u32>(&lut).to_vec();
 // ... stored as self.color_lut_u32: Vec<u32>
 ```
 
-See `app/src/components/spectrogram_component.rs::new()`.
+See `SpectrogramComponent::new()`.
 
 ### How it works
 
@@ -552,7 +525,7 @@ for src_col in src_x0..src_x1 {
 }
 ```
 
-See `app/src/components/spectrogram_component.rs::pool_max_sum`.
+See `SpectrogramComponent::pool_max_sum`.
 
 ### How it works
 
@@ -603,7 +576,7 @@ let sum_lanes = (sum_arr[0] + sum_arr[1]) + (sum_arr[2] + sum_arr[3]);
 Parentheses force the compiler to emit exactly that instruction order. The
 output is now independent of the runtime SIMD feature detection.
 
-See `app/src/components/spectrogram_component.rs::pool_max_sum` tail.
+See `SpectrogramComponent::pool_max_sum` tail.
 
 ### How it works
 
@@ -615,7 +588,7 @@ and the explicit parentheses prevent the compiler from "helpfully"
 reassociating.
 
 **Invariant**: the bit-exact regression test
-(`app/tests/spectrogram_downsample_regression.rs`) must continue to hold
+(downsampling regression test) must continue to hold
 against a naive scalar reference, modulo the ±1 LUT index bound. If a
 future optimization changes the reduction order, the test must still
 pass.
@@ -651,7 +624,7 @@ if src_rows < Self::SIMD_MIN_ROWS {
 // SIMD path
 ```
 
-See `app/src/components/spectrogram_component.rs::pool_max_sum`.
+See `SpectrogramComponent::pool_max_sum`.
 
 ### How it works
 
@@ -719,7 +692,7 @@ for j in simd_end..bins {
 }
 ```
 
-See `dsp/src/modules/spectrogram.rs::BandAnalyzer::transform_spectrum_to_bin_energy`.
+See `BandAnalyzer::transform_spectrum_to_bin_energy`.
 
 ### How it works
 
@@ -797,7 +770,7 @@ let thread_pool = Arc::new(
 Dispatch via `self.thread_pool.install(|| ...)` so `par_*` inside runs on
 this pool, not the global one.
 
-See `app/src/components/spectrogram_component.rs::new()` and
+See `SpectrogramComponent::new()` and
 `::downsample_snapshot_span_to_buffer`.
 
 ### How it works
@@ -851,7 +824,7 @@ if run_parallel {
 }
 ```
 
-See `app/src/components/spectrogram_component.rs::downsample_snapshot_span_to_buffer`.
+See `SpectrogramComponent::downsample_snapshot_span_to_buffer`.
 
 ### How it works
 
@@ -896,7 +869,7 @@ Each row is a `&mut [u32]` slice of width `dst_w`; rayon partitions these
 across workers with no synchronization (disjoint mutable borrows are
 automatic from the slicing).
 
-See `app/src/components/spectrogram_component.rs::downsample_snapshot_span_to_buffer`.
+See `SpectrogramComponent::downsample_snapshot_span_to_buffer`.
 
 ### How it works
 
@@ -978,9 +951,9 @@ The pool's `acquire_with(width, height, write_fn)` method:
 3. If every slot is still egui-held (rare, happens when egui hasn't
    drained the previous frame), falls back to a fresh `Arc::new` allocation.
 
-See `app/src/components/spectrogram_component.rs::ColorImageArcPool`.
+See `ColorImageArcPool`.
 Spectrum and oscilloscope fills use the same ownership pattern through
-`app/src/components/area_fill.rs::AreaFill`: three `Arc<Mesh>` slots, direct
+`AreaFill`: three `Arc<Mesh>` slots, direct
 `Arc::get_mut` gating, and independent temporary storage when all slots are
 retained. Each fill clears vertex/index vectors directly and uses
 `reserve_exact` to retain observed density without geometric capacity growth.
@@ -1080,7 +1053,7 @@ fn reserve(&mut self, pixels: usize) {
 }
 ```
 
-See `app/src/components/spectrogram_component.rs::ColorImageArcPool::reserve`
+See `ColorImageArcPool::reserve`
 and `::rebuild_source_ranges`.
 
 ### How it works
@@ -1095,7 +1068,7 @@ currently held by egui are grown on their next `acquire_with` when they
 become idle. This is safe because `Arc::get_mut` skips shared slots.
 
 **Invariant**: `reserved_pixels` is monotonically non-decreasing. Unit
-test `reserve_is_monotonic` in `app/src/components/spectrogram_component.rs`
+test `reserve_is_monotonic` in `SpectrogramComponent`
 guards this.
 
 ### When to reuse
@@ -1124,7 +1097,7 @@ if size_changed {
 }
 ```
 
-See `app/src/components/spectrogram_component.rs::render()` size-change
+See `SpectrogramComponent::render()` size-change
 branch.
 
 ### How it works
@@ -1161,7 +1134,7 @@ drain grew all four vectors inside `process()`.
 
 ### Solution
 
-Define the producer limit once in `dsp/src/data_bus.rs` and use it at both ends:
+Define the producer limit once in `AnalysisDataBus` and use it at both ends:
 
 ```rust
 pub const MAX_STREAM_DELTA_SAMPLES: usize = 16_384;
@@ -1174,8 +1147,8 @@ scratch_high: Vec::with_capacity(MAX_STREAM_DELTA_SAMPLES),
 scratch_clipped: Vec::with_capacity(MAX_STREAM_DELTA_FRAMES),
 ```
 
-`app/src/stream/stream_provider.rs` sizes its drain buffer from the same sample
-constant. `dsp/src/modules/stereo_field_multiband.rs` has a
+`StreamProvider` sizes its drain buffer from the same sample
+constant. multiband vectorscope has a
 `maximum_provider_delta_reuses_all_multiband_scratch_capacity` regression that
 processes the complete bound and asserts every capacity is unchanged.
 
@@ -1208,7 +1181,7 @@ unbounded source.
 
 egui is immediate-mode: epaint tessellates every frame into fresh output
 meshes that grow by repeated `realloc` and are freed after painting. At 120 Hz,
-`sample_busy.py --churn` attributed 24–30% of main-thread busy samples to
+allocation-churn sampling attributed 24–30% of main-thread busy samples to
 allocation and copying: path output growth, `Mesh::append_ref`, and macOS
 xzone `realloc`/`memmove`/`madvise`. The system allocator returned freed pages
 each frame and faulted them back in on the next. Application code cannot
@@ -1216,7 +1189,7 @@ pre-size epaint's output.
 
 ### Solution
 
-`standalone/src/main.rs` declares mimalloc (`mimalloc = "0.1.52"`, default
+standalone launcher declares mimalloc (`mimalloc = "0.1.52"`, default
 features) as Rust's global allocator:
 
 ```rust
@@ -1231,7 +1204,7 @@ No C `malloc` override is enabled; Apple frameworks keep the system allocator.
 mimalloc keeps freed pages in per-thread free lists for reuse instead of
 returning them on every free. The steady per-frame grow/free cycle then reuses
 warm memory without `madvise` and re-faulting. Results at focused 120 Hz on
-replay (2 valid ABBA pairs, `audits/render-churn-gpu-baseline.md`):
+replay (2 valid ABBA pairs, render-churn measurements):
 
 - process cycles/frame −17 to −19%;
 - instructions/frame −10%;
@@ -1245,7 +1218,7 @@ apps on a second display), Activity Monitor CPU% showed no visible change.
 
 Costs:
 
-- a whole-process native C dependency (see `docs/threat-model.md`);
+- a whole-process native C dependency (see threat model);
 - loss of xzone's allocation-type isolation for Rust memory;
 - Rust heap memory invisible to Instruments Allocations and
   `MallocStackLogging`;
@@ -1260,7 +1233,7 @@ Application-owned buffers should be reused instead (A-1 to A-4). Measure
 cycles/frame at matched cadence and footprint before keeping it; CPU% alone is
 not evidence.
 
-The 2026-11-22 cleanup was superseded by the user-requested exact restoration to `d790587`. The allocator remains part of that reference; its historical replay measurements do not establish a new full-layout improvement. See [the cleanup and restoration record](../audits/motion-regression-cleanup.md#restoration-to-the-requested-reference).
+The allocator remains enabled. The historical replay measurements apply to the measured layout and workload.
 
 ---
 
@@ -1304,7 +1277,7 @@ realtime profile uses a 256-frame hop: at 48 kHz it generates about 187.5
 internal columns/s, normally 1–2 columns per 120 Hz render cycle. The
 1024-column texture fills left-to-right as real audio arrives.
 
-See `app/src/components/spectrogram_component.rs::render()` — the
+See `SpectrogramComponent::render()` — the
 `is_resize` / `needs_full_rebuild` / `needs_cold_init` branching.
 
 ### How it works
@@ -1386,7 +1359,7 @@ The saturating add (not `= snapshot.column_counter`) is load-bearing:
 elided columns remain "new" for the next frame until the backlog is
 drained.
 
-See `app/src/components/spectrogram_component.rs::render()` incremental
+See `SpectrogramComponent::render()` incremental
 path.
 
 ### How it works
@@ -1431,7 +1404,7 @@ let needs_full_rebuild = is_resize || presentation_resync;
 let needs_cold_init = !needs_full_rebuild && (counter_reset || first_frame);
 ```
 
-See `app/src/components/spectrogram_component.rs::render()`.
+See `SpectrogramComponent::render()`.
 
 ### How it works
 
@@ -1462,7 +1435,7 @@ and "never rendered" — they require different responses.
 
 The renderer calls `component.update_config(&theme, &audio_config)` on
 every component every frame
-(`app/src/renderer.rs::render` iteration). The spectrogram's
+(`Renderer::render` iteration). The spectrogram's
 `update_config` was implemented as a full teardown: reset the texture,
 pools, column counter, source ranges, and smooth scroll. Every frame
 re-entered cold init, uploaded an empty texture, and drew no content.
@@ -1484,9 +1457,9 @@ already detected in `render()` via `counter_reset` and
 `source_size_changed`; it does not need a separate `update_config`
 pathway.
 
-See `app/src/components/spectrogram_component.rs::update_config` and its
+See `SpectrogramComponent::update_config` and its
 explanatory comment; compare with
-`app/src/components/oscilloscope_component.rs::update_config` for the
+`OscilloscopeComponent::update_config` for the
 correct shape.
 
 ### How it works
@@ -1537,8 +1510,8 @@ Two separate, complementary fixes address this:
 
 ### Solution
 
-**Rate ceiling** — `app/src/frame_clock.rs::FrameClock` and
-`app/src/lib.rs::PeakTraceApp::{logic,ui}`:
+**Rate ceiling** — `FrameClock` and
+`PeakTraceApp::{logic,ui}`:
 
 ```rust
 let open_frame = frame_clock.open_frame(FrameClockMode::Visible);
@@ -1554,7 +1527,7 @@ close it passes the raw remaining budget to
 accounts for predicted frame time internally, and adding it here caused an
 observed regression to roughly 90 Hz on a 120 Hz display.
 
-**Idle-skip** — `app/src/components/spectrogram_component.rs::render`:
+**Idle-skip** — `SpectrogramComponent::render`:
 
 ```rust
 let idle_skip = !needs_cold_init
@@ -1668,7 +1641,7 @@ the log tracks the specific application and results.
 
 ### Problem / assumption / detected issue
 
-`standalone/src/main.rs` created the window with `with_transparent(true)`,
+standalone launcher created the window with `with_transparent(true)`,
 forcing macOS WindowServer into per-pixel alpha-blended compositing for every
 frame. The app's actual background is fully opaque (`#141923`, alpha=255) and
 covers the entire window — transparency is never visible. But WindowServer
@@ -1682,7 +1655,7 @@ that's ~108M pixels/sec with alpha blending instead of opaque blit.
 ### Solution
 
 ```rust
-// standalone/src/main.rs
+// standalone launcher
 .with_transparent(false)
 ```
 
@@ -1712,7 +1685,7 @@ entire window with an opaque color. If it does, transparency is pure overhead.
 **Expected savings**: ~5-7% GPU and ~8-10% CPU on WindowServer for a
 medium-sized window at 120 Hz on M1 Max.
 
-**Status**: ⚠️ Implemented in Phase 1 of archived `plans/done/2026-04-27-gpu-resource-reduction.md`; Activity Monitor did not show the expected reliable WindowServer win, so do not count this as validated savings without a fresh Metal/System Trace.
+**Status**: ⚠️ Implemented in Phase 1 of archived GPU resource study; Activity Monitor did not show the expected reliable WindowServer win, so do not count this as validated savings without a fresh Metal/System Trace.
 
 ## G-2 — Replace egui_plot with direct painter for fixed-viewport visualizers
 
@@ -1776,7 +1749,7 @@ If the user needs zoom/pan/hover, keep `egui_plot`.
 
 **Expected savings**: ~1-2% GPU from reduced vertex submission and draw calls.
 
-**Status**: ✅ Implemented in Phase 2A-2D of archived `plans/done/2026-04-27-gpu-resource-reduction.md`. The visualizer paths are direct painter/mesh based and `egui_plot` was removed from the app dependency surface.
+**Status**: ✅ Implemented in Phase 2A-2D of archived GPU resource study. The visualizer paths are direct painter/mesh based and `egui_plot` was removed from the app dependency surface.
 
 ## G-3 — Batched `epaint::Mesh` for point clouds
 
@@ -1849,13 +1822,13 @@ Any component rendering >100 identical or similar shapes (markers, dots, small
 rects) per frame. If the shapes differ only in position and color, a batched
 mesh is always better than individual painter calls. The spectrum component
 already uses this pattern via the shared pooled `AreaFill` helper in
-`app/src/components/area_fill.rs`, also used by the oscilloscope.
+`AreaFill`, also used by the oscilloscope.
 
 **Expected savings**: Depends on point count. At 8K markers: eliminates ~8K
 shape objects from egui's pipeline, reducing both CPU tessellation and GPU
 draw call overhead.
 
-**Status**: ✅ Implemented in Phase 2C of archived `plans/done/2026-04-27-gpu-resource-reduction.md`. Vectorscope still emits one quad per visible point: the later bounded aggregation spike was a documented H1 no-go, so the direct mesh remains the sole production path (`plans/done/2026-08-06-vectorscope-mesh-aggregation-fused.md`).
+**Status**: ✅ Implemented in Phase 2C of archived GPU resource study. Vectorscope still emits one quad per visible point: the later bounded aggregation spike was a documented H1 no-go, so the direct mesh remains the sole production path (vectorscope mesh study).
 
 ---
 
@@ -1871,7 +1844,7 @@ Keep chronological presentation and bounded span preparation in Rust. The
 waveform's egui-wgpu callback encodes a full packed texture copy from a
 reusable staging slot in `prepare` and draws one WGSL coverage quad per lane
 in `paint`. The CPU fallback submits a reusable egui mesh when slots are
-busy or the shader is unavailable. The [GPU rendering architecture](gpu-rendering-architecture.md)
+busy or the shader is unavailable. The [GPU rendering architecture](../gpu-rendering.html)
 documents the wire format, physical viewport, handoff, and resource lifetime.
 
 ### How it works
@@ -1889,7 +1862,7 @@ kernel that rebuilt epaint's stroke strips per pixel, with native pixel parity
 the ~160 KB per-frame texture upload through the GL driver consumed most of
 the tessellation saving, and system GPU utilization rose about 8 points. A
 distance-field stroke had also failed parity on dense min/max zigzags. See
-`audits/render-churn-gpu-baseline.md`. Do not move cheap mesh geometry into a
+render-churn measurements. Do not move cheap mesh geometry into a
 per-pixel kernel for CPU% alone; measure GPU utilization and driver upload cost
 first.
 
@@ -1906,7 +1879,7 @@ attempted.
 ### Observation
 
 User runtime testing on 2026-05-30 found that editing
-`app/src/app_config.rs::default_features()` so only `FeatureKind::Spectrogram`
+`default_features()` so only `FeatureKind::Spectrogram`
 remains enabled still leaves high GPU usage. Leaving only `FeatureKind::Spectrum`
 shows roughly the same GPU load, around 30-35%.
 
@@ -1925,12 +1898,9 @@ provider, sample rate, visibility, and collector set before assigning GPU cost.
 
 ### Next investigation
 
-1. Run the live recorder profiles documented in `docs/performance.md`:
-   `cargo run -p perf --bin diagnostics -- --profile <profile>` for
-   `spectrum_only`, `spectrogram_only`, and `default`. The no-argument command
-   is the normal default-profile heavy capture.
+1. Compare Spectrum alone, Spectrogram alone and the default profile under the same capture conditions.
 2. Repeat the most suspicious profile with `--visibility hidden` to separate
-   visible compositor work from common app/provider work.
+   visible compositor work from common work shared by the app and the provider.
 3. Use `--collectors live-smoke` when only WindowServer CPU and surface evidence
    are needed, or keep the default heavy diagnostics when
    `powermetrics`/Instruments evidence is worth the permission and finalization
@@ -1963,9 +1933,9 @@ goal. Documented so future work does not re-attempt them without new evidence.
 
 `FrameRateMode` enum with `Quality` (4 render threads, 48 pipeline slots) and
 `Efficiency` (2 render threads, 16 pipeline slots), togglable via
-`appconfig.json`. Implemented in `dsp/src/audio_config.rs`,
-`app/src/components/spectrogram_component.rs` (thread pool rebuild),
-`dsp/src/modules/spectrogram.rs` (pipeline depth), and full config plumbing.
+`appconfig.json`. Implemented in `AudioConfig`,
+`SpectrogramComponent` (thread pool rebuild),
+spectrogram analysis (pipeline depth), and full config plumbing.
 
 ### Why it was ineffective
 
@@ -1984,7 +1954,7 @@ Reducing render threads from 4 to 2 saves ~2 warm CPU cores (measurable in
 ❌ Fully reverted. The entire `FrameRateMode` concept (enum, config field,
 `appconfig.json` overlay, thread pool rebuild, pipeline depth toggle,
 associated tests) was removed in Phase 3 of archived
-`plans/done/2026-04-27-gpu-resource-reduction.md`. Constants restored to hardcoded: 8ms
+GPU resource study. Constants restored to hardcoded: 8ms
 repaint, 4 render threads, 48-slot pipeline.
 
 ### Lesson
@@ -1996,23 +1966,3 @@ parameter appears in the GPU command path. If it's a CPU-side parameter
 compositing, not CPU work that feeds the GPU.
 
 ---
-
-# How to extend this document
-
-When you apply one of these patterns or introduce a new one:
-
-1. Add / update the entry with measured before/after numbers.
-2. If the pattern is new, give it a prefix code (`M-`, `H-`, `S-`, `P-`,
-   `A-`, `SC-`) and add it to the table of contents.
-3. Include the code reference (`app/src/...::symbol`) so a future reader
-   can diff against the current implementation.
-4. Cross-reference from the `plans/*.md` entry that landed the change and
-   from `.serena/memories/spectrogram/dev_journal.md` (or the analogous
-   per-module journal).
-5. Keep the four-section shape: problem → solution → mechanism → when to
-   reuse.
-
-Patterns that did *not* pay for themselves should be documented too,
-in an "explicitly deferred" section per plan (see
-`plans/done/2026-04-17-spectrogram_performance_overhaul.md` for the current example),
-so the next agent does not re-try them without new evidence.

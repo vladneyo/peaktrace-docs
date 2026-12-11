@@ -3,7 +3,7 @@
 **Created**: 2026-04-15
 **Updated**: 2026-11-29
 
-This document describes the current performance framework for PeakTrace visual components, with spectrum, spectrogram, and vectorscope TOML matrices as reference implementations. Scenario timing, trap snapshots, scenario matrices, artifacts, baselines, managed macOS tools, and diagnostic collectors are owned by the workspace `perf` crate. The current app entry points are Rust tests, library APIs, `cargo run -p perf --bin diagnostics` for native-window diagnostics, and `scripts/perf_live_macos.sh` as a compatibility shim.
+This document describes the current performance framework for PeakTrace visual components, with spectrum, spectrogram, and vectorscope TOML matrices as reference implementations. Scenario timing, trap snapshots, scenario matrices, artifacts, baselines, managed macOS tools, and diagnostic collectors are owned by the workspace `perf` crate.
 
 The goal of the harness is not just to answer "is it faster?" but to answer four separate questions deterministically:
 
@@ -31,13 +31,12 @@ The goal of the harness is not just to answer "is it faster?" but to answer four
   - [Compact front door](#compact-front-door)
   - [Full detail and collector payloads](#full-detail-and-collector-payloads)
   - [Rolling state, evidence, and retention](#rolling-state-evidence-and-retention)
-  - [Agent reading order](#agent-reading-order)
-  - [Audit reports](#audit-reports)
+  - [Reading a result](#reading-a-result)
 - [4. Component Stage Maps](#4-component-stage-maps)
   - [Spectrum (`S*`)](#spectrum-s)
   - [Spectrogram (`G*`)](#spectrogram-g)
   - [Vectorscope (`V*`)](#vectorscope-v)
-- [5. Commands](#5-commands)
+- [5. Collecting a measurement](#5-collecting-a-measurement)
 - [6. Comparison Rules](#6-comparison-rules)
   - [CPU% claims and hardware-counter attribution](#cpu-claims-and-hardware-counter-attribution)
 - [7. macOS Diagnostics and GPU Workflow](#7-macos-diagnostics-and-gpu-workflow)
@@ -49,21 +48,6 @@ The harness measures two timing layers at the same time:
 
 1. Scenario wall-clock timing via an `Instant` envelope around the measured loop. This produces end-to-end throughput as `updates_per_second` and the stored `scenario_total_ns`.
 2. Full span attribution via the workspace `perf` crate. `::perf::trap!("...", { ... })` scopes record parent ids, child time, exclusive time, thread ids, and complete samples. Artifacts are written from these snapshots.
-
-Core implementation lives in:
-
-- `perf/src/**` — trap runtime, all-thread snapshots, hierarchy, metrics,
-  deterministic fixtures, scenario runner, run config, compact/full artifact
-  contract, gate/best state, retention, evidence policy, and report helpers.
-- `perf/src/tools/**` — managed process and macOS tool wrappers for `top`, Quartz surface audits, `powermetrics`, and `xctrace`.
-- `perf/src/collectors.rs`, `perf/src/collectors/macos.rs`, and `perf/src/aggregate.rs` — run-level diagnostic collector lifecycle, normalized diagnostic artifacts, and evidence-based classification.
-- `perf/matrix/spectrum.toml`, `perf/matrix/spectrogram.toml`, and `perf/matrix/vectorscope.toml` — declarative scenario matrices expanded by `perf::config`.
-- `app/src/perf_record.rs` — env-gated native-window recorder config, feature profiles, and recorder state for live trap runs.
-- `app/tests/perf_support/artifacts.rs` — thin adapter that converts app test
-  results into records for the shared finalizer.
-- `app/tests/spectrum_perf.rs` — typed spectrum binder and perf harness tests.
-- `app/tests/spectrogram_perf.rs` — typed spectrogram binder and perf harness tests.
-- `app/tests/vectorscope_perf.rs` — typed vectorscope binder and perf harness tests.
 
 ### RAII stage timing
 
@@ -113,9 +97,9 @@ The current harness behavior includes several changes that older artifacts and o
 - `perf::baseline` builds exact comparable rows and evaluates run gates;
   `perf::best` independently manages identity-keyed last/candidate/best state.
   Routine runs do not require manual baseline promotion.
-- `perf::config` parses and expands the TOML matrices in `perf/matrix/`; app tests bind expanded string axes into component-specific typed scenarios.
+- `perf::config` parses and expands the TOML matrices in the scenario definitions; app tests bind expanded string axes into component-specific typed scenarios.
 - The app perf tests now use `perf::scenario::run` directly and hand the resulting snapshots to `perf::artifact::run_artifact_pipeline(...)`, so manifest baseline mode affects artifact runs.
-- `app/src/perf_record.rs` can run a native PeakTrace window with `PEAKTRACE_PERF_RECORD=1`, warm up, enable `perf` traps for a fixed duration, optionally start macOS diagnostic sidecars for the same recording window, write live artifacts, and close the viewport.
+- native performance recorder can run a native PeakTrace window with `PEAKTRACE_PERF_RECORD=1`, warm up, enable `perf` traps for a fixed duration, optionally start macOS diagnostic sidecars for the same recording window, write live artifacts, and close the viewport.
 - The `macos-diagnostics` feature now provides manifest-driven collectors for egui render logs, WindowServer CPU, Quartz surfaces, powermetrics GPU data, Core Animation traces, Metal System Trace, and visibility deltas. The current spectrum, spectrogram, and vectorscope matrices keep `collectors = []`, so their ignored artifact tests remain CPU/trap-only unless the manifest is changed.
 - `perf::snapshot()` drains completed spans from all threads, which is required for spectrogram `G2` because FFT/reassignment work runs on the worker thread.
 - Spectrogram warm-up is explicit and configurable via `Scenario::warmup_iters()`.
@@ -161,7 +145,7 @@ This flow is the same for spectrum, spectrogram, and vectorscope. The only diffe
 
 ### Deterministic fixture generation
 
-Fixtures are generated in `perf/src/fixture.rs`, not loaded from audio files. This keeps the harness deterministic, self-contained, and fast to run repeatedly. The app perf tests use the same helper as the generic `perf::scenario` runner, so fixture math and rolling-window behavior cannot drift between harnesses.
+Fixtures are generated in fixture generator, not loaded from audio files. This keeps the harness deterministic, self-contained, and fast to run repeatedly. The app perf tests use the same helper as the generic `perf::scenario` runner, so fixture math and rolling-window behavior cannot drift between harnesses.
 
 Supported generators include:
 
@@ -203,11 +187,7 @@ All three harnesses call `Analyzer::process_with_window_and_delta(window, delta)
 
 ### Declarative manifests
 
-Scenario grids live in TOML under `perf/matrix/`:
-
-- `perf/matrix/spectrum.toml`
-- `perf/matrix/spectrogram.toml`
-- `perf/matrix/vectorscope.toml`
+Spectrum, Spectrogram and Vectorscope each define a scenario grid.
 
 `perf::config::parse_manifest(...)` parses the harness-owned TOML subset into a `PerfManifest`, and `PerfManifest::expand()` produces stable `ExpandedScenario` rows. Arrays expand as cartesian products in declaration order, while each scenario may set `axis_order` to preserve the published CSV schema. This is required because some legacy golden matrices use one order for row expansion and another order for axis columns.
 
@@ -239,11 +219,11 @@ overhead = "medium"
 
 Compact entries are optional live-app collectors by default. Expanded entries can mark a collector `required`, declare expected overhead (`light`, `medium`, or `heavy`), and override the per-collector run duration or timeout. `perf::artifact::run_artifact_pipeline(...)` runs manifest diagnostics when this list is non-empty and the `macos-diagnostics` feature is enabled.
 
-The app tests prove equivalence by expanding the TOML, binding typed scenarios, and comparing the generated matrix CSV against the Phase 0 golden fixtures in `app/tests/perf_support/golden/`. Invalid manifests return `ManifestError` with a line number when parse context is known and a message naming the failing table, key, scenario, or axis.
+The app tests prove equivalence by expanding the TOML, binding typed scenarios, and comparing the generated matrix CSV against the Phase 0 golden fixtures in the reference matrix. Invalid manifests return `ManifestError` with a line number when parse context is known and a message naming the failing table, key, scenario, or axis.
 
 ### Gates and automatic best selection
 
-`perf/src/baseline.rs` derives sorted exact comparison rows from the same
+baseline comparison derives sorted exact comparison rows from the same
 `RunArtifactInput` used by finalization. Baseline modes remain run-verdict
 controls: `Compare` reports changes, while `Gate` applies explicit metric rules.
 The shared workflow maps legacy `GateAndPromote` to `Gate`; the direct legacy
@@ -292,9 +272,9 @@ an automatic best; collector availability alone is never a performance verdict.
 
 The harnesses isolate the tested component at the feature-map level:
 
-- `spectrum_perf.rs` enables only `FeatureKind::Spectrum`.
-- `spectrogram_perf.rs` enables only `FeatureKind::Spectrogram`.
-- `vectorscope_perf.rs` enables only `FeatureKind::StereoField` for Polar and
+- spectrum harness enables only `FeatureKind::Spectrum`.
+- spectrogram harness enables only `FeatureKind::Spectrogram`.
+- vectorscope harness enables only `FeatureKind::StereoField` for Polar and
   Lissajous scenarios, or only `FeatureKind::MultiBandStereoField` for
   Multiband scenarios.
 
@@ -318,13 +298,6 @@ iteration** in the synthetic harness: without it, scroll-paced `idle_skip` and
 frames even though the analyzer still advances columns, which makes aggregate
 stage totals hard to compare to pre-scroll-paced baselines.
 
-Run it with:
-
-```sh
-cargo test -p app --test spectrogram_perf --features perf-test-support \
-  benchmark_spectrogram_perf_artifacts -- --ignored --nocapture
-```
-
 Compare those artifacts only with other feature-enabled artifact runs. Normal
 and production components retain scroll-paced presentation.
 
@@ -333,12 +306,7 @@ one-to-one physical rows and uses pooled constant-V strips only for vertical
 upscaling. The matrix measures normal component preparation/submission, not
 native GPU rendering or its tessellation copy. A separate bounded comparison
 includes real egui frame handling and tessellation, reporting one-quad reference
-versus pooled sampling at both vertical scales:
-
-```sh
-cargo test -p app --release --lib benchmark_row_reconstruction \
-  -- --ignored --nocapture
-```
+versus pooled sampling at both vertical scales.
 
 Keep native replay/window/DPI/focus/collector conditions fixed for the final
 before/after comparison. CPU preparation and coverage-model tests alone do not
@@ -356,8 +324,8 @@ The current framework is intentionally extensible. To add another visual compone
 
 1. Choose stable dotted `perf` trap ids for the component's real stage boundaries.
 2. Add `::perf::trap!("component.stage", { ... })` block scopes at those boundaries.
-3. Create `perf/matrix/<component>.toml`.
-4. Create `app/tests/<component>_perf.rs`.
+3. Define the scenario grid.
+4. Bind its settings to the component under test.
 5. Implement the typed manifest binder plus `perf::scenario::Scenario` for the new component.
 6. Call `perf::artifact::run_artifact_pipeline(...)` for manifest gates,
    finalization, rolling state, and retention. Use the generated run-local and
@@ -368,14 +336,7 @@ shared `perf` finalizer owns the output contract.
 
 ## 3. Artifact Schema
 
-Artifacts have separate generated, rolling, and tracked roots:
-
-```text
-artifacts/
-  runs/<series>/<run-id>/                 # generated, ignored, retained
-  state/<series>/                         # rolling exact state + replay receipt, ignored
-  perf_evidence/<series>/<identity-id>/   # bounded best projection, tracked
-```
+Each completed run has an immutable result. A rolling record points to the latest result, and a bounded pair of reports preserves the best eligible measurement for each comparison identity.
 
 `series` identifies a stable workload/profile storage stream. Comparison
 identity is stricter; incompatible workload, build, hardware, provider,
@@ -390,19 +351,7 @@ capture -> exact metrics + diagnostic classes -> terminal verification
 
 ### Compact front door
 
-Compact is the default:
-
-```text
-artifacts/runs/<series>/<run-id>/
-  summary.json
-  report.md
-  metrics.json
-  metadata.json
-  diagnostics/        # normalized requested results, if any
-  collector_raw/      # raw tool payloads, if any
-  .keep               # optional retention pin
-  run.json            # terminal marker, committed last
-```
+The default compact record includes a summary, report, exact metrics, metadata and terminal verification. Requested collectors add diagnostics.
 
 `summary.json` (at most 64 KiB) is a bounded, deterministic digest of identity,
 terminal verification, eligibility, collector status/health, coverage, totals,
@@ -440,7 +389,7 @@ Normal headless and live entry points reconcile newer tokenized terminal runs
 before allocating or launching another run. Run IDs use atomic directory
 reservation, while a per-series filesystem lease serializes reconciliation,
 terminal completion, and rolling-state mutation. The workflow advances a single
-atomic `state/<series>/replay-watermark.json` only after `active.json`; the
+atomic replay watermark only after `active.json`; the
 receipt is bound to the exact `run.json` and replay token. Recovery uses the
 identity and source recorded by the artifact, follows the causal predecessor
 chain, and requires the same declared best policy when the token names one.
@@ -451,20 +400,13 @@ The token also binds recorded prior state and exact target member IDs. Replay
 accepts only prior-or-target best/projection members, completes an interrupted
 transition, and rejects unrelated content or an authoritative state marker
 paired with mixed members.
-Retention may remove the entire `detail/` or `collector_raw/` class without
+Retention may remove the entire detailed timing data or raw collector output class without
 invalidating compact replay. Any retained class, plus compact and normalized
 diagnostics, remains strict against `run.json`.
 
 ### Full detail and collector payloads
 
-`--artifact-detail full` adds exactly these internal-detail files:
-
-```text
-detail/
-  matrix.csv
-  folded.stacks
-  spans.json
-```
+Full detail adds the scenario matrix, folded stacks and a stream of individual spans.
 
 `matrix.csv` is the per-scenario/thread/stage rollup, `folded.stacks` preserves
 exclusive parent chains for flamegraph tooling, and `spans.json` is one streamed
@@ -477,53 +419,15 @@ rows, while full detail is proportional to captured spans and uses buffered
 streaming to avoid a second complete span-JSON allocation.
 
 Detail mode and diagnostics intensity are independent. Normalized collector
-JSON and `diagnostics_report.md` live in `diagnostics/`; stdout/stderr, logs,
-tool staging, TOC XML, and `.trace` bundles live in `collector_raw/`. A compact
-heavy run may therefore be large even though it has no `detail/`.
+JSON and `diagnostics_report.md` live in normalized diagnostic results; stdout/stderr, logs,
+tool staging, TOC XML, and `.trace` bundles live in raw collector output. A compact
+heavy run may therefore be large even though it has no detailed timing data.
 
 ### Rolling state, evidence, and retention
 
-Every terminal run refreshes `artifacts/state/<series>/last/`, even when it is
-failed, ineligible, or incomparable. Exact best bundles are stored under
-`state/<series>/best/<identity-id>/`; bounded candidate records hold distinct
-confirmation run IDs. `state/<series>/active.json` records the newest identity,
-run, source commit, and accepted best ID. These copies survive pruning of the
-source run.
+Each completed run becomes the latest result, including failed and ineligible runs. Best selection compares runs that share an identity. A confirmed improvement updates the bounded JSON and Markdown evidence pair. Both reports carry the same content ID and have size limits of 64 KiB and 32 KiB respectively.
 
-An initialized epoch or confirmed improvement updates the only permitted
-tracked generated pair:
-
-```text
-artifacts/perf_evidence/<series>/<identity-id>/best.json
-artifacts/perf_evidence/<series>/<identity-id>/best.md
-```
-
-The JSON/Markdown pair carries one matching content/best ID, is capped at
-64/32 KiB, and all tracked evidence is capped at 1 MiB. Validate it with:
-
-```bash
-cargo run -p perf --features harness --bin perf-artifacts -- check
-```
-
-`check` reads the exact blobs staged in the Git index, not potentially different
-worktree files. Stage an intentional pair before checking; untracked or
-unstaged evidence is not validated. CI and `scripts/ci_local.sh` run `check`.
-The policy also admits the [artifact guide](../artifacts/README.md) with its own
-16 KiB limit and the exact reviewed phase-lock replay fixtures (`Drown`,
-`WeirdOdd`, `Firestarter`, `Grown`, and `BackItUp`) under
-`artifacts/captured-sessions/`. Both sit outside the performance evidence
-budget. Use exact diff when the bounded summary leaves an open question.
-
-```bash
-cargo run -p perf --features harness --bin perf-artifacts -- diff --series <series>
-cargo run -p perf --features harness --bin perf-artifacts -- diff <left-metrics.json> <right-metrics.json>
-```
-
-The state form compares active best (left) with last (right); explicit paths
-compare those documents directly. Output is exact right-minus-left, advisory,
-non-gating, and non-promotable; malformed, ineligible, or identity-mismatched
-inputs fail closed. Routine best selection and retention remain part of
-finalization, with no manual promote/prune sequence.
+For an exact comparison, subtract the baseline metric from the new metric. A mismatch in identity or eligibility rules out that comparison. Reporting the difference does not promote the new result to best.
 
 Default retention keeps the newest 20 compact runs per series, detail for the
 newest 3 full runs, and raw collector payloads for the newest heavy run. Global
@@ -533,21 +437,15 @@ fails closed for incomplete, legacy, unknown-layout, or symlinked content.
 Finalization reports action count, post-pass retained bytes, and deduplicated
 reclaimed bytes.
 
-### Agent reading order
+### Reading a result
 
-1. `artifacts/state/<series>/active.json` to resolve the active identity, then
-   tracked `artifacts/perf_evidence/<series>/<identity-id>/best.json` when it
-   exists.
-2. `artifacts/state/<series>/last/summary.json` for the newest local outcome.
-3. Rolling `last/report.md` or tracked `best.md` for concise context.
-4. Exact `metrics.json` through comparison code when more rows are required.
-5. Per-run `detail/` and `collector_raw/` only for a specific unresolved issue.
+Start with the active workload identity and the latest run summary. Check the report for the baseline it used and the decisions it made. Consult exact aggregate metrics to compare individual rows. Open a trace or individual spans when a timing difference still needs an explanation.
 
 ## 4. Component Stage Maps
 
 ### Spectrum (`S*`)
 
-[Spectrum instrumentation](spectrum_lg.md#performance-instrumentation) lists the stage IDs.
+[Spectrum instrumentation](../spectrum.html#ref-performance-instrumentation) lists the stage IDs.
 
 | ID | Label | Meaning |
 |---|---|---|
@@ -563,7 +461,7 @@ reclaimed bytes.
 | `S5.4` | `stroke_side_line_submit` | Side-channel line stroke submission. |
 | `S5.5` | `hover_overlay_formatting_draw` | Hover overlay formatting and drawing. Usually zero in the headless harness. |
 
-Current scenario matrix: `perf/matrix/spectrum.toml`, bound by `app/tests/spectrum_perf.rs`
+Current scenario matrix: spectrum scenario matrix, bound by spectrum harness
 
 Current spectrum matrix totals 38 scenarios:
 
@@ -583,7 +481,7 @@ Interpretation notes:
 
 ### Spectrogram (`G*`)
 
-The spectrogram guide lists the [worker and handoff stages](spectrogram_lg.md#dsp-performance-stage-mapping) and [renderer stages](spectrogram_lg.md#renderer-performance-stages).
+The spectrogram guide lists the [worker and handoff stages](../spectrogram.html#ref-dsp-performance-stage-mapping) and [renderer stages](../spectrogram.html#ref-renderer-performance-stages).
 
 | ID | Label | Meaning |
 |---|---|---|
@@ -600,7 +498,7 @@ The spectrogram guide lists the [worker and handoff stages](spectrogram_lg.md#ds
 | `G5.3` | `axes_grid_legend` | Axes/grid/legend overlay stage (placeholder scope today). |
 | `G5.4` | `hover_overlay_crosshair` | Hover crosshair and frequency label. Usually zero in automated runs. |
 
-Current scenario matrix: `perf/matrix/spectrogram.toml`, bound by `app/tests/spectrogram_perf.rs`
+Current scenario matrix: spectrogram scenario matrix, bound by spectrogram harness
 
 Current spectrogram matrix totals 40 scenarios:
 
@@ -641,8 +539,8 @@ Interpretation notes:
 | `V5` | `ui_draw_total` | Inclusive vectorscope UI wrapper. |
 
 The exact stage ids are `dsp.vectorscope.*` and `ui.vectorscope.*`, matching
-the labels above. Current scenario matrix: `perf/matrix/vectorscope.toml`, bound
-by `app/tests/vectorscope_perf.rs`.
+the labels above. Current scenario matrix: vectorscope scenario matrix, bound
+by vectorscope harness.
 
 The vectorscope matrix contains 189 scenarios: three modes (`Polar`,
 `Lissajous`, `Multiband`) × three point-density grades (6, 8, 10) × seven
@@ -665,327 +563,11 @@ Interpretation notes:
   `vectorscope_only` heavy diagnostics profile for Metal, WindowServer,
   powermetrics, and present/vsync evidence.
 
-## 5. Commands
+## 5. Collecting a measurement
 
-Run the spectrum harness:
+For a headless run, select one component, fixture and tier. Keep the warm-up outside the measured interval. Record wall time and stage spans from the same interval. Read the compact report first. Retain individual spans when aggregate timing leaves a question open.
 
-```bash
-cargo test -p app --release --test spectrum_perf -- --ignored --nocapture benchmark_spectrum_perf_artifacts
-```
-
-Run the spectrogram harness:
-
-```bash
-cargo test -p app --release --test spectrogram_perf -- --ignored --nocapture benchmark_spectrogram_perf_artifacts
-```
-
-Run the vectorscope harness:
-
-```bash
-cargo test -p app --release --test vectorscope_perf -- --ignored --nocapture benchmark_vectorscope_perf_artifacts
-```
-
-Run the framework diagnostics tests:
-
-```bash
-cargo test -p perf --features harness,macos-diagnostics
-```
-
-Run the ignored storage overhead diagnostic:
-
-```bash
-cargo test -p perf --features harness,macos-diagnostics storage::tests::measure_close_span_overhead -- --ignored --nocapture
-```
-
-Validate the tracked artifact policy:
-
-```bash
-cargo run -p perf --features harness --bin perf-artifacts -- check
-```
-
-`cargo test -p perf --features harness,macos-diagnostics,macros` validates the
-framework: parser fixtures, command construction, collector lifecycle,
-normalized artifact writing, aggregation, reports, baseline eligibility, and
-proc-macro recording behavior. It does not launch a native PeakTrace window and
-does not prove that macOS collectors sampled the app while it was rendering.
-
-### Unattended macOS collector access
-
-Run Codex/Claude, Cargo, `xctrace`, `top`, and the CoreGraphics surface audit as
-the normal login user. Of the default heavy collectors, only
-`powermetrics_gpu` needs elevation. Never launch an agent or the diagnostics
-command with `sudo`: doing so creates root-owned `.serena/`, `target/`, or
-`artifacts/` content and makes later normal-user work unreliable.
-
-For unattended runs, configure the scoped `sudoers.d` rule in
-[`macos-windowserver-diagnostics.md`](macos-windowserver-diagnostics.md#unattended-agent-access-for-powermetrics)
-once from an interactive terminal. Then verify from the normal agent shell:
-
-```bash
-# Must print a non-zero uid.
-id -u
-
-# Both commands must exit 0 immediately without prompting.
-sudo -n true
-sudo -n /usr/bin/powermetrics --samplers gpu_power -n 1 -i 1000 --format plist >/dev/null
-```
-
-`sudo -v` is not an unattended-agent setup: sudo tickets can be tied to the
-interactive terminal and agents cannot answer a password prompt. `sudo -n`
-fails immediately when the machine rule is absent or incorrect.
-
-Run native-window live GPU investigation profiles on macOS through the Cargo
-diagnostics entry point. The default is the normal all-feature app profile with
-heavy diagnostics:
-
-```bash
-cargo run -p perf --bin diagnostics
-cargo run -p perf --bin diagnostics -- --profile default --diagnostics heavy
-
-# Explicit release build of the parent; verified unattended all-tool form.
-cargo run -p perf --release --bin diagnostics -- --profile default --diagnostics heavy
-```
-
-Feature-isolation runs also use heavy diagnostics by default. Keep window size,
-display, provider, sample rate, visibility, duration, and collector set fixed
-across comparisons:
-
-```bash
-cargo run -p perf --bin diagnostics -- --profile spectrum_only
-cargo run -p perf --bin diagnostics -- --profile spectrogram_only
-cargo run -p perf --bin diagnostics -- --profile vectorscope_only
-cargo run -p perf --bin diagnostics -- --profile pitch_oscilloscope_only
-cargo run -p perf --bin diagnostics -- --profile low_end_coherence_only
-```
-
-The always-on internal Pitch service is measured by the disjoint
-`dsp.pitch.service_total` trap even though it has no feature lane. Optional
-Low-End work is measured by `dsp.low_end_coherence.process_total` and by the
-`LowEndCoherence` bus lane, so matched `pitch_oscilloscope_only` and
-`low_end_coherence_only` runs can keep the permanent Mid service separate from
-the additional L/R evidence-bank cost. Baseline identity comparison ignores
-only the historical enabled-feature name `Pitch`: the service now runs for
-every profile, so removing that obsolete lane label is not a compute-profile
-difference. All actual user-facing feature differences, including
-`LowEndCoherence`, remain identity mismatches.
-
-For deterministic non-silent HAL evidence, opt into the diagnostics-owned
-fixture supervisor and keep the recording at least twelve seconds:
-
-```bash
-env CARGO_BUILD_JOBS=1 cargo run -p perf --release --bin diagnostics -- \
-  --profile default \
-  --visibility visible \
-  --warmup-secs 1 \
-  --record-secs 12 \
-  --diagnostics none \
-  --artifact-detail compact \
-  --standalone-features mac-hal \
-  --play-fixture
-```
-
-The parent serially prebuilds `standalone` with one job before any playback,
-then launches `target/release/PeakTrace` directly. Fixture mode owns exactly
-two `/usr/bin/afplay -v 0.1` passes and the direct app child in one bounded
-supervisor. Do not reproduce this as separate playback/app sessions: Cargo
-latency and warm-up can leave the cited five-second window silent.
-
-Use reduced collection only for CLI mechanics checks or when a required local
-tool is unavailable:
-
-```bash
-cargo run -p perf --bin diagnostics -- --profile default --diagnostics light --record-secs 15 --warmup-secs 5
-cargo run -p perf --bin diagnostics -- --profile spectrogram_only --diagnostics light --debug-console closed
-cargo run -p perf --bin diagnostics -- --profile default --collectors live-smoke --record-secs 10 --warmup-secs 3
-```
-
-A replay restores its captured audio configuration before analysis. Match the
-intended true-peak quality explicitly with `--true-peak-quality x4|x8|x16`; the
-resolved choice is encoded as `light-tp-xN` (or the equivalent intensity) in the
-comparison identity. A live user's X16 setting cannot be compared directly with
-a recording that restores X4. Also inspect `bus_health_5s.target_hz`: a visible
-but unfocused 60 Hz run may pass terminal verification and share the visible
-identity fields, yet it does not qualify for a focused 120 Hz CPU target.
-
-Live diagnostics replace both strip and fullscreen feature maps with the
-selected profile. In particular, `default` uses `AppConfig::default_features()`:
-it disables optional Low-End Coherence even if the saved fullscreen map enables
-it. Inspect the actual `enabled_features` metadata and feature mask before
-comparing with a normal app session. A fixed-profile replay can establish a
-controlled change within that profile; it does not establish a CPU target for
-a differently configured live app. The `low_end_coherence_only` profile isolates
-that analyzer's costs and is a separate comparison identity.
-
-`scripts/perf_live_macos.sh` delegates to the same Cargo binary and does not own
-defaults, collector selection, preflight, or verification logic.
-
-The diagnostics binary writes each live run under
-`artifacts/runs/gpu_<feature-profile>_<visibility>/<run-id>/` by default and
-prints the exact run directory. `--collectors live-smoke` maps to
-`windowserver_cpu,surface_audit` and fails unless WindowServer CPU and native
-CoreGraphics surface evidence are present. `--diagnostics light` adds
-`egui_render_stats` and target-PID `process_cpu`. `--diagnostics heavy` adds `powermetrics_gpu`,
-`core_animation_trace`, and `metal_system_trace`; those can report structured
-permission/template failures while preserving the internal trap artifacts.
-Every live recording also appends the required in-process `app_runtime`
-collector after capture; it is not an external manifest collector and is not
-part of the CLI collector override.
-When powermetrics is requested, the CLI first runs `sudo -n true`; if that
-fails, configure the scoped unattended rule linked above and repeat both
-preflight commands before re-running diagnostics. The collector elevates only
-`/usr/bin/powermetrics`; the diagnostics parent and every other tool stay under
-the normal user.
-For managed live runs, only `metal_system_trace` has a shorter sampling window:
-its all-processes xctrace duration is `min(record_secs, 5)`. A default 15-second
-run therefore keeps app/runtime telemetry, egui, process/WindowServer CPU,
-powermetrics, and the overall recording window at 15 seconds while Metal samples
-the first 5 seconds. `requested_capture_secs` records the resolved Metal window
-in normalized output. Runs with this policy use a `metal5` diagnostic-run-mode
-suffix, such as `heavy-metal5` or `custom-metal5`, so their comparison identity
-cannot silently match legacy full-window Metal runs.
-
-Metal System Trace finalization can take substantially longer than its sampling
-window under an active rendering workload. The collector still allows up to 120
-seconds after the requested xctrace duration for bundle finalization; this can
-extend CLI wall time but does not extend either sampling window.
-
-Live recorder env vars are an implementation detail and fallback debugging
-path, not the operator interface. The diagnostics CLI is the parent
-orchestrator. It completes a serial release prebuild and launches the resulting
-standalone binary directly as a child; it never starts playback while Cargo is
-still resolving or compiling. The environment transports the CLI's validated,
-resolved run config across that process boundary without coupling the app to
-the diagnostics binary. Prefer CLI flags so defaults, preflight, collector
-lifecycle, fixture ownership, and verification remain under one owner.
-
-- `PEAKTRACE_PERF_RECORD=1` enables the recorder. Normal app runs leave it unset.
-- `PEAKTRACE_PERF_ARTIFACT_DIR` is required by the child and is treated as the series root; each run writes a new `<UTC-datetime>-runNNN/` directory under it.
-- `PEAKTRACE_PERF_FEATURE_PROFILE` is `default`, `spectrum_only`,
-  `spectrogram_only`, `vectorscope_only`, `pitch_oscilloscope_only`, or
-  `low_end_coherence_only`.
-- `PEAKTRACE_PERF_WARMUP_SECS` defaults to `5.0`.
-- `PEAKTRACE_PERF_RECORD_SECS` defaults to `15.0`.
-- `PEAKTRACE_PERF_COMPONENT` defaults to `<feature-profile>_live`.
-- `PEAKTRACE_PERF_VISIBILITY` is `visible` or `hidden`; hidden mode minimizes the viewport after warm-up, just before recording starts.
-- `PEAKTRACE_PERF_DEBUG_CONSOLE` is `open` (default) or `closed`. It controls the bottom debug-console band independently from viewport visibility, and is included in artifact metadata and comparison identity.
-- `PEAKTRACE_PERF_DIAGNOSTICS` is `none`, `light`, or `heavy`. `light` starts `egui_render_stats`, `windowserver_cpu`, `process_cpu`, and `surface_audit`. `heavy` adds `powermetrics_gpu`, `core_animation_trace`, and `metal_system_trace`.
-- `PEAKTRACE_PERF_DIAGNOSTIC_RUN_MODE` records the resolved operator mode such as `heavy-metal5`, `custom-metal5`, `light`, `live-smoke`, or `heavy-no-metal`.
-- `PEAKTRACE_PERF_ARTIFACT_DETAIL` is `compact` (default) or `full`.
-- `PEAKTRACE_PERF_COLLECTORS` is an optional comma-separated override such as `windowserver_cpu,surface_audit`.
-- `PEAKTRACE_PERF_STANDALONE_FEATURES` records the standalone feature list used by the launcher, normally `mac-hal`.
-
-Operational notes:
-
-- Framework tests validate the library and do not run a live app.
-- Headless matrix artifact tests are manual `#[ignore]` tests. They write only
-  ignored run/rolling state unless an initialized or confirmed best updates its
-  bounded evidence pair.
-- Live diagnostics runs write `artifacts/runs/gpu_<feature-profile>_<visibility>/<run-id>/`; custom roots are rejected so state, retention, and ignore policy share one boundary.
-- The current spectrum, spectrogram, and vectorscope manifests set `collectors = []`, so their ignored tests remain CPU/trap artifact runs until the manifest opts into diagnostic collectors.
-- `run_artifact_pipeline(...)` starts manifest-driven sidecar collectors when `[diagnostics]` contains compact or expanded collectors and `macos-diagnostics` is enabled.
-- The live recorder collects internal `perf` traps from a real native window and can start diagnostics sidecars for the same recording window through child-process env transport set by the diagnostics CLI.
-- The diagnostics parent verifies normalized and raw collector evidence after
-  the app exits unless `--no-verify` is passed, then commits terminal
-  `run.json`. See [7. macOS Diagnostics and GPU Workflow](#7-macos-diagnostics-and-gpu-workflow).
-- Source commit/cleanliness is fixed before diagnostics and measurement. The
-  parent validates and uses that staged source, rejects drift, and, when a live
-  best policy is supplied, renders the comparison against the pre-run best and
-  bounded meaningful changes before committing `run.json`.
-- The stored artifact metadata records `git_sha`, `cpu_model`, `os_version`, `build_profile`, Cargo feature flags, live feature profile, warm-up/record duration, standalone features, provider profile/type, sample rate, window/display information, viewport visibility, debug-console state, collector set, diagnostic run mode, and `comparison_key`. Runs with different comparison keys are not directly comparable.
-- `--release` is the expected mode for meaningful comparisons. Running the harness in debug is useful only for local development sanity checks, not for historical comparison.
-
-Live recording uses an explicit asynchronous lifecycle:
-
-```text
-warming up -> starting diagnostics -> recording -> completing telemetry -> finalizing -> close
-```
-
-Collector capability checks and process startup run on a diagnostics worker;
-the measurement clock starts only after that worker returns. At the configured
-recording boundary, trap recording and egui render-stat capture stop
-immediately. In a run longer than 5 seconds, Metal sampling has already stopped
-and xctrace can finalize concurrently while the measured app and other
-collectors continue. Stream telemetry is disabled at the recording boundary.
-The UI then waits only for a newly started five-second bus-health window to
-complete (plus a bounded 500 ms scheduling grace). The terminal deadline always
-reserves one complete five-second window so a replay-loop epoch transition near
-the recording boundary cannot erase the only eligible aggregate. If the
-measurement-owned aggregate already completed, finalization begins immediately.
-The finalizer waits at most 250 ms for an in-flight stream callback to quiesce.
-Collector shutdown, xctrace bundle finalization, TOC export, and artifact
-serialization then run on a finalizer worker while egui remains responsive. The
-app closes only after that worker completes. Terminal output reports worker
-duration and the number of UI frames advanced during startup, telemetry
-completion, and finalization. Those post-window frames are not included in
-`scenario_total_ns`, trap snapshots, `egui_render_stats.json`, or the measured
-frame/audio portions of `app_runtime.json`.
-
-`app_runtime` uses fixed 257-bucket histograms and saturating counters. Regular
-histogram buckets report inclusive upper edges, so an exact edge value remains
-in that bucket rather than being rounded up by one bucket. The UI records
-frame-interval p50/p95/p99/max, exact counts above 8.333333 ms,
-16.666667 ms, and 33.333333 ms, and the longest consecutive 60 Hz-budget
-streak. HAL and SCK callbacks record duration, inter-arrival, output frames,
-layout, scratch growth/oversize events, producer/scratch lock misses, and ring
-transport in interleaved `f32` values. `converted`, `requested`, `pushed`,
-`dropped`, occupancy, and high-water use that same unit; accepted artifacts
-require `converted = requested`, `requested = pushed + dropped`, zero dropped
-values, zero scratch growth, and zero scratch/producer lock failures. A
-nonzero loss or realtime-health counter makes the required runtime collector
-partial and fails strict terminal verification. Callback
-instrumentation performs one inactive atomic check outside managed captures;
-active capture uses fixed atomics and a pre-created monotonic `Instant` epoch,
-with all allocation and JSON formatting deferred to finalization.
-
-Runtime telemetry schema 3 also embeds completed one- and five-second
-`bus_health` windows. Each window carries an exact sequence/domain/render/epoch
-identity, backend and sample rate, callback frame distributions, provider
-transport/ring conservation, consumer backlog, per-lane settlement and
-component outcomes, labelled source age, split work versus schedule lateness,
-and fixed module contracts for Spectrum, Spectrogram, and vectorscope. The
-causal object stores independent expected/failure/unknown causes with observed
-value, threshold, unit, comparison, scope, and evidence code. `healthy` means
-no failure is active; `mixed` requires at least two failures; any unknown cause
-or provider/module/component conservation residual makes the runtime
-measurement incomplete.
-
-Presentation cadence is reported separately from fresh-audio cadence:
-`actual_hz` and the raw FrameClock `schedule_overrun_count` describe UI
-presentation, while `provider.callback_hz` and callback inter-arrival describe
-input delivery. When an available, coherent provider has at least two callback
-observations, `schedule_present_late` compares presentation Hz with 95% of that
-provider rate rather than treating every interval beyond the 120 Hz budget as
-a failure. This makes a 48 kHz / 512-frame input cadence (93.75 Hz) healthy at
-roughly 94–96 UI updates/s while retaining raw interval evidence. If provider
-cadence is unavailable, the classifier falls back to the raw interval-overrun
-periods—one input period plus one worker/UI handoff—before it is diagnosed as
-worker late. Without trustworthy provider timing it uses two FrameClock
-budgets; transport loss, backlog, slot starvation, processing loss, and
-work-budget failures remain independent alerts.
-Legacy classifier/worst-lane fields remain explicitly prefixed `legacy_` for
-old-artifact comparison and are not the causal oracle.
-
-The verifier requires schema 3, both window identities, coherent/available
-provider boundaries, zero provider unit/conservation residuals, zero
-settlement/consumer/module/component residuals, a complete causal diagnosis,
-and zero timing-sink loss. It does not require `failure_count == 0`: a fully observed
-performance failure is valid evidence even though it may fail a separate
-product acceptance threshold. The optional aggregate `timing_sink` JSONL uses
-schema 2 and serializes the same causal evidence through a bounded writer
-channel.
-
-Recommended workflow for a reproducible comparison:
-
-1. Start from the commit you want to measure.
-2. Run the relevant ignored test in `--release`.
-3. Read `artifacts/state/<series>/last/summary.json`, then `last/report.md`.
-4. If a best policy is configured, inspect the reported unchanged/candidate/
-   confirmed decision; do not run a separate promotion command.
-5. Use exact `metrics.json` only when bounded changes are insufficient. Re-run
-   with `--artifact-detail full` for `detail/` only when spans are necessary.
-
-The rolling state paths above are the preferred artifact reading order;
-tracked audit documents are not a latest-run index.
+For a native run, match the audio, capture backend, display, window geometry, visibility and focus. Record the observed cadence alongside CPU measurements. Add GPU command or presentation traces only when the question concerns GPU execution or frames reaching the display.
 
 ## 6. Comparison Rules
 
@@ -1033,9 +615,9 @@ If you update the scenario matrix, stage map, artifact schema, warm-up policy, o
 
 ### CPU% claims and hardware-counter attribution
 
-Process CPU% (Activity Monitor, `top`, the diagnostics `process CPU` collector) is CPU *time* ÷ wall time. On Apple Silicon, constant work reads different percentages as the OS changes the cluster clock, P/E-core placement, or cycles lost to contention. One PeakTrace binary on one replay input read 20.3% at 2.93 GHz and 25.1% at 2.18 GHz. A user-reported ~30% episode retired the same instructions per second as its 17% intervals ([audit](../audits/spectrogram-cpu-latch-investigation.md)).
+Process CPU% (Activity Monitor, `top`, the diagnostics `process CPU` collector) is CPU *time* ÷ wall time. On Apple Silicon, constant work reads different percentages as the OS changes the cluster clock, P/E-core placement, or cycles lost to contention. One PeakTrace binary on one replay input read 20.3% at 2.93 GHz and 25.1% at 2.18 GHz. A user-reported ~30% episode retired the same instructions per second as its 17% intervals (audit).
 
-Before attributing a CPU% change to code, attach `.agents/skills/perf-test/scripts/cpu_counters.py record` to the running app. It is sudo-free and reads libproc rusage-v6 cycles, instructions, P-core time and energy, plus named per-thread time. Then run `summarize`. It decomposes the high/low CPU% ratio exactly into instructions/s (work) × cycles per instruction × clock and names the material causes. Compare builds by cycles and instructions per frame at verified equal cadence, not by CPU%. Fields, validation (`calibrate`) and limits are in [the perf-test counter reference](../.agents/skills/perf-test/references/cpu-counters.md).
+Compare cycles and retired instructions per frame at the same observed cadence. On Apple Silicon, also record P-core time, effective clock and energy. These distinguish a change in work from a change in clock speed or core placement.
 
 ## 7. macOS Diagnostics and GPU Workflow
 
@@ -1048,22 +630,20 @@ WindowServer, Core Animation, Metal, or GPU power counters report while the
 workload was running?
 
 Collectors are never attached to individual scopes. Headless matrix manifests do
-not enable collectors unless their `[diagnostics]` section names them. The live
-Cargo diagnostics workflow is different: `cargo run -p perf --bin diagnostics`
-uses heavy diagnostics by default and requests every currently useful live
+not enable collectors unless their `[diagnostics]` section names them. The native diagnostics runner uses heavy diagnostics by default and requests every currently useful live
 collector. Collectors run as sidecars around a workload through
 `perf::collectors::run_collectors(...)` or the manifest bridge
 `perf::collectors::run_manifest_diagnostics(...)`, then
 `perf::collectors::write_diagnostics_artifacts(...)` writes normalized evidence
-under the run's `diagnostics/` directory. Unknown, unsupported, or unavailable
+for the run. Unknown, unsupported, or unavailable
 manifest collectors are reported as structured missing evidence instead of
 being silently skipped.
 
 ### Custom GPU (WGSL) renderer validation
 
-Run `cargo run -p app --example waveform_gpu_check --features perf-test-support` for the bounded native shader contract. It opens its own window, uses no audio/config, emits a JSON pixel/resource report and exits. Keep this separate from CPU performance measurement.
+The native shader check opens its own window, uses no audio/config, emits a JSON pixel/resource report and exits. Keep this separate from CPU performance measurement.
 
-The [GPU rendering architecture](gpu-rendering-architecture.md) defines the
+The [GPU rendering architecture](../gpu-rendering.html) defines the
 waveform's packed format, physical viewport, source-generation fences, CPU
 fallback, and resource lifetime. Use the `waveform_*` fields in raw render
 stats for encoded custom-lane uploads and draws. `waveform_bytes` counts
@@ -1082,7 +662,6 @@ submission run later on the UI thread. Thread counters include both app
 work and the native paint path. Stacks can identify sampled call sites.
 Use Metal command intervals for GPU execution and display events for frames
 on screen. Preserve each collector's sampling window and scope in the report.
-See the [wgpu CPU attribution audit](../audits/wgpu-cpu-attribution.md).
 
 Current collectors behind the `macos-diagnostics` feature:
 
@@ -1110,33 +689,7 @@ Required collectors affect exact gate/best eligibility.
 required collector is missing, fails, times out, or returns partial output.
 Optional collectors can be missing without invalidating trap metrics.
 
-Generated diagnostic artifacts:
-
-```text
-artifacts/runs/<series>/<run-id>/
-  diagnostics/
-    capabilities.json
-    collectors.json
-    diagnostics_report.md
-    metal_trace_summary.json
-    metal_trace_summary.md
-    app_runtime.json
-    egui_render_stats.json
-    process_cpu.json
-    windowserver_cpu.json
-    surface_audit.json
-    visibility_delta.json
-    powermetrics_gpu.json
-    core_animation_trace.json
-    metal_system_trace.json
-  collector_raw/
-    egui_render_stats/egui_render_stats.raw.log
-    <collector-id>/
-      stdout.raw
-      stderr.raw
-      toc.xml
-      *.trace/
-```
+Each collector produces normalized readings. The raw capture is available for questions that need individual events.
 
 Only registered collectors produce JSON files. Trace bundles can be large;
 Markdown reports refer to them instead of copying their contents.
@@ -1149,17 +702,17 @@ Use this order when investigating live GPU load:
 2. Capture app-side egui render stats if available. High shape, vertex, index, texture-upload, or texture-byte counts tell you what the app submitted.
 3. Run `windowserver_cpu` to determine whether visible PeakTrace windows increase compositor CPU while idle. Use `visibility_delta` only with a documented two-pass visible/hidden log capture.
 4. Run `surface_audit` to check surface count, transparent surfaces, onscreen state, and surface memory.
-5. Run `powermetrics_gpu` for coarse GPU residency, frequency, and process GPU rows. For unattended agents, `unavailable_permission` means the scoped non-interactive sudo rule is absent or failed validation; configure it once and verify with the two `sudo -n` preflights in section 5.
+5. Run `powermetrics_gpu` for coarse GPU residency, frequency, and process GPU rows. A permission failure leaves that measurement unavailable.
 6. Run `core_animation_trace` when the question is compositor/layer behavior.
-7. Run `metal_system_trace` when you need pipeline evidence: transfer/upload pressure, vertex/tiler pressure, fragment/renderer pressure, command-buffer timing, or present/vsync gaps. Start with `diagnostics/metal_trace_summary.md`; open the `.trace` only when the summary says manual extraction is required.
+7. Run `metal_system_trace` when you need pipeline evidence: transfer/upload pressure, vertex/tiler pressure, fragment/renderer pressure, command-buffer timing, or present/vsync gaps. Start with the Metal trace summary; open the `.trace` only when the summary says manual extraction is required.
 
 ### What to Inspect First
 
-1. Rolling `last/summary.json`, then `last/report.md`.
-2. `diagnostics/diagnostics_report.md` for collector status and classifications.
+1. Rolling the latest summary, then the latest report.
+2. the diagnostic report for collector status and classifications.
 3. The specific normalized collector JSON named by the report.
-4. `diagnostics/metal_trace_summary.md` for Metal attribution.
-5. Raw `.trace` bundles under `collector_raw/` only when the summary requires
+4. the Metal trace summary for Metal attribution.
+5. Raw `.trace` bundles under raw collector output only when the summary requires
    manual extraction.
 
 The current classifier in `perf::aggregate` emits evidence codes such as:
@@ -1200,10 +753,6 @@ vectorscope matrix rather than inferring component cost from the default profile
 
 For visibility isolation, repeat the most suspicious visible profile with the
 same CLI-owned configuration:
-
-```bash
-cargo run -p perf --bin diagnostics -- --profile vectorscope_only --visibility hidden
-```
 
 Hidden mode minimizes the viewport after warm-up and still advances the recorder timeout, so it can produce a comparable artifact directory even when the visible UI path is mostly bypassed. Compare hidden and visible runs only when feature profile, provider, sample rate, duration, and collector set match.
 
@@ -1304,11 +853,4 @@ Counts are causal clues, not ground truth:
 - timing correlation does not establish that one counted branch caused a
   latency or correctness change.
 
-For local DSP investigations, record sessions under the ignored
-`artifacts/recordings/<session-id>/` root. The reviewed phase-lock corpus
-(`Drown`, `WeirdOdd`, `Firestarter`, `Grown`, and `BackItUp`) is an explicit
-Git exception under `artifacts/captured-sessions/` and provides deterministic
-correctness input for the integration gate. Any new tracked session requires
-content review and an explicit per-session replay acceptance rule. Use the
-captured-session and evidence-selection workflow in [Agent Loop and Evidence
-Selection](agent_loop.md) before treating a recording as a performance input.
+The reviewed phase-lock replay corpus provides deterministic correctness inputs. Each session has its own acceptance rule. A replay used for timing comparisons also needs matched workload, build and display conditions.

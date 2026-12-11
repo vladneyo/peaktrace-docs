@@ -6,7 +6,7 @@
 
 **Current state matches the codebase as of 2026-12-10.**
 
-A 12 kHz sine at 48 kHz gives the sampler four points per cycle. Start it at 45° and the four values are +0.707, +0.707, −0.707, −0.707. The sample meter reads **−3.01 dBFS**. Halfway between those first two samples the sine reaches **1.0**. That is the peak a denser grid can see. Move the phase to 0° and a source sample lands on the crest itself. [Try both phases in the visual guide.](visual/true-peak.html)
+A 12 kHz sine at 48 kHz gives the sampler four points per cycle. Start it at 45° and the four values are +0.707, +0.707, −0.707, −0.707. The sample meter reads **−3.01 dBFS**. Halfway between those first two samples the sine reaches **1.0**. That is the peak a denser grid can see. Move the phase to 0° and a source sample lands on the crest itself. [Try both phases in the visual guide.](../true-peak.html)
 
 ## Table of contents
 
@@ -27,7 +27,7 @@ A 12 kHz sine at 48 kHz gives the sampler four points per cycle. Start it at 45�
 | True peak | Largest absolute point emitted by either channel’s reconstruction grid | dBTP |
 | Loudness | K-weight each channel, then integrate energy over the loudness windows | LUFS |
 
-The example uses a known sine. With recorded PCM we have only the samples, so PeakTrace estimates the intervening waveform with a fixed windowed-sinc filter. Each channel has its own history. The detector compares magnitudes across channels after reconstruction. [Detector](../dsp/src/utils/true_peak.rs) · [Loudness analyzer](../dsp/src/modules/loudness.rs)
+The example uses a known sine. With recorded PCM we have only the samples, so PeakTrace estimates the intervening waveform with a fixed windowed-sinc filter. Each channel has its own history. The detector compares magnitudes across channels after reconstruction.
 
 ## One grid, including the original samples
 
@@ -51,7 +51,7 @@ Settings → Loudness → True Peak OS selects the grid. X4 is the default. All 
 | X8 | 2, 4, …, 14 | 406 | 0.02 dB |
 | X16 | 1, 2, …, 15 | 870 | 0.01 dB |
 
-Each fractional branch is a sinc shifted by its phase, tapered by a Kaiser window (β = 5.5) and normalized to unity DC gain. The coefficients are designed offline in `f64` and stored as `f32`. Alternating sidelobes help place the fractional estimate and can ring around a clip edge, sudden onset or padded end. [Coefficient bank](../dsp/src/utils/true_peak_coeffs.rs)
+Each fractional branch is a sinc shifted by its phase, tapered by a Kaiser window (β = 5.5) and normalized to unity DC gain. The coefficients are designed offline in `f64` and stored as `f32`. Alternating sidelobes help place the fractional estimate and can ring around a clip edge, sudden onset or padded end.
 
 The passband test covers 128 frequencies from DC through 45% of **source Nyquist**, with 256 input phases. A separate 48 kHz test checks 18, 21.6, 23.4 and 23.95 kHz. A pass at those points establishes a property of this finite filter on those signals. The original analogue crest remains unknown.
 
@@ -102,16 +102,9 @@ The 14-frame delay belongs to the filter. The 125 ms interval belongs to the UI.
 
 The work bound is `2 × 29 × (M − 1)` products per emitted stereo frame. CI checks the chosen phases, fixed storage and one timing sample per measured update. Wall time needs a matched build, fixture, machine and workload.
 
-For a comparable native measurement, replay the exact checked-in Firestarter
-session once for each quality:
+For a comparable native measurement, replay the same Firestarter session once at each quality with the same warm-up and recording duration.
 
-```bash
-.agents/skills/perf-test/scripts/run_perf_test.sh \
-  --case default --diagnostics light --visibility visible --debug-console open \
-  --replay artifacts/captured-sessions/Firestarter --true-peak-quality x4
-```
-
-Replace `x4` with `x8` and `x16`. The runner records the choice in both
+The runner records the choice in both
 `diagnostic_run_mode` (`light-tp-xN`) and the comparison identity, so a result
 from one reconstruction grid cannot become another grid's baseline.
 
@@ -125,9 +118,7 @@ loudness-stage exclusive times:
 | X8 | 6.039 ms | 3.488 ms | -42.2% |
 | X16 | 9.874 ms | 4.049 ms | -59.0% |
 
-Each total is exclusive time for the complete loudness stage across the fixed matrix. The control is `f1bd0d3`;
-identity is `5ad2282240d3651451a5f9a48236d6dd`. Commands, exact artifacts and
-matched native evidence are recorded in the [CPU review](../audits/spectrogram-cpu25-review.md).
+Each total is exclusive time for the complete loudness stage across the fixed matrix.
 
 Replay restores the recorded audio configuration. Explicitly pass the intended
 quality when comparing with live settings. A recording made before

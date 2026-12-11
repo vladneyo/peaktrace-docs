@@ -18,7 +18,7 @@ history. The focused app targets 120 frames/s, so 187.5 audio columns/s and a
 smooth 120 Hz scroll can coexist. The worker, bus and renderer each count a
 different event.
 
-[Explore the waterfall and its ring](visual/spectrogram.html) ·
+[Explore the waterfall and its ring](../spectrogram.html) ·
 [Trace a worker handoff](#publishing-a-column) ·
 [Diagnose a visible artifact](#artifact-guide) ·
 [Look up a tuning value](#constants-reference)
@@ -58,7 +58,6 @@ passes the retained end position and epoch with the samples, notifies the
 worker and drains ready slots. Scratch for Mid and clip flags is reserved at
 construction. The compatibility `process` wrapper supplies a synthetic
 epoch-0 position. The app supplies real provider coordinates.
-[Worker and analyzer implementation](../dsp/src/modules/spectrogram.rs)
 
 ```mermaid
 flowchart TD
@@ -364,13 +363,13 @@ source position. It follows one column through enqueue → worker start → read
 → UI apply → first render. First render counts only when the submitted texture
 has advanced through that column. Held draws do not duplicate samples.
 
-`diagnostics/spectrogram_handoff_latency.json` reports nearest-rank p50, p95
+the handoff latency report reports nearest-rank p50, p95
 and p99 in ns for queue wait, compute, ready-to-apply, enqueue-to-apply and
 apply-to-first-render. Check unmatched and overwritten counts. A recording
 with zero applied columns is partial. With the probe disarmed, normal DSP
 and ordinary trap recordings skip its mutex. See
-[the collector](../app/src/spectrogram_latency.rs) and
-[performance diagnostics](performance.md).
+the collector and
+[performance diagnostics](../performance.html).
 
 ## Drawing the waterfall
 
@@ -378,7 +377,7 @@ The default DSP grid holds 1,024 columns × 4,096 frequency rows. The display
 usually has fewer pixels. The renderer pools **display units**, applies color
 and scrolls the result. DSP has already decided the frequencies, crossover,
 persistence and brightness. The same source values feed a partial update and
-a full rebuild. [SpectrogramComponent](../app/src/components/spectrogram_component.rs)
+a full rebuild.
 
 ### Pooling rows and columns
 
@@ -388,7 +387,6 @@ component caches the source span for each destination row and column. The
 source scale starts at 10 Hz. The visible scale starts at 5 Hz, leaving an
 empty range below the measured grid. Both use `ln(1 + f/50 Hz)` up to 20 kHz.
 The hover readout uses the inverse of the *visible* scale.
-[View mapping](../app/src/components/spectrogram_component/view.rs)
 
 One source cell maps directly to one color. When several cells map to one
 pixel, a mean alone can bury a thin, bright ridge. `pool_display_unit_block`
@@ -444,7 +442,7 @@ cycles target 60 Hz. Hidden cycles have zero UI consumers. The clock subtracts
 elapsed work from the budget. With budget left, background scheduling adds
 back the prediction egui subtracts internally so the full idle delay survives.
 Updating the component's guide color or clip-overlay flag leaves texture and
-scroll state intact. [Audio and render cadence](audio_render_cadence_architecture.md)
+scroll state intact. [Audio and render cadence](../audio-render-cadence.html)
 
 ### Why the painted counter follows the scroll
 
@@ -486,7 +484,7 @@ therefore interpolate between two columns without blurring an adjacent note
 into that row. Three reusable mesh slots retain geometry. A warmed strip
 mesh updates U alone when its geometry stays fixed. The slots retain about
 312 bytes for three quads or `312 × target_height` bytes for row strips,
-before allocator overhead. [Row mesh](../app/src/components/spectrogram_component/row_mesh.rs)
+before allocator overhead.
 
 ### Clipped-hop markers
 
@@ -520,15 +518,9 @@ earlier frames immutable. The clip tests check geometry, release/reuse, exact
 colors, wrapped coordinates and the one-time upload. A separate barycentric
 reference checks atlas alpha within one byte.
 
-```sh
-cargo test -p app --release --features perf-test-support --lib \
-  benchmark_clip_marker_mesh_reuse -- --ignored --nocapture
-```
-
 This comparison holds all slots for its fresh-allocation control and releases
 them normally for the pooled case. Both include paint preparation and egui
 tessellation. For GPU execution or visible cadence, use native evidence.
-[Clip-marker test workflow](../tests/README.md#app-clip-marker-mesh-mutations)
 
 ### Renderer performance stages
 
@@ -546,15 +538,15 @@ tessellation. For GPU execution or visible cadence, use native evidence.
 
 G4.0–G4.2 measure CPU preparation. G5.1 measures the upload API call. G5
 covers UV preparation and is a sibling of the submission and overlay stages.
-See [the fixed workload matrix](../perf/matrix/spectrogram.toml) and
-[its harness](../app/tests/spectrogram_perf.rs) for warm-up and all-thread
+See the fixed workload matrix and
+its harness for warm-up and all-thread
 snapshots. The harness can force steady upload pacing on its own component.
 Real scroll timing and compositor costs need separate measurements.
 
 ## Constants Reference
 
 Tuning values are grouped in structs near the top of
-`dsp/src/modules/spectrogram.rs`. Window sizes and slot count are fixed constants. External constants are in `dsp/src/dsp_consts.rs`.
+spectrogram analysis. Window sizes and slot count are fixed constants. External constants are in DSP constants.
 
 ### Band Architecture
 
@@ -624,22 +616,22 @@ Tuning values are grouped in structs near the top of
 | `shadow_gamma` | `0.85` | Gamma curve applied to final display unit | Lower lifts dark details; higher increases contrast |
 | `display_energy_lut_size` | `1024` | LUT size for energy→display mapping | Lower risks quantization; higher increases init memory |
 
-### Shared/External Constants
+### Shared constants
 
 | Constant | Value | Location | Purpose |
 |----------|-------|----------|---------|
-| `SPECTROGRAM_TEMPORAL_DECAY` | `0.67` | `dsp/src/dsp_consts.rs` | Base persistence multiplier before tunable shaping |
-| `SPECTROGRAM_DISPLAY_FLOOR_DB` | `-90.0` | `dsp/src/dsp_consts.rs` | Default display floor for the DSP mapping range |
-| `SPECTROGRAM_DISPLAY_CEILING_DB` | `-20.0` | `dsp/src/dsp_consts.rs` | Default display ceiling for the DSP mapping range |
-| `SPECTROGRAM_SCALE_CORNER_HZ` | `50.0` | `dsp/src/dsp_consts.rs` | Hybrid frequency-scale corner |
-| `FREQ_MIN` / `FREQ_MAX` | `10.0` / `20000.0` | `dsp/src/dsp_consts.rs` | DSP frequency bounds |
-| `DEVIATION_RATIO_DENOMINATOR_MIN_HZ` | `1e-6` | `spectrogram.rs` | Safety floor preventing divide-by-zero |
-| `ENERGY_SUM_EPSILON` | `1e-12` | `spectrogram.rs` | Generic denominator floor for stable ratios |
-| `PEAK_INTERPOLATION_GAUSSIAN_SIGMA_BINS` | `0.5` | `spectrogram.rs` | Peak interpolation Gaussian spread |
-| `PEAK_INTERPOLATION_WEIGHT_EPSILON` | `1e-12` | `spectrogram.rs` | Weighted-average denominator safety floor |
-| `CLIP_MARKER_BAND_SALIENCE_RATIO` | `0.015848932` | `spectrogram.rs` | `-18 dB` secondary-band clip-marker salience cutoff |
+| `SPECTROGRAM_TEMPORAL_DECAY` | `0.67` | DSP constants | Base persistence multiplier before tunable shaping |
+| `SPECTROGRAM_DISPLAY_FLOOR_DB` | `-90.0` | DSP constants | Default display floor for the DSP mapping range |
+| `SPECTROGRAM_DISPLAY_CEILING_DB` | `-20.0` | DSP constants | Default display ceiling for the DSP mapping range |
+| `SPECTROGRAM_SCALE_CORNER_HZ` | `50.0` | DSP constants | Hybrid frequency-scale corner |
+| `FREQ_MIN` / `FREQ_MAX` | `10.0` / `20000.0` | DSP constants | DSP frequency bounds |
+| `DEVIATION_RATIO_DENOMINATOR_MIN_HZ` | `1e-6` | spectrogram analysis | Safety floor preventing divide-by-zero |
+| `ENERGY_SUM_EPSILON` | `1e-12` | spectrogram analysis | Generic denominator floor for stable ratios |
+| `PEAK_INTERPOLATION_GAUSSIAN_SIGMA_BINS` | `0.5` | spectrogram analysis | Peak interpolation Gaussian spread |
+| `PEAK_INTERPOLATION_WEIGHT_EPSILON` | `1e-12` | spectrogram analysis | Weighted-average denominator safety floor |
+| `CLIP_MARKER_BAND_SALIENCE_RATIO` | `0.015848932` | spectrogram analysis | `-18 dB` secondary-band clip-marker salience cutoff |
 
-### Renderer Constants (in `spectrogram_component.rs`)
+### Renderer Constants (in `SpectrogramComponent`)
 
 | Constant | Value | Purpose | Effect of changing it |
 |----------|-------|---------|------------|
@@ -674,11 +666,10 @@ Tuning values are grouped in structs near the top of
 | Transient continuity broken (gaps in attack sweeps) | Peak gating too aggressive | `PeakTunables.soft_peak_*` fields |
 | Kick drum invisible over sustained bass | Body cap too tight | `MergeTunables.transient_interrupt_*` and `MergeTunables.high_attack_boost_*` |
 | Lines look doubled (companion artifact) | Deposition too wide | `DepositionTunables.gaussian_sigma_rows` — if increased, or regression to bilinear |
-| Frequency readout wrong on hover | Renderer scale mismatch | `frequency_from_display_u()`, `VISIBLE_FREQ_MIN_HZ`, shared scale functions in `dsp_helper.rs` |
+| Frequency readout wrong on hover | Renderer scale mismatch | `frequency_from_display_u()`, `VISIBLE_FREQ_MIN_HZ`, shared scale functions in DSP helpers |
 | Noise floor visible as hard edge | Display mapping | `soft_floor_db` (floor_db + 8.0, computed in `SpectrogramDisplayConfig::new()`) |
-| Source age persists near one callback despite low worker CPU | Async handoff or UI scheduling | Native `diagnostics/spectrogram_handoff_latency.json`: compare `queue_to_worker_start`, `ready_to_apply`, and `apply_to_first_render`; do not infer it from `BusTelemetry` |
+| Source age persists near one callback despite low worker CPU | Async handoff or UI scheduling | Native the handoff latency report: compare `queue_to_worker_start`, `ready_to_apply`, and `apply_to_first_render`; do not infer it from `BusTelemetry` |
 
 A steady sine isolates tonal persistence. A click train exposes attack timing.
 A sweep crosses band boundaries. A quiet noise fixture exposes floor and
-pooling artifacts. For past experiments and their observed outcomes, see the
-[spectrogram journal](../.serena/memories/spectrogram/dev_journal.md).
+pooling artifacts.

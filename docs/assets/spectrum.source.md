@@ -12,7 +12,7 @@ At 48 kHz, the default Spectrum curve covers the newest 2,048 stereo frames
 determines when the analyzer can publish another curve. Widening the plot
 changes how many points the renderer draws from that same result.
 
-[Explore the window, hop and frequency bins](visual/spectrum.html) ·
+[Explore the window, hop and frequency bins](../spectrum.html) ·
 [Trace a held frame](#when-the-spectrum-publishes) ·
 [Find a performance counter](#performance-instrumentation)
 
@@ -107,8 +107,8 @@ The energy gate skips the logarithm when `P[k] < 10^(db_range/10)`. The dB
 helper also has a minimum magnitude floor, and the final check applies the
 configured dB threshold. A gated bin carries `NEG_INFINITY`. The renderer
 substitutes the plot floor before interpolation. See
-[SpectrumAnalyzer](../dsp/src/modules/spectrum.rs) and the
-[dB conversion helper](../dsp/src/utils/dsp_helper.rs).
+SpectrumAnalyzer and the
+dB conversion helper.
 
 ### Where reassignment places energy
 
@@ -182,7 +182,7 @@ uniquely owned slot in a three-slot `Arc<Mesh>` pool. If egui still holds all
 three, the draw gets a temporary mesh so the older frames keep their geometry.
 At 2,048 points the three slots retain about 384 KiB. egui still copies the mesh
 during tessellation, and each `PathShape` owns its stroke vector. See
-[area_fill.rs](../app/src/components/area_fill.rs).
+`AreaFill`.
 
 `legacy_fill_color` applies the 0.05 alpha multiplier in linear premultiplied
 space, gamma-encodes RGB and encodes alpha linearly. This preserves the fill
@@ -196,32 +196,32 @@ Amplitude ticks are 0, −6, −12, −24, −48, −72 and −96 dB. The left m
 uses the widest amplitude label at the current pixel scale. The bottom
 margin is 18 pt with labels and 3 pt without. The hover overlay inverts the
 coordinate map to report the frequency and dB **under the pointer**. See
-[SpectrumComponent](../app/src/components/spectrum_component.rs).
+SpectrumComponent.
 
 ## Constants Reference
 
-### DSP (`dsp/src/audio_config.rs`)
+### Audio configuration
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
 | `SPECTRUM_STFT_REASSIGNED_FFT_SIZE` | 1024 | FFT size for STFT mode |
 | `SPECTRUM_STFT_DEFAULT_HOP_SIZE` | 256 | Default hop size for STFT mode |
 
-### DSP (`dsp/src/dsp_consts.rs`)
+### DSP constants
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
 | `FREQ_MIN` | 10.0 Hz | Minimum displayable frequency |
 | `LOG_FREQ_MIN` | 1.0 | `log10(FREQ_MIN)` = plot X axis minimum |
 
-### STFT reassignment internals (`dsp/src/modules/spectrum.rs`)
+### STFT reassignment internals
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
 | `STFT_REASSIGN_HALF_BIN_SPAN` | 0.5 | Maximum bin shift allowed during reassignment |
 | `STFT_REASSIGN_PHASE_ENERGY_FLOOR_DB` | −90.0 dB | Bins below this are not reassigned (energy floor to avoid atan2 noise) |
 
-### Renderer (`app/src/components/spectrum_component.rs`)
+### Renderer
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
@@ -234,9 +234,9 @@ coordinate map to report the frequency and dB **under the pointer**. See
 | `SIDE_DECIMATION_BASE_TOLERANCE_PX` | 0.20 px | Min tolerance for side channel decimation |
 | `SIDE_DECIMATION_MAX_TOLERANCE_PX` | 0.55 px | Max tolerance for side channel decimation at high density |
 | `STROKE_DECIMATION_DENSITY_THRESHOLD` | 3.0 pts/px | Bypass threshold: if density ≤ this, skip decimation entirely |
-| `LEGACY_FILL_ALPHA` (`area_fill.rs`) | 0.05 | Opacity multiplier for the fill area (5% of line color) |
+| `LEGACY_FILL_ALPHA` (`AreaFill`) | 0.05 | Opacity multiplier for the fill area (5% of line color) |
 
-### UI (`app/src/ui_consts.rs`)
+### UI
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
@@ -301,8 +301,8 @@ Use the trap ID to distinguish DSP work from drawing. S1 and S5 include child st
 | `S5.4 stroke_side_line_submit` | `ui.spectrum.stroke_side_line_submit` | mid and side line submit |
 | `S5.5 hover_overlay_formatting_draw` | `ui.spectrum.hover_overlay_formatting_draw` | hover guide formatting and overlay draw |
 
-[The spectrum matrix](../perf/matrix/spectrum.toml) fixes each workload, and
-[the harness](../app/tests/spectrum_perf.rs) binds it to the measured stages.
-Use [the DSP utility contracts](../dsp/tests/utils_contracts.rs) for numerical
+The spectrum matrix fixes each workload, and
+the harness binds it to the measured stages.
+Use the DSP utility contracts for numerical
 boundaries such as dB floors, frequency clamping and interpolation. For run
-identity, warm-up, compact and full output, see [performance evidence](performance.md).
+identity, warm-up, compact and full output, see [performance evidence](../performance.html).

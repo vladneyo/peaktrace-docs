@@ -6,7 +6,7 @@
 
 **Current state matches the codebase as of 2026-12-11.**
 
-Feed both channels a steady 80 Hz sine. Invert the right channel and turn it down to half the left. The mono rail settles at **0%** because the channels move in opposite directions. Cancellation reads **88.9%** because the louder channel leaves a residual when you sum them. Both readings are correct. Raise the right channel to full level and only cancellation changes, to 100%. [Try the phase and level controls.](visual/low-end-coherence.html)
+Feed both channels a steady 80 Hz sine. Invert the right channel and turn it down to half the left. The mono rail settles at **0%** because the channels move in opposite directions. Cancellation reads **88.9%** because the louder channel leaves a residual when you sum them. Both readings are correct. Raise the right channel to full level and only cancellation changes, to 100%. [Try the phase and level controls.](../low-end-coherence.html)
 
 [Trace cancellation](#12-harmonic-cancellation-risk) · [Read the harmonic bars](#13-harmonic-share-and-root-support) · [Find an unavailable reading](#14-validity-is-part-of-every-result)
 
@@ -77,31 +77,29 @@ Harmonic Share applies a Hann window to the 10–500 Hz evidence tail and measur
 | Always-on `PitchDetector` | Filtered Mid | Estimates F0 and owns the PLL, crossing and phase handed to the oscilloscope |
 | Optional `LowEndCoherenceAnalyzer` | Independently filtered L and R | Derives Mid/Side spectra, tracks its own F0 and publishes the Low-End readouts |
 
-Both use `PitchConfig`, `PitchBandFilter`, `SpectralReassignment`, `FundamentalScorer` and `StereoMatrix`. Each channel keeps its own filter and history. Linearity gives Low-End the two complex Mid/Side spectra from its L/R transforms. In the 80 Hz example, `M = 0.25L` and `S = 0.75L`. Side supplies the stronger evidence. The oscilloscope continues to use its own Mid estimate. [Oscilloscope pitch sync](oscilloscope_pitch_sync_lg.md)
+Both use `PitchConfig`, `PitchBandFilter`, `SpectralReassignment`, `FundamentalScorer` and `StereoMatrix`. Each channel keeps its own filter and history. Linearity gives Low-End the two complex Mid/Side spectra from its L/R transforms. In the 80 Hz example, `M = 0.25L` and `S = 0.75L`. Side supplies the stronger evidence. The oscilloscope continues to use its own Mid estimate. [Oscilloscope pitch sync](../pitch-sync.html)
 
 ## 3. Code and ownership map
 
-Line numbers refer to the current source as of 2026-11-29.
-
 | Responsibility | Current owner |
 |---|---|
-| Public snapshot, validity, and provenance contracts | [`low_end_coherence.rs:28–148`](../dsp/src/modules/low_end_coherence.rs#L28-L148) |
-| L/R spectral histories, reassignment, fused power, candidate scoring | [`StereoFrequencyEvidenceBank`](../dsp/src/modules/low_end_coherence.rs#L180) |
-| Comparison histories, EMA state, source cursor, last snapshot | [`LowEndCoherenceAnalyzer`](../dsp/src/modules/low_end_coherence.rs#L418) |
-| Per-delta orchestration | [`process_publish`](../dsp/src/modules/low_end_coherence.rs#L475) |
-| Sample ingest and both filter branches | [`ingest`](../dsp/src/modules/low_end_coherence.rs#L523) |
-| Low-band correlation remapped to mono compatibility | [`mono_compatibility`](../dsp/src/modules/low_end_coherence.rs#L565) |
-| Rectangular L/R projections and cancellation | [`cancellation_risk`](../dsp/src/modules/low_end_coherence.rs#L602) |
-| Root support and gain-compensated harmonic power share | [`harmonic_share`](../dsp/src/modules/low_end_coherence.rs#L649) |
-| Canonical sample-domain L/R/M/S matrix | [`stereo_matrix.rs`](../dsp/src/utils/stereo_matrix.rs) |
-| Shared Pitch-band filter and power response | [`PitchBandFilter`](../dsp/src/modules/pitch/frequency_estimator.rs#L18), [`Biquad::power_gain`](../dsp/src/utils/filters.rs#L51) |
-| Genuine complex FFT frames and reassignment equation | [`spectral_reassignment.rs:308–415`](../dsp/src/utils/spectral_reassignment.rs#L308-L415) |
-| Harmonic candidate scoring | [`fundamental_scorer.rs:364–678`](../dsp/src/utils/fundamental_scorer.rs#L364-L678) |
-| Exact-frequency complex projection and Goertzel power recurrence | [`goertzel.rs`](../dsp/src/utils/goertzel.rs) |
-| Optional owner lifecycle and bus dispatch | [`analyzer.rs:117–250`](../dsp/src/analyzer.rs#L117-L250), [`analyzer.rs:410–699`](../dsp/src/analyzer.rs#L410-L699) |
-| Feature lane and snapshot access | [`features.rs`](../dsp/src/features.rs), [`data_bus.rs`](../dsp/src/data_bus.rs) |
-| Hold-last policy | [`app/src/data_policy.rs:56–95`](../app/src/data_policy.rs#L56-L95) |
-| UI-only target sampling, smoothing, and rendering | [`low_end_coherence_component.rs`](../app/src/components/low_end_coherence_component.rs) |
+| Public snapshot, validity, and provenance contracts | `LowEndCoherenceSnapshot` |
+| L/R spectral histories, reassignment, fused power, candidate scoring | `StereoFrequencyEvidenceBank` |
+| Comparison histories, EMA state, source cursor, last snapshot | `LowEndCoherenceAnalyzer` |
+| Per-delta orchestration | `process_publish` |
+| Sample ingest and both filter branches | `ingest` |
+| Low-band correlation remapped to mono compatibility | `mono_compatibility` |
+| Rectangular L/R projections and cancellation | `cancellation_risk` |
+| Root support and gain-compensated harmonic power share | `harmonic_share` |
+| Canonical sample-domain L/R/M/S matrix | `StereoMatrix` |
+| Shared Pitch-band filter and power response | `PitchBandFilter`, `Biquad::power_gain` |
+| Genuine complex FFT frames and reassignment equation | `SpectralReassignment` |
+| Harmonic candidate scoring | `FundamentalScorer` |
+| Exact-frequency complex projection and Goertzel power recurrence | Goertzel projection |
+| Optional owner lifecycle and bus dispatch | `Analyzer` |
+| Feature lane and snapshot access | `FeatureKind`, `AnalysisDataBus` |
+| Hold-last policy | presentation policy |
+| UI-only target sampling, smoothing, and rendering | Low-End Coherence renderer |
 
 `Analyzer` is an orchestrator. It decides whether the optional owner exists and
 passes the chronological delta into it, but it does not implement any Low-End
@@ -786,7 +784,7 @@ source-rate analysis.
 ## 22. Test map and investigation order
 
 The deterministic module tests in
-[`low_end_coherence.rs`](../dsp/src/modules/low_end_coherence.rs) cover:
+`LowEndCoherenceAnalyzer` cover:
 
 - dual mono versus equal anti-phase for source, mono compatibility, and cancellation;
 - quadrature and the 50% midpoint for mono compatibility and cancellation;
@@ -801,7 +799,7 @@ The deterministic module tests in
 - rejection of unimplemented decimated geometry; and
 - stable steady-state buffer capacities/pointers.
 
-The [harmonic fixtures](../dsp/src/modules/low_end_coherence/harmonic_tests.rs) cover
+The harmonic fixtures cover
 steady sinusoids, soft-clipped tones, saw partials, and known gain ratios
 at 35–150 Hz. They also check 30–300 ms releases, F0 error of ±1%, other
 sample rates, the two-cycle and H2 boundaries, and Side weighting. A fading
@@ -815,7 +813,7 @@ alignment, pitch and harmonic adoption in the same frame, weak-root and other
 unavailable states, the cancellation hold, and presentation resync through the
 mounted lane.
 
-Analyzer-level tests in [`analyzer.rs`](../dsp/src/analyzer.rs) additionally
+Analyzer-level tests in `Analyzer` additionally
 prove that:
 
 - the optional owner follows feature enable/disable lifecycle;
@@ -825,7 +823,7 @@ prove that:
 - stream-epoch and configuration changes reset chronology-sensitive state.
 
 Shared utility contracts are additionally checked by
-`dsp/src/utils/contract_tests.rs` and `dsp/tests/utils_contracts.rs`: absolute
+internal utility tests and public utility contracts: absolute
 complex projection amplitude/phase, invalid projection geometry, genuine
 window/derivative reassignment, magnitude-only scorer input, stereo energy
 weighting (including its exact energy floor), harmonic evidence masks and
@@ -850,5 +848,3 @@ For a wrong Low-End reading, inspect in this order:
    H2–Hk range, filtered root support, and compensated harmonic powers.
 8. Only after DSP is correct, inspect bus freshness, epoch, HoldLast, and UI
    target interpolation.
-
-For the original design decisions, see the [Low-End comparison](../plans/done/2026-08-12-low_end_coherence_concilium.md) and [implementation plan](../plans/done/2026-08-11-low_end_coherence.md).
