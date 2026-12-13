@@ -126,8 +126,7 @@
     });
     document.querySelector('.nav-empty').hidden = visible > 0;
   });
-  const demo = document.querySelector('[data-demo]');
-  if (demo) {
+  function connectDemo(demo) {
     const topic = demo.dataset.demo;
     const controls = [...demo.querySelectorAll('[data-setting]')];
     const plot = demo.querySelector('[data-plot]');
@@ -146,21 +145,42 @@
     };
     controls.forEach(control => control.addEventListener('input', render));
     const play = demo.querySelector('[data-demo-play]');
-    if (play) {
-      const key = topic === 'pitch-sync' ? 'phase' : topic === 'spectrogram' ? 'column' : 'frame';
-      const control = controls.find(item => item.dataset.setting === key);
-      const interval = topic === 'optimizations' ? 550 : topic === 'spectrogram' ? 75 : 50;
-      const pause = connectPlayback(demo, play, interval, () => {
+    const control = controls.find(item => item.dataset.setting === demo.dataset.playKey);
+    if (play && control) {
+      const pause = connectPlayback(demo, play, Number(demo.dataset.playInterval), () => {
         const next = Number(control.value) + Number(control.step);
         control.value = next > Number(control.max) ? control.min : next;
         render();
       });
-      controls.forEach(control => {
-        control.addEventListener('pointerdown', pause);
-        control.addEventListener('input', pause);
+      controls.forEach(item => {
+        item.addEventListener('pointerdown', pause);
+        item.addEventListener('input', pause);
       });
     }
   }
+  document.querySelectorAll('[data-demo]').forEach(connectDemo);
+  document.querySelectorAll('[data-lab-tabs]').forEach(list => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    function select(tab, focus) {
+      for (const item of tabs) {
+        const selected = item === tab;
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;
+        document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+      }
+      if (focus) tab.focus();
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => select(tab, false));
+      tab.addEventListener('keydown', event => {
+        const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        select(tabs[(target + tabs.length) % tabs.length], true);
+      });
+    });
+    select(tabs.find(tab => tab.getAttribute('aria-selected') === 'true') ?? tabs[0], false);
+  });
   const reference = document.querySelector('[data-reference]');
   const preview = document.querySelector('.diagram-preview');
   if (preview && typeof preview.showModal === 'function') {
